@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ledger row",
+  "type": "object",
+  "properties": {
+    "decision_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "decision_time": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "rule_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "symbol": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "direction": {
+      "enum": [
+        1,
+        -1,
+        0
+      ]
+    },
+    "confidence": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "enum": [
+        "completed",
+        "not_entered",
+        "unreplayable"
+      ]
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1
+    },
+    "entry_time": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "exit_time": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "quantity": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "entry_price": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "exit_price": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "gross_pnl": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "fees": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "net_pnl": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "initial_risk": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "net_r": {
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "decision_id",
+    "decision_time",
+    "rule_id",
+    "symbol",
+    "direction",
+    "confidence",
+    "status",
+    "reason",
+    "entry_time",
+    "exit_time",
+    "quantity",
+    "entry_price",
+    "exit_price",
+    "gross_pnl",
+    "fees",
+    "net_pnl",
+    "initial_risk",
+    "net_r"
+  ],
+  "additionalProperties": false
+}

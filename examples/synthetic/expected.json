@@ -1,0 +1,42 @@
+{
+  "description": "Synthetic example: format template for independently checked outcomes",
+  "source": "Fabricated candles in examples/synthetic/candles.csv (not market data)",
+  "outcomes": [
+    {
+      "decision_id": "synthetic-01",
+      "rule_id": "fixed",
+      "hand_calculation": "BUY 1 at 09:15 open 100, stop 98, risk 2. Lows 99, 99, 100 never reach 98. Exit at the 09:25 bar close 102. Gross +2, fees 1+1=2, net 0 (a failure, not a win), R=0.",
+      "expected": {"status": "completed", "reason": "session_close", "entry_price": 100, "exit_price": 102, "gross_pnl": 2, "fees": 2, "net_pnl": 0, "initial_risk": 2, "net_r": 0}
+    },
+    {
+      "decision_id": "synthetic-01",
+      "rule_id": "be",
+      "hand_calculation": "Same entry 100, BE threshold 100+1*2=102. 09:15 high 101 no; 09:20 high 102 reaches it, so stop moves to 100 from 09:25. 09:25 open 101 above 100, low 100 touches it: exit 100. Gross 0, fees 2, net -2, R=-1.",
+      "expected": {"status": "completed", "reason": "breakeven", "entry_price": 100, "exit_price": 100, "gross_pnl": 0, "fees": 2, "net_pnl": -2, "initial_risk": 2, "net_r": -1}
+    },
+    {
+      "decision_id": "synthetic-02",
+      "rule_id": "fixed",
+      "hand_calculation": "SHORT 1 at 09:20 open 100, stop 104, risk 4. Highs 102, 103 stay below 104. Exit at the 09:25 close 102. Gross (100-102)=-2, fees 2, net -4, R=-1.",
+      "expected": {"status": "completed", "reason": "session_close", "entry_price": 100, "exit_price": 102, "gross_pnl": -2, "fees": 2, "net_pnl": -4, "initial_risk": 4, "net_r": -1}
+    },
+    {
+      "decision_id": "synthetic-02",
+      "rule_id": "be",
+      "hand_calculation": "BE threshold 100-4=96; lows 99, 100 never reach it, so the result is identical to fixed: net -4, R=-1.",
+      "expected": {"status": "completed", "reason": "session_close", "exit_price": 102, "net_pnl": -4, "net_r": -1}
+    },
+    {
+      "decision_id": "synthetic-03",
+      "rule_id": "fixed",
+      "hand_calculation": "HOLD: abstained, no entry, no fee, known cash flow 0.",
+      "expected": {"status": "not_entered", "reason": "abstained", "fees": 0, "net_pnl": 0, "entry_price": null, "initial_risk": null}
+    },
+    {
+      "decision_id": "synthetic-03",
+      "rule_id": "be",
+      "hand_calculation": "HOLD: abstained under every rule.",
+      "expected": {"status": "not_entered", "reason": "abstained", "net_pnl": 0}
+    }
+  ]
+}

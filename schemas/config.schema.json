@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Execution config",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "currency": {
+      "type": "string",
+      "minLength": 1
+    },
+    "timezone": {
+      "type": "string",
+      "minLength": 1
+    },
+    "session_open": {
+      "type": "string",
+      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+    },
+    "session_close": {
+      "type": "string",
+      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+    },
+    "bar_minutes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "entry_slippage_bps": {
+      "type": "number",
+      "minimum": 0,
+      "exclusiveMaximum": 10000
+    },
+    "exit_slippage_bps": {
+      "type": "number",
+      "minimum": 0,
+      "exclusiveMaximum": 10000
+    },
+    "fees": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "title": "Modeled fee parameters",
+      "type": "object",
+      "properties": {
+        "flat_per_order": {
+          "type": "number",
+          "minimum": 0
+        },
+        "rate_bps": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "flat_per_order",
+        "rate_bps"
+      ],
+      "additionalProperties": false
+    },
+    "exit_rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "Exit rule",
+        "type": "object",
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "fixed_stop",
+              "breakeven"
+            ]
+          },
+          "target_r": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "breakeven_r": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "rule_id",
+          "kind",
+          "target_r"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "breakeven"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "breakeven_r"
+              ]
+            },
+            "else": {
+              "not": {
+                "required": [
+                  "breakeven_r"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "currency",
+    "timezone",
+    "session_open",
+    "session_close",
+    "bar_minutes",
+    "entry_slippage_bps",
+    "exit_slippage_bps",
+    "fees",
+    "exit_rules"
+  ],
+  "additionalProperties": false
+}

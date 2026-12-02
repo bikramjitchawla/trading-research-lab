@@ -1,0 +1,3 @@
+{"decision_id": "synthetic-01", "decision_time": "2026-01-05T09:15:00+05:30", "action": "BUY", "symbol": "SYNTH", "quantity": 1, "stop": 98, "confidence": "medium", "reason": "Fabricated example, not a trading recommendation"}
+{"decision_id": "synthetic-02", "decision_time": "2026-01-05T09:20:00+05:30", "action": "SHORT", "symbol": "SYNTH", "quantity": 1, "stop": 104, "confidence": "medium", "reason": "Fabricated example, not a trading recommendation"}
+{"decision_id": "synthetic-03", "decision_time": "2026-01-05T09:15:00+05:30", "action": "HOLD", "symbol": null, "quantity": 0, "stop": null, "confidence": "medium", "reason": "Fabricated example, not a trading recommendation"}

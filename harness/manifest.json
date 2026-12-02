@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "active_stage": "connectors",
+  "note": "Stage checks are cumulative. Later acceptance tests fail until implemented. Update packaged development-stage.json when advancing.",
+  "stages": {
+    "scaffold": {
+      "tests": [
+        "test_scaffold.py"
+      ],
+      "description": "Asset integrity and honest unimplemented CLI"
+    },
+    "inputs": {
+      "tests": [
+        "test_inputs.py"
+      ],
+      "description": "M1 local validation"
+    },
+    "replay": {
+      "tests": [
+        "test_replay.py"
+      ],
+      "description": "M2 deterministic financial replay"
+    },
+    "mvp": {
+      "tests": [
+        "test_metrics.py",
+        "test_report.py",
+        "test_cli.py"
+      ],
+      "description": "M3 aggregation, report and end-to-end export"
+    },
+    "connectors": {
+      "tests": [
+        "test_groww.py"
+      ],
+      "description": "M4 optional read-only Groww candle fetch (R13)"
+    }
+  },
+  "requirements": {
+    "R01": {
+      "stage": "mvp",
+      "evidence": [
+        "tests/test_scaffold.py",
+        "tests/test_cli.py"
+      ]
+    },
+    "R02": {
+      "stage": "inputs",
+      "evidence": [
+        "schemas/",
+        "tests/test_inputs.py"
+      ]
+    },
+    "R03": {
+      "stage": "replay",
+      "evidence": [
+        "harness/cases.json",
+        "tests/test_replay.py"
+      ]
+    },
+    "R04": {
+      "stage": "replay",
+      "evidence": [
+        "harness/cases.json",
+        "tests/test_replay.py"
+      ]
+    },
+    "R05": {
+      "stage": "replay",
+      "evidence": [
+        "harness/cases.json",
+        "tests/test_replay.py"
+      ]
+    },
+    "R06": {
+      "stage": "replay",
+      "evidence": [
+        "harness/cases.json",
+        "tests/test_replay.py"
+      ]
+    },
+    "R07": {
+      "stage": "replay",
+      "evidence": [
+        "harness/cases.json",
+        "tests/test_replay.py"
+      ]
+    },
+    "R08": {
+      "stage": "replay",
+      "evidence": [
+        "harness/cases.json",
+        "tests/test_replay.py",
+        "tests/test_cli.py"
+      ]
+    },
+    "R09": {
+      "stage": "mvp",
+      "evidence": [
+        "tests/test_metrics.py"
+      ]
+    },
+    "R10": {
+      "stage": "mvp",
+      "evidence": [
+        "tests/test_report.py",
+        "tests/test_cli.py"
+      ]
+    },
+    "R11": {
+      "stage": "mvp",
+      "evidence": [
+        "tests/test_scaffold.py",
+        "tests/test_cli.py"
+      ]
+    },
+    "R12": {
+      "stage": "mvp",
+      "evidence": [
+        "tests/test_scaffold.py",
+        "tests/test_cli.py"
+      ]
+    },
+    "R13": {
+      "stage": "connectors",
+      "evidence": [
+        "tests/test_groww.py"
+      ]
+    }
+  }
+}

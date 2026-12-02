@@ -1,0 +1,51 @@
+# Implementation plan
+
+## M0 — Starter scaffold (complete)
+
+Deliver specs, agent instructions, synthetic inputs, schemas, hand-calculated replay cases, explicit Python stubs, CLI status/help, offline cumulative harness and CI. The scaffold gate proves these assets agree structurally. It does not evaluate trades.
+
+## M1 — Validated file inputs (complete, 2026-12-01)
+
+Requirements: R01, R02 and the validation portion of R12.
+
+Implement `InputError` handling and `contracts.load_bundle` against `schemas/` and R02. Reject duplicate IDs/bars, malformed numeric data, invalid OHLC, missing headers, naive timestamps and invalid config. Preserve blank volume as unknown. Validate all records before producing a bundle and never write inputs.
+
+Gate: `python scripts/check.py --stage inputs`.
+
+Exit: scaffold + input tests pass. Add edge-case tests beyond the supplied minimum. Set `active_stage` to `inputs`, record the validation choices and report remaining omissions.
+
+## M2 — Deterministic replay (complete, 2026-12-01)
+
+Requirements: R03–R08, R11 offline guarantees.
+
+Implement `engine.replay_case` and reusable pure replay primitives. Cover BUY/SHORT, adverse entry/exit slippage, stop-first ambiguity, gap fills, next-bar breakeven updates, optional targets, expected-grid entry, missing paths, session cutoff and fees. Use every golden scenario. Do not add predictive models or optimization.
+
+Gate: `python scripts/check.py --stage replay`.
+
+Exit: earlier gates + replay cases + future-append/input-order invariants pass. Promote the active stage only after that result. `evaluate_bundle` may be completed here but the release report remains M3 work.
+
+## M3 — Batch analysis, report and usable demo (complete, 2026-12-01)
+
+Requirements: R08–R12.
+
+Implement `metrics.summarize`, `engine.evaluate_bundle`, `report.render_report` and the CLI evaluation flow. Metrics need cost-aware success definitions, explicit exclusions, per-rule/group counts, concentration and no-trade baseline. Report and ledger must identify the simulation's limits. Include hashes and exact normalized assumptions in the manifest.
+
+Gate: `python scripts/check.py --stage mvp`.
+
+Exit: all gates pass; synthetic CLI creates all four artifacts; input files remain unchanged; repeated results are deterministic; unsafe text is escaped; outputs are local and overwrite is explicit. Update the README to the actual implementation, promote the active stage to `mvp`, and retain limitations. A public release still needs the separate license/release decision.
+
+## M4 — Optional read-only Groww candle fetch (implemented 2026-12-02; live check pending)
+
+Requirements: R13, with R01 amended to isolate network code.
+
+Implement `sources/groww.py` (standard library only) and the `fetch-groww` CLI command. The client can only GET the historical-candles endpoint. The token comes from `GROWW_ACCESS_TOKEN`. Ranges are chunked, rows mapped and validated, end-labelled data is refused, transient errors are retried, and output is atomic with a fetch manifest. Tests use a fake transport only.
+
+Gate: `python scripts/check.py --stage connectors`.
+
+Exit: every earlier gate passes, and fetched output loads through `load_bundle` and evaluates end to end. A manual live check with the user's own token is recorded separately.
+
+## Working checklist per milestone
+
+Read requirements → demonstrate the current failures → implement → run cumulative gate → inspect artifacts if any → update stage/docs → report requirement IDs and evidence. Do not relabel a test failure as a deferred feature when it is in the accepted milestone.
+
+Golden case changes require a plain-language hand calculation and justification. A new behavior that changes financial outcomes requires a spec/test update before implementation. Mechanical refactors preserving specified outcomes do not require new user permission.

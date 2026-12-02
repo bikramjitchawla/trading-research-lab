@@ -1,0 +1,2136 @@
+{
+  "description": "Fabricated fixtures. Arithmetic is independent of product code; do not regenerate expectations from the evaluator. Prices/times are not market records.",
+  "cases": [
+    {
+      "id": "G01_available_open",
+      "requirements": [
+        "R03",
+        "R06",
+        "R07"
+      ],
+      "hand_calculation": "At 09:20 enter 101, not 99. (103-101)*2=4; risk (101-98)*2=6; net R=0.66666667.",
+      "decision": {
+        "decision_id": "synthetic-01",
+        "decision_time": "2026-01-05T09:20:00+05:30",
+        "action": "BUY",
+        "symbol": "SYNTH",
+        "quantity": 2,
+        "stop": 98,
+        "confidence": "medium",
+        "reason": "Fabricated example, not a trading recommendation"
+      },
+      "candles": [
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:15:00+05:30",
+          "open": 99,
+          "high": 101,
+          "low": 98.5,
+          "close": 100,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:20:00+05:30",
+          "open": 101,
+          "high": 102,
+          "low": 100,
+          "close": 101,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:25:00+05:30",
+          "open": 101,
+          "high": 104,
+          "low": 100,
+          "close": 103,
+          "volume": 1000
+        }
+      ],
+      "config": {
+        "schema_version": 1,
+        "currency": "INR",
+        "timezone": "Asia/Kolkata",
+        "session_open": "09:15",
+        "session_close": "09:30",
+        "bar_minutes": 5,
+        "entry_slippage_bps": 0,
+        "exit_slippage_bps": 0,
+        "fees": {
+          "flat_per_order": 0,
+          "rate_bps": 0
+        },
+        "exit_rules": [
+          {
+            "rule_id": "fixed",
+            "kind": "fixed_stop",
+            "target_r": null
+          },
+          {
+            "rule_id": "be",
+            "kind": "breakeven",
+            "target_r": null,
+            "breakeven_r": 1
+          }
+        ]
+      },
+      "rule_id": "fixed",
+      "expected": {
+        "status": "completed",
+        "reason": "session_close",
+        "entry_price": 101,
+        "exit_price": 103,
+        "gross_pnl": 4,
+        "fees": 0,
+        "net_pnl": 4,
+        "initial_risk": 6,
+        "net_r": 0.66666667
+      }
+    },
+    {
+      "id": "G02_long_gap",
+      "requirements": [
+        "R04",
+        "R07"
+      ],
+      "hand_calculation": "Gap fills at 96: (96-100)*2=-8, risk4, netR=-2.",
+      "decision": {
+        "decision_id": "synthetic-01",
+        "decision_time": "2026-01-05T09:15:00+05:30",
+        "action": "BUY",
+        "symbol": "SYNTH",
+        "quantity": 2,
+        "stop": 98,
+        "confidence": "medium",
+        "reason": "Fabricated example, not a trading recommendation"
+      },
+      "candles": [
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:15:00+05:30",
+          "open": 100,
+          "high": 101,
+          "low": 99,
+          "close": 100,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:20:00+05:30",
+          "open": 96,
+          "high": 97,
+          "low": 95,
+          "close": 96,
+          "volume": 1000
+        }
+      ],
+      "config": {
+        "schema_version": 1,
+        "currency": "INR",
+        "timezone": "Asia/Kolkata",
+        "session_open": "09:15",
+        "session_close": "09:30",
+        "bar_minutes": 5,
+        "entry_slippage_bps": 0,
+        "exit_slippage_bps": 0,
+        "fees": {
+          "flat_per_order": 0,
+          "rate_bps": 0
+        },
+        "exit_rules": [
+          {
+            "rule_id": "fixed",
+            "kind": "fixed_stop",
+            "target_r": null
+          },
+          {
+            "rule_id": "be",
+            "kind": "breakeven",
+            "target_r": null,
+            "breakeven_r": 1
+          }
+        ]
+      },
+      "rule_id": "fixed",
+      "expected": {
+        "status": "completed",
+        "reason": "stop_gap",
+        "entry_price": 100,
+        "exit_price": 96,
+        "gross_pnl": -8,
+        "fees": 0,
+        "net_pnl": -8,
+        "initial_risk": 4,
+        "net_r": -2.0
+      }
+    },
+    {
+      "id": "G03_ambiguous_stop_target",
+      "requirements": [
+        "R04",
+        "R05"
+      ],
+      "hand_calculation": "Stop98 and target104 touched: stop wins; -2/2=-1R.",
+      "decision": {
+        "decision_id": "synthetic-01",
+        "decision_time": "2026-01-05T09:15:00+05:30",
+        "action": "BUY",
+        "symbol": "SYNTH",
+        "quantity": 1,
+        "stop": 98,
+        "confidence": "medium",
+        "reason": "Fabricated example, not a trading recommendation"
+      },
+      "candles": [
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:15:00+05:30",
+          "open": 100,
+          "high": 105,
+          "low": 97,
+          "close": 103,
+          "volume": 1000
+        }
+      ],
+      "config": {
+        "schema_version": 1,
+        "currency": "INR",
+        "timezone": "Asia/Kolkata",
+        "session_open": "09:15",
+        "session_close": "09:30",
+        "bar_minutes": 5,
+        "entry_slippage_bps": 0,
+        "exit_slippage_bps": 0,
+        "fees": {
+          "flat_per_order": 0,
+          "rate_bps": 0
+        },
+        "exit_rules": [
+          {
+            "rule_id": "fixed",
+            "kind": "fixed_stop",
+            "target_r": 2
+          },
+          {
+            "rule_id": "be",
+            "kind": "breakeven",
+            "target_r": null,
+            "breakeven_r": 1
+          }
+        ]
+      },
+      "rule_id": "fixed",
+      "expected": {
+        "status": "completed",
+        "reason": "stop",
+        "entry_price": 100,
+        "exit_price": 98,
+        "gross_pnl": -2,
+        "fees": 0,
+        "net_pnl": -2,
+        "initial_risk": 2,
+        "net_r": -1.0
+      }
+    },
+    {
+      "id": "G04_entry_beyond_stop",
+      "requirements": [
+        "R03",
+        "R07"
+      ],
+      "hand_calculation": "Raw open97 is below long stop98: no entry or fee.",
+      "decision": {
+        "decision_id": "synthetic-01",
+        "decision_time": "2026-01-05T09:15:00+05:30",
+        "action": "BUY",
+        "symbol": "SYNTH",
+        "quantity": 1,
+        "stop": 98,
+        "confidence": "medium",
+        "reason": "Fabricated example, not a trading recommendation"
+      },
+      "candles": [
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:15:00+05:30",
+          "open": 97,
+          "high": 99,
+          "low": 96,
+          "close": 98,
+          "volume": 1000
+        }
+      ],
+      "config": {
+        "schema_version": 1,
+        "currency": "INR",
+        "timezone": "Asia/Kolkata",
+        "session_open": "09:15",
+        "session_close": "09:30",
+        "bar_minutes": 5,
+        "entry_slippage_bps": 0,
+        "exit_slippage_bps": 0,
+        "fees": {
+          "flat_per_order": 0,
+          "rate_bps": 0
+        },
+        "exit_rules": [
+          {
+            "rule_id": "fixed",
+            "kind": "fixed_stop",
+            "target_r": null
+          },
+          {
+            "rule_id": "be",
+            "kind": "breakeven",
+            "target_r": null,
+            "breakeven_r": 1
+          }
+        ]
+      },
+      "rule_id": "fixed",
+      "expected": {
+        "status": "not_entered",
+        "reason": "entry_beyond_stop",
+        "fees": 0,
+        "net_pnl": 0,
+        "entry_price": null,
+        "initial_risk": null
+      }
+    },
+    {
+      "id": "G05_be_next_bar_fees",
+      "requirements": [
+        "R04",
+        "R05",
+        "R07"
+      ],
+      "hand_calculation": "First bar earns BE next bar. Exit100: gross0, two fees1 => net-2, risk2 => -1R.",
+      "decision": {
+        "decision_id": "synthetic-01",
+        "decision_time": "2026-01-05T09:15:00+05:30",
+        "action": "BUY",
+        "symbol": "SYNTH",
+        "quantity": 1,
+        "stop": 98,
+        "confidence": "medium",
+        "reason": "Fabricated example, not a trading recommendation"
+      },
+      "candles": [
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:15:00+05:30",
+          "open": 100,
+          "high": 103,
+          "low": 99,
+          "close": 102,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:20:00+05:30",
+          "open": 102,
+          "high": 103,
+          "low": 99,
+          "close": 101,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:25:00+05:30",
+          "open": 101,
+          "high": 103,
+          "low": 100,
+          "close": 102,
+          "volume": 1000
+        }
+      ],
+      "config": {
+        "schema_version": 1,
+        "currency": "INR",
+        "timezone": "Asia/Kolkata",
+        "session_open": "09:15",
+        "session_close": "09:30",
+        "bar_minutes": 5,
+        "entry_slippage_bps": 0,
+        "exit_slippage_bps": 0,
+        "fees": {
+          "flat_per_order": 1,
+          "rate_bps": 0
+        },
+        "exit_rules": [
+          {
+            "rule_id": "fixed",
+            "kind": "fixed_stop",
+            "target_r": null
+          },
+          {
+            "rule_id": "be",
+            "kind": "breakeven",
+            "target_r": null,
+            "breakeven_r": 1
+          }
+        ]
+      },
+      "rule_id": "be",
+      "expected": {
+        "status": "completed",
+        "reason": "breakeven",
+        "entry_price": 100,
+        "exit_price": 100,
+        "gross_pnl": 0,
+        "fees": 2,
+        "net_pnl": -2,
+        "initial_risk": 2,
+        "net_r": -1.0
+      }
+    },
+    {
+      "id": "G06_original_stop_precedes_be",
+      "requirements": [
+        "R04",
+        "R05"
+      ],
+      "hand_calculation": "Same-bar high cannot protect earlier low. Original stop98 yields -2.",
+      "decision": {
+        "decision_id": "synthetic-01",
+        "decision_time": "2026-01-05T09:15:00+05:30",
+        "action": "BUY",
+        "symbol": "SYNTH",
+        "quantity": 1,
+        "stop": 98,
+        "confidence": "medium",
+        "reason": "Fabricated example, not a trading recommendation"
+      },
+      "candles": [
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:15:00+05:30",
+          "open": 100,
+          "high": 103,
+          "low": 97,
+          "close": 101,
+          "volume": 1000
+        }
+      ],
+      "config": {
+        "schema_version": 1,
+        "currency": "INR",
+        "timezone": "Asia/Kolkata",
+        "session_open": "09:15",
+        "session_close": "09:30",
+        "bar_minutes": 5,
+        "entry_slippage_bps": 0,
+        "exit_slippage_bps": 0,
+        "fees": {
+          "flat_per_order": 0,
+          "rate_bps": 0
+        },
+        "exit_rules": [
+          {
+            "rule_id": "fixed",
+            "kind": "fixed_stop",
+            "target_r": null
+          },
+          {
+            "rule_id": "be",
+            "kind": "breakeven",
+            "target_r": null,
+            "breakeven_r": 1
+          }
+        ]
+      },
+      "rule_id": "be",
+      "expected": {
+        "status": "completed",
+        "reason": "stop",
+        "entry_price": 100,
+        "exit_price": 98,
+        "gross_pnl": -2,
+        "fees": 0,
+        "net_pnl": -2,
+        "initial_risk": 2,
+        "net_r": -1.0
+      }
+    },
+    {
+      "id": "G07_short_gap",
+      "requirements": [
+        "R04",
+        "R07"
+      ],
+      "hand_calculation": "Short gaps to104: (100-104)=-4, risk2 => -2R.",
+      "decision": {
+        "decision_id": "synthetic-01",
+        "decision_time": "2026-01-05T09:15:00+05:30",
+        "action": "SHORT",
+        "symbol": "SYNTH",
+        "quantity": 1,
+        "stop": 102,
+        "confidence": "medium",
+        "reason": "Fabricated example, not a trading recommendation"
+      },
+      "candles": [
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:15:00+05:30",
+          "open": 100,
+          "high": 101,
+          "low": 99,
+          "close": 100,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:20:00+05:30",
+          "open": 104,
+          "high": 105,
+          "low": 103,
+          "close": 104,
+          "volume": 1000
+        }
+      ],
+      "config": {
+        "schema_version": 1,
+        "currency": "INR",
+        "timezone": "Asia/Kolkata",
+        "session_open": "09:15",
+        "session_close": "09:30",
+        "bar_minutes": 5,
+        "entry_slippage_bps": 0,
+        "exit_slippage_bps": 0,
+        "fees": {
+          "flat_per_order": 0,
+          "rate_bps": 0
+        },
+        "exit_rules": [
+          {
+            "rule_id": "fixed",
+            "kind": "fixed_stop",
+            "target_r": null
+          },
+          {
+            "rule_id": "be",
+            "kind": "breakeven",
+            "target_r": null,
+            "breakeven_r": 1
+          }
+        ]
+      },
+      "rule_id": "fixed",
+      "expected": {
+        "status": "completed",
+        "reason": "stop_gap",
+        "entry_price": 100,
+        "exit_price": 104,
+        "gross_pnl": -4,
+        "fees": 0,
+        "net_pnl": -4,
+        "initial_risk": 2,
+        "net_r": -2.0
+      }
+    },
+    {
+      "id": "G08_fixed_never_moves",
+      "requirements": [
+        "R05"
+      ],
+      "hand_calculation": "First high103 does not move fixed stop98. Second low97 exits98 for -2.",
+      "decision": {
+        "decision_id": "synthetic-01",
+        "decision_time": "2026-01-05T09:15:00+05:30",
+        "action": "BUY",
+        "symbol": "SYNTH",
+        "quantity": 1,
+        "stop": 98,
+        "confidence": "medium",
+        "reason": "Fabricated example, not a trading recommendation"
+      },
+      "candles": [
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:15:00+05:30",
+          "open": 100,
+          "high": 103,
+          "low": 99,
+          "close": 102,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:20:00+05:30",
+          "open": 102,
+          "high": 103,
+          "low": 97,
+          "close": 99,
+          "volume": 1000
+        }
+      ],
+      "config": {
+        "schema_version": 1,
+        "currency": "INR",
+        "timezone": "Asia/Kolkata",
+        "session_open": "09:15",
+        "session_close": "09:30",
+        "bar_minutes": 5,
+        "entry_slippage_bps": 0,
+        "exit_slippage_bps": 0,
+        "fees": {
+          "flat_per_order": 0,
+          "rate_bps": 0
+        },
+        "exit_rules": [
+          {
+            "rule_id": "fixed",
+            "kind": "fixed_stop",
+            "target_r": null
+          },
+          {
+            "rule_id": "be",
+            "kind": "breakeven",
+            "target_r": null,
+            "breakeven_r": 1
+          }
+        ]
+      },
+      "rule_id": "fixed",
+      "expected": {
+        "status": "completed",
+        "reason": "stop",
+        "entry_price": 100,
+        "exit_price": 98,
+        "gross_pnl": -2,
+        "fees": 0,
+        "net_pnl": -2,
+        "initial_risk": 2,
+        "net_r": -1.0
+      }
+    },
+    {
+      "id": "G09_missing_entry",
+      "requirements": [
+        "R03",
+        "R06"
+      ],
+      "hand_calculation": "09:20 entry bar absent; do not enter later at09:25.",
+      "decision": {
+        "decision_id": "synthetic-01",
+        "decision_time": "2026-01-05T09:20:00+05:30",
+        "action": "BUY",
+        "symbol": "SYNTH",
+        "quantity": 1,
+        "stop": 98,
+        "confidence": "medium",
+        "reason": "Fabricated example, not a trading recommendation"
+      },
+      "candles": [
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:15:00+05:30",
+          "open": 100,
+          "high": 101,
+          "low": 99,
+          "close": 100,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:25:00+05:30",
+          "open": 101,
+          "high": 103,
+          "low": 100,
+          "close": 102,
+          "volume": 1000
+        }
+      ],
+      "config": {
+        "schema_version": 1,
+        "currency": "INR",
+        "timezone": "Asia/Kolkata",
+        "session_open": "09:15",
+        "session_close": "09:30",
+        "bar_minutes": 5,
+        "entry_slippage_bps": 0,
+        "exit_slippage_bps": 0,
+        "fees": {
+          "flat_per_order": 0,
+          "rate_bps": 0
+        },
+        "exit_rules": [
+          {
+            "rule_id": "fixed",
+            "kind": "fixed_stop",
+            "target_r": null
+          },
+          {
+            "rule_id": "be",
+            "kind": "breakeven",
+            "target_r": null,
+            "breakeven_r": 1
+          }
+        ]
+      },
+      "rule_id": "fixed",
+      "expected": {
+        "status": "not_entered",
+        "reason": "missing_entry_bar",
+        "fees": 0,
+        "net_pnl": 0,
+        "initial_risk": null
+      }
+    },
+    {
+      "id": "G10_missing_path",
+      "requirements": [
+        "R06"
+      ],
+      "hand_calculation": "Position survives09:15 but09:20 is absent. Outcome/risk metrics intentionally unknown.",
+      "decision": {
+        "decision_id": "synthetic-01",
+        "decision_time": "2026-01-05T09:15:00+05:30",
+        "action": "BUY",
+        "symbol": "SYNTH",
+        "quantity": 1,
+        "stop": 98,
+        "confidence": "medium",
+        "reason": "Fabricated example, not a trading recommendation"
+      },
+      "candles": [
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:15:00+05:30",
+          "open": 100,
+          "high": 101,
+          "low": 99,
+          "close": 100,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:25:00+05:30",
+          "open": 101,
+          "high": 103,
+          "low": 100,
+          "close": 102,
+          "volume": 1000
+        }
+      ],
+      "config": {
+        "schema_version": 1,
+        "currency": "INR",
+        "timezone": "Asia/Kolkata",
+        "session_open": "09:15",
+        "session_close": "09:30",
+        "bar_minutes": 5,
+        "entry_slippage_bps": 0,
+        "exit_slippage_bps": 0,
+        "fees": {
+          "flat_per_order": 0,
+          "rate_bps": 0
+        },
+        "exit_rules": [
+          {
+            "rule_id": "fixed",
+            "kind": "fixed_stop",
+            "target_r": null
+          },
+          {
+            "rule_id": "be",
+            "kind": "breakeven",
+            "target_r": null,
+            "breakeven_r": 1
+          }
+        ]
+      },
+      "rule_id": "fixed",
+      "expected": {
+        "status": "unreplayable",
+        "reason": "missing_candle",
+        "net_pnl": null,
+        "initial_risk": null,
+        "net_r": null
+      }
+    },
+    {
+      "id": "G11_slippage_and_fees",
+      "requirements": [
+        "R07"
+      ],
+      "hand_calculation": "Entry100*1.001=100.1; exit102*.999=101.898; gross1.798*2=3.596; net1.596; risk4.2; R=.38.",
+      "decision": {
+        "decision_id": "synthetic-01",
+        "decision_time": "2026-01-05T09:15:00+05:30",
+        "action": "BUY",
+        "symbol": "SYNTH",
+        "quantity": 2,
+        "stop": 98,
+        "confidence": "medium",
+        "reason": "Fabricated example, not a trading recommendation"
+      },
+      "candles": [
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:15:00+05:30",
+          "open": 100,
+          "high": 101,
+          "low": 99,
+          "close": 100,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:20:00+05:30",
+          "open": 100,
+          "high": 102,
+          "low": 99,
+          "close": 101,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:25:00+05:30",
+          "open": 101,
+          "high": 103,
+          "low": 100,
+          "close": 102,
+          "volume": 1000
+        }
+      ],
+      "config": {
+        "schema_version": 1,
+        "currency": "INR",
+        "timezone": "Asia/Kolkata",
+        "session_open": "09:15",
+        "session_close": "09:30",
+        "bar_minutes": 5,
+        "entry_slippage_bps": 10,
+        "exit_slippage_bps": 10,
+        "fees": {
+          "flat_per_order": 1,
+          "rate_bps": 0
+        },
+        "exit_rules": [
+          {
+            "rule_id": "fixed",
+            "kind": "fixed_stop",
+            "target_r": null
+          },
+          {
+            "rule_id": "be",
+            "kind": "breakeven",
+            "target_r": null,
+            "breakeven_r": 1
+          }
+        ]
+      },
+      "rule_id": "fixed",
+      "expected": {
+        "status": "completed",
+        "reason": "session_close",
+        "entry_price": 100.1,
+        "exit_price": 101.898,
+        "gross_pnl": 3.596,
+        "fees": 2,
+        "net_pnl": 1.596,
+        "initial_risk": 4.2,
+        "net_r": 0.38
+      }
+    },
+    {
+      "id": "G12_session_boundary",
+      "requirements": [
+        "R06"
+      ],
+      "hand_calculation": "09:25 is beyond final09:20 bar. Its close101 yields+1; ignore later115.",
+      "decision": {
+        "decision_id": "synthetic-01",
+        "decision_time": "2026-01-05T09:15:00+05:30",
+        "action": "BUY",
+        "symbol": "SYNTH",
+        "quantity": 1,
+        "stop": 98,
+        "confidence": "medium",
+        "reason": "Fabricated example, not a trading recommendation"
+      },
+      "candles": [
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:15:00+05:30",
+          "open": 100,
+          "high": 101,
+          "low": 99,
+          "close": 100,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:20:00+05:30",
+          "open": 100,
+          "high": 102,
+          "low": 99,
+          "close": 101,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:25:00+05:30",
+          "open": 110,
+          "high": 120,
+          "low": 105,
+          "close": 115,
+          "volume": 1000
+        }
+      ],
+      "config": {
+        "schema_version": 1,
+        "currency": "INR",
+        "timezone": "Asia/Kolkata",
+        "session_open": "09:15",
+        "session_close": "09:25",
+        "bar_minutes": 5,
+        "entry_slippage_bps": 0,
+        "exit_slippage_bps": 0,
+        "fees": {
+          "flat_per_order": 0,
+          "rate_bps": 0
+        },
+        "exit_rules": [
+          {
+            "rule_id": "fixed",
+            "kind": "fixed_stop",
+            "target_r": null
+          },
+          {
+            "rule_id": "be",
+            "kind": "breakeven",
+            "target_r": null,
+            "breakeven_r": 1
+          }
+        ]
+      },
+      "rule_id": "fixed",
+      "expected": {
+        "status": "completed",
+        "reason": "session_close",
+        "entry_price": 100,
+        "exit_price": 101,
+        "gross_pnl": 1,
+        "fees": 0,
+        "net_pnl": 1,
+        "initial_risk": 2,
+        "net_r": 0.5
+      }
+    },
+    {
+      "id": "G13_abstention",
+      "requirements": [
+        "R03",
+        "R07"
+      ],
+      "hand_calculation": "HOLD never enters; known cashflow0; no risk denominator.",
+      "decision": {
+        "decision_id": "synthetic-01",
+        "decision_time": "2026-01-05T09:15:00+05:30",
+        "action": "HOLD",
+        "symbol": null,
+        "quantity": 0,
+        "stop": null,
+        "confidence": "medium",
+        "reason": "Fabricated example, not a trading recommendation"
+      },
+      "candles": [
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:15:00+05:30",
+          "open": 100,
+          "high": 101,
+          "low": 99,
+          "close": 100,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:20:00+05:30",
+          "open": 100,
+          "high": 102,
+          "low": 99,
+          "close": 101,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:25:00+05:30",
+          "open": 101,
+          "high": 103,
+          "low": 100,
+          "close": 102,
+          "volume": 1000
+        }
+      ],
+      "config": {
+        "schema_version": 1,
+        "currency": "INR",
+        "timezone": "Asia/Kolkata",
+        "session_open": "09:15",
+        "session_close": "09:30",
+        "bar_minutes": 5,
+        "entry_slippage_bps": 0,
+        "exit_slippage_bps": 0,
+        "fees": {
+          "flat_per_order": 0,
+          "rate_bps": 0
+        },
+        "exit_rules": [
+          {
+            "rule_id": "fixed",
+            "kind": "fixed_stop",
+            "target_r": null
+          },
+          {
+            "rule_id": "be",
+            "kind": "breakeven",
+            "target_r": null,
+            "breakeven_r": 1
+          }
+        ]
+      },
+      "rule_id": "fixed",
+      "expected": {
+        "status": "not_entered",
+        "reason": "abstained",
+        "fees": 0,
+        "net_pnl": 0,
+        "entry_price": null,
+        "initial_risk": null
+      }
+    },
+    {
+      "id": "G14_short_ambiguity",
+      "requirements": [
+        "R04",
+        "R05"
+      ],
+      "hand_calculation": "Short stop102 and target96 touched; stop wins, net-2.",
+      "decision": {
+        "decision_id": "synthetic-01",
+        "decision_time": "2026-01-05T09:15:00+05:30",
+        "action": "SHORT",
+        "symbol": "SYNTH",
+        "quantity": 1,
+        "stop": 102,
+        "confidence": "medium",
+        "reason": "Fabricated example, not a trading recommendation"
+      },
+      "candles": [
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:15:00+05:30",
+          "open": 100,
+          "high": 103,
+          "low": 95,
+          "close": 99,
+          "volume": 1000
+        }
+      ],
+      "config": {
+        "schema_version": 1,
+        "currency": "INR",
+        "timezone": "Asia/Kolkata",
+        "session_open": "09:15",
+        "session_close": "09:30",
+        "bar_minutes": 5,
+        "entry_slippage_bps": 0,
+        "exit_slippage_bps": 0,
+        "fees": {
+          "flat_per_order": 0,
+          "rate_bps": 0
+        },
+        "exit_rules": [
+          {
+            "rule_id": "fixed",
+            "kind": "fixed_stop",
+            "target_r": 2
+          },
+          {
+            "rule_id": "be",
+            "kind": "breakeven",
+            "target_r": null,
+            "breakeven_r": 1
+          }
+        ]
+      },
+      "rule_id": "fixed",
+      "expected": {
+        "status": "completed",
+        "reason": "stop",
+        "entry_price": 100,
+        "exit_price": 102,
+        "gross_pnl": -2,
+        "fees": 0,
+        "net_pnl": -2,
+        "initial_risk": 2,
+        "net_r": -1.0
+      }
+    },
+    {
+      "id": "G15_target_limit",
+      "requirements": [
+        "R04",
+        "R07"
+      ],
+      "hand_calculation": "Target102 fills at limit; 1% market exit slippage does not apply. Gross+2.",
+      "decision": {
+        "decision_id": "synthetic-01",
+        "decision_time": "2026-01-05T09:15:00+05:30",
+        "action": "BUY",
+        "symbol": "SYNTH",
+        "quantity": 1,
+        "stop": 98,
+        "confidence": "medium",
+        "reason": "Fabricated example, not a trading recommendation"
+      },
+      "candles": [
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:15:00+05:30",
+          "open": 100,
+          "high": 103,
+          "low": 99,
+          "close": 102,
+          "volume": 1000
+        }
+      ],
+      "config": {
+        "schema_version": 1,
+        "currency": "INR",
+        "timezone": "Asia/Kolkata",
+        "session_open": "09:15",
+        "session_close": "09:30",
+        "bar_minutes": 5,
+        "entry_slippage_bps": 0,
+        "exit_slippage_bps": 100,
+        "fees": {
+          "flat_per_order": 0,
+          "rate_bps": 0
+        },
+        "exit_rules": [
+          {
+            "rule_id": "fixed",
+            "kind": "fixed_stop",
+            "target_r": 1
+          },
+          {
+            "rule_id": "be",
+            "kind": "breakeven",
+            "target_r": null,
+            "breakeven_r": 1
+          }
+        ]
+      },
+      "rule_id": "fixed",
+      "expected": {
+        "status": "completed",
+        "reason": "target",
+        "entry_price": 100,
+        "exit_price": 102,
+        "gross_pnl": 2,
+        "fees": 0,
+        "net_pnl": 2,
+        "initial_risk": 2,
+        "net_r": 1.0
+      }
+    },
+    {
+      "id": "G16_off_grid_decision",
+      "requirements": [
+        "R03"
+      ],
+      "hand_calculation": "09:17 decision waits until09:20 open100, then final close102 =>+2.",
+      "decision": {
+        "decision_id": "synthetic-01",
+        "decision_time": "2026-01-05T09:17:00+05:30",
+        "action": "BUY",
+        "symbol": "SYNTH",
+        "quantity": 1,
+        "stop": 98,
+        "confidence": "medium",
+        "reason": "Fabricated example, not a trading recommendation"
+      },
+      "candles": [
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:15:00+05:30",
+          "open": 100,
+          "high": 101,
+          "low": 99,
+          "close": 100,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:20:00+05:30",
+          "open": 100,
+          "high": 102,
+          "low": 99,
+          "close": 101,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:25:00+05:30",
+          "open": 101,
+          "high": 103,
+          "low": 100,
+          "close": 102,
+          "volume": 1000
+        }
+      ],
+      "config": {
+        "schema_version": 1,
+        "currency": "INR",
+        "timezone": "Asia/Kolkata",
+        "session_open": "09:15",
+        "session_close": "09:30",
+        "bar_minutes": 5,
+        "entry_slippage_bps": 0,
+        "exit_slippage_bps": 0,
+        "fees": {
+          "flat_per_order": 0,
+          "rate_bps": 0
+        },
+        "exit_rules": [
+          {
+            "rule_id": "fixed",
+            "kind": "fixed_stop",
+            "target_r": null
+          },
+          {
+            "rule_id": "be",
+            "kind": "breakeven",
+            "target_r": null,
+            "breakeven_r": 1
+          }
+        ]
+      },
+      "rule_id": "fixed",
+      "expected": {
+        "status": "completed",
+        "reason": "session_close",
+        "entry_price": 100,
+        "exit_price": 102,
+        "gross_pnl": 2,
+        "fees": 0,
+        "net_pnl": 2,
+        "initial_risk": 2,
+        "net_r": 1.0
+      }
+    },
+    {
+      "id": "G17_after_session",
+      "requirements": [
+        "R03"
+      ],
+      "hand_calculation": "At session close no entry; known cashflow0.",
+      "decision": {
+        "decision_id": "synthetic-01",
+        "decision_time": "2026-01-05T09:30:00+05:30",
+        "action": "BUY",
+        "symbol": "SYNTH",
+        "quantity": 1,
+        "stop": 98,
+        "confidence": "medium",
+        "reason": "Fabricated example, not a trading recommendation"
+      },
+      "candles": [
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:15:00+05:30",
+          "open": 100,
+          "high": 101,
+          "low": 99,
+          "close": 100,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:20:00+05:30",
+          "open": 100,
+          "high": 102,
+          "low": 99,
+          "close": 101,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:25:00+05:30",
+          "open": 101,
+          "high": 103,
+          "low": 100,
+          "close": 102,
+          "volume": 1000
+        }
+      ],
+      "config": {
+        "schema_version": 1,
+        "currency": "INR",
+        "timezone": "Asia/Kolkata",
+        "session_open": "09:15",
+        "session_close": "09:30",
+        "bar_minutes": 5,
+        "entry_slippage_bps": 0,
+        "exit_slippage_bps": 0,
+        "fees": {
+          "flat_per_order": 0,
+          "rate_bps": 0
+        },
+        "exit_rules": [
+          {
+            "rule_id": "fixed",
+            "kind": "fixed_stop",
+            "target_r": null
+          },
+          {
+            "rule_id": "be",
+            "kind": "breakeven",
+            "target_r": null,
+            "breakeven_r": 1
+          }
+        ]
+      },
+      "rule_id": "fixed",
+      "expected": {
+        "status": "not_entered",
+        "reason": "after_session",
+        "fees": 0,
+        "net_pnl": 0,
+        "initial_risk": null
+      }
+    },
+    {
+      "id": "G18_notional_fees",
+      "requirements": [
+        "R07"
+      ],
+      "hand_calculation": "Fees(1+100*.001)+(1+102*.001)=2.202; gross2 =>net-.202, risk2 =>-.101R.",
+      "decision": {
+        "decision_id": "synthetic-01",
+        "decision_time": "2026-01-05T09:15:00+05:30",
+        "action": "BUY",
+        "symbol": "SYNTH",
+        "quantity": 1,
+        "stop": 98,
+        "confidence": "medium",
+        "reason": "Fabricated example, not a trading recommendation"
+      },
+      "candles": [
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:15:00+05:30",
+          "open": 100,
+          "high": 101,
+          "low": 99,
+          "close": 100,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:20:00+05:30",
+          "open": 100,
+          "high": 102,
+          "low": 99,
+          "close": 101,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:25:00+05:30",
+          "open": 101,
+          "high": 103,
+          "low": 100,
+          "close": 102,
+          "volume": 1000
+        }
+      ],
+      "config": {
+        "schema_version": 1,
+        "currency": "INR",
+        "timezone": "Asia/Kolkata",
+        "session_open": "09:15",
+        "session_close": "09:30",
+        "bar_minutes": 5,
+        "entry_slippage_bps": 0,
+        "exit_slippage_bps": 0,
+        "fees": {
+          "flat_per_order": 1,
+          "rate_bps": 10
+        },
+        "exit_rules": [
+          {
+            "rule_id": "fixed",
+            "kind": "fixed_stop",
+            "target_r": null
+          },
+          {
+            "rule_id": "be",
+            "kind": "breakeven",
+            "target_r": null,
+            "breakeven_r": 1
+          }
+        ]
+      },
+      "rule_id": "fixed",
+      "expected": {
+        "status": "completed",
+        "reason": "session_close",
+        "entry_price": 100,
+        "exit_price": 102,
+        "gross_pnl": 2,
+        "fees": 2.202,
+        "net_pnl": -0.202,
+        "initial_risk": 2,
+        "net_r": -0.101
+      }
+    },
+    {
+      "id": "G19_be_gap",
+      "requirements": [
+        "R04",
+        "R05"
+      ],
+      "hand_calculation": "BE100 earned firstbar; nextopen99 gaps past it =>-1, not0.",
+      "decision": {
+        "decision_id": "synthetic-01",
+        "decision_time": "2026-01-05T09:15:00+05:30",
+        "action": "BUY",
+        "symbol": "SYNTH",
+        "quantity": 1,
+        "stop": 98,
+        "confidence": "medium",
+        "reason": "Fabricated example, not a trading recommendation"
+      },
+      "candles": [
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:15:00+05:30",
+          "open": 100,
+          "high": 103,
+          "low": 99,
+          "close": 102,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:20:00+05:30",
+          "open": 99,
+          "high": 101,
+          "low": 98.5,
+          "close": 100,
+          "volume": 1000
+        }
+      ],
+      "config": {
+        "schema_version": 1,
+        "currency": "INR",
+        "timezone": "Asia/Kolkata",
+        "session_open": "09:15",
+        "session_close": "09:30",
+        "bar_minutes": 5,
+        "entry_slippage_bps": 0,
+        "exit_slippage_bps": 0,
+        "fees": {
+          "flat_per_order": 0,
+          "rate_bps": 0
+        },
+        "exit_rules": [
+          {
+            "rule_id": "fixed",
+            "kind": "fixed_stop",
+            "target_r": null
+          },
+          {
+            "rule_id": "be",
+            "kind": "breakeven",
+            "target_r": null,
+            "breakeven_r": 1
+          }
+        ]
+      },
+      "rule_id": "be",
+      "expected": {
+        "status": "completed",
+        "reason": "breakeven_gap",
+        "entry_price": 100,
+        "exit_price": 99,
+        "gross_pnl": -1,
+        "fees": 0,
+        "net_pnl": -1,
+        "initial_risk": 2,
+        "net_r": -0.5
+      }
+    },
+    {
+      "id": "G20_short_target_slippage",
+      "requirements": [
+        "R03",
+        "R04",
+        "R05",
+        "R07"
+      ],
+      "hand_calculation": "Short entry 100*(1-.001)=99.9; risk 103-99.9=3.1; target 99.9-3.1=96.8. 09:20 low96 hits target: limit fill 96.8, no exit slippage. Gross (99.9-96.8)*2=6.2; risk 6.2; R=1.",
+      "decision": {
+        "decision_id": "synthetic-x",
+        "decision_time": "2026-01-05T09:15:00+05:30",
+        "action": "SHORT",
+        "symbol": "SYNTH",
+        "quantity": 2,
+        "stop": 103,
+        "confidence": "medium",
+        "reason": "Fabricated example, not a trading recommendation"
+      },
+      "candles": [
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:15:00+05:30",
+          "open": 100,
+          "high": 101,
+          "low": 99,
+          "close": 100,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:20:00+05:30",
+          "open": 99,
+          "high": 99.5,
+          "low": 96,
+          "close": 97,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:25:00+05:30",
+          "open": 97,
+          "high": 98,
+          "low": 96,
+          "close": 97,
+          "volume": 1000
+        }
+      ],
+      "config": {
+        "schema_version": 1,
+        "currency": "INR",
+        "timezone": "Asia/Kolkata",
+        "session_open": "09:15",
+        "session_close": "09:30",
+        "bar_minutes": 5,
+        "entry_slippage_bps": 10,
+        "exit_slippage_bps": 10,
+        "fees": {
+          "flat_per_order": 0,
+          "rate_bps": 0
+        },
+        "exit_rules": [
+          {
+            "rule_id": "fixed_1r",
+            "kind": "fixed_stop",
+            "target_r": 1
+          }
+        ]
+      },
+      "rule_id": "fixed_1r",
+      "expected": {
+        "status": "completed",
+        "reason": "target",
+        "entry_price": 99.9,
+        "exit_price": 96.8,
+        "gross_pnl": 6.2,
+        "fees": 0,
+        "net_pnl": 6.2,
+        "initial_risk": 6.2,
+        "net_r": 1
+      }
+    },
+    {
+      "id": "G21_notional_fees_quantity_slippage",
+      "requirements": [
+        "R07"
+      ],
+      "hand_calculation": "Entry 200*1.005=201; exit close 210*.995=208.95. Gross (208.95-201)*3=23.85. Fees (0.5+201*3*.0005)+(0.5+208.95*3*.0005)=0.8015+0.813425=1.614925. Net 22.235075; risk (201-195)*3=18; R=1.2352819444 -> 1.23528194.",
+      "decision": {
+        "decision_id": "synthetic-x",
+        "decision_time": "2026-01-05T09:15:00+05:30",
+        "action": "BUY",
+        "symbol": "SYNTH",
+        "quantity": 3,
+        "stop": 195,
+        "confidence": "medium",
+        "reason": "Fabricated example, not a trading recommendation"
+      },
+      "candles": [
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:15:00+05:30",
+          "open": 200,
+          "high": 202,
+          "low": 198,
+          "close": 201,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:20:00+05:30",
+          "open": 201,
+          "high": 205,
+          "low": 200,
+          "close": 204,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:25:00+05:30",
+          "open": 204,
+          "high": 211,
+          "low": 203,
+          "close": 210,
+          "volume": 1000
+        }
+      ],
+      "config": {
+        "schema_version": 1,
+        "currency": "INR",
+        "timezone": "Asia/Kolkata",
+        "session_open": "09:15",
+        "session_close": "09:30",
+        "bar_minutes": 5,
+        "entry_slippage_bps": 50,
+        "exit_slippage_bps": 50,
+        "fees": {
+          "flat_per_order": 0.5,
+          "rate_bps": 5
+        },
+        "exit_rules": [
+          {
+            "rule_id": "fixed",
+            "kind": "fixed_stop",
+            "target_r": null
+          },
+          {
+            "rule_id": "be",
+            "kind": "breakeven",
+            "target_r": null,
+            "breakeven_r": 1
+          }
+        ]
+      },
+      "rule_id": "fixed",
+      "expected": {
+        "status": "completed",
+        "reason": "session_close",
+        "entry_price": 201,
+        "exit_price": 208.95,
+        "gross_pnl": 23.85,
+        "fees": 1.614925,
+        "net_pnl": 22.235075,
+        "initial_risk": 18,
+        "net_r": 1.23528194
+      }
+    },
+    {
+      "id": "G22_too_late_for_any_bar",
+      "requirements": [
+        "R03"
+      ],
+      "hand_calculation": "09:27 is before the 09:30 close, but the next grid bar would start at 09:30, which is outside the session. No eligible entry bar: after_session, known cashflow 0.",
+      "decision": {
+        "decision_id": "synthetic-x",
+        "decision_time": "2026-01-05T09:27:00+05:30",
+        "action": "BUY",
+        "symbol": "SYNTH",
+        "quantity": 1,
+        "stop": 98,
+        "confidence": "medium",
+        "reason": "Fabricated example, not a trading recommendation"
+      },
+      "candles": [
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:15:00+05:30",
+          "open": 100,
+          "high": 101,
+          "low": 99,
+          "close": 100,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:20:00+05:30",
+          "open": 100,
+          "high": 102,
+          "low": 99,
+          "close": 101,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:25:00+05:30",
+          "open": 101,
+          "high": 103,
+          "low": 100,
+          "close": 102,
+          "volume": 1000
+        }
+      ],
+      "config": {
+        "schema_version": 1,
+        "currency": "INR",
+        "timezone": "Asia/Kolkata",
+        "session_open": "09:15",
+        "session_close": "09:30",
+        "bar_minutes": 5,
+        "entry_slippage_bps": 0,
+        "exit_slippage_bps": 0,
+        "fees": {
+          "flat_per_order": 0,
+          "rate_bps": 0
+        },
+        "exit_rules": [
+          {
+            "rule_id": "fixed",
+            "kind": "fixed_stop",
+            "target_r": null
+          },
+          {
+            "rule_id": "be",
+            "kind": "breakeven",
+            "target_r": null,
+            "breakeven_r": 1
+          }
+        ]
+      },
+      "rule_id": "fixed",
+      "expected": {
+        "status": "not_entered",
+        "reason": "after_session",
+        "fees": 0,
+        "net_pnl": 0,
+        "entry_price": null,
+        "initial_risk": null
+      }
+    },
+    {
+      "id": "G23_pre_session_waits_for_open",
+      "requirements": [
+        "R03"
+      ],
+      "hand_calculation": "09:00 decision waits for the 09:15 session open 100; final close 102 => +2, risk 2, R=1.",
+      "decision": {
+        "decision_id": "synthetic-x",
+        "decision_time": "2026-01-05T09:00:00+05:30",
+        "action": "BUY",
+        "symbol": "SYNTH",
+        "quantity": 1,
+        "stop": 98,
+        "confidence": "medium",
+        "reason": "Fabricated example, not a trading recommendation"
+      },
+      "candles": [
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:15:00+05:30",
+          "open": 100,
+          "high": 101,
+          "low": 99,
+          "close": 100,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:20:00+05:30",
+          "open": 100,
+          "high": 102,
+          "low": 99,
+          "close": 101,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:25:00+05:30",
+          "open": 101,
+          "high": 103,
+          "low": 100,
+          "close": 102,
+          "volume": 1000
+        }
+      ],
+      "config": {
+        "schema_version": 1,
+        "currency": "INR",
+        "timezone": "Asia/Kolkata",
+        "session_open": "09:15",
+        "session_close": "09:30",
+        "bar_minutes": 5,
+        "entry_slippage_bps": 0,
+        "exit_slippage_bps": 0,
+        "fees": {
+          "flat_per_order": 0,
+          "rate_bps": 0
+        },
+        "exit_rules": [
+          {
+            "rule_id": "fixed",
+            "kind": "fixed_stop",
+            "target_r": null
+          },
+          {
+            "rule_id": "be",
+            "kind": "breakeven",
+            "target_r": null,
+            "breakeven_r": 1
+          }
+        ]
+      },
+      "rule_id": "fixed",
+      "expected": {
+        "status": "completed",
+        "reason": "session_close",
+        "entry_price": 100,
+        "exit_price": 102,
+        "gross_pnl": 2,
+        "fees": 0,
+        "net_pnl": 2,
+        "initial_risk": 2,
+        "net_r": 1
+      }
+    },
+    {
+      "id": "G24_short_breakeven_zero_net",
+      "requirements": [
+        "R04",
+        "R05",
+        "R07"
+      ],
+      "hand_calculation": "Short 100, stop 102, risk 2, BE threshold 98. 09:15 low97.5 earns BE for next bar. 09:20 open98.5 below stop100, high100.5 touches 100: breakeven exit 100. Net 0 (a failure, not a win); R=0.",
+      "decision": {
+        "decision_id": "synthetic-x",
+        "decision_time": "2026-01-05T09:15:00+05:30",
+        "action": "SHORT",
+        "symbol": "SYNTH",
+        "quantity": 1,
+        "stop": 102,
+        "confidence": "medium",
+        "reason": "Fabricated example, not a trading recommendation"
+      },
+      "candles": [
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:15:00+05:30",
+          "open": 100,
+          "high": 101,
+          "low": 97.5,
+          "close": 98,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:20:00+05:30",
+          "open": 98.5,
+          "high": 100.5,
+          "low": 98,
+          "close": 100,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:25:00+05:30",
+          "open": 100,
+          "high": 101,
+          "low": 99,
+          "close": 100,
+          "volume": 1000
+        }
+      ],
+      "config": {
+        "schema_version": 1,
+        "currency": "INR",
+        "timezone": "Asia/Kolkata",
+        "session_open": "09:15",
+        "session_close": "09:30",
+        "bar_minutes": 5,
+        "entry_slippage_bps": 0,
+        "exit_slippage_bps": 0,
+        "fees": {
+          "flat_per_order": 0,
+          "rate_bps": 0
+        },
+        "exit_rules": [
+          {
+            "rule_id": "fixed",
+            "kind": "fixed_stop",
+            "target_r": null
+          },
+          {
+            "rule_id": "be",
+            "kind": "breakeven",
+            "target_r": null,
+            "breakeven_r": 1
+          }
+        ]
+      },
+      "rule_id": "be",
+      "expected": {
+        "status": "completed",
+        "reason": "breakeven",
+        "entry_price": 100,
+        "exit_price": 100,
+        "gross_pnl": 0,
+        "fees": 0,
+        "net_pnl": 0,
+        "initial_risk": 2,
+        "net_r": 0
+      }
+    },
+    {
+      "id": "G25_gap_after_settled_exit",
+      "requirements": [
+        "R06"
+      ],
+      "hand_calculation": "09:15 low97 hits stop98 in the entry bar: -2, R=-1. The missing 09:20 bar is after the exit and irrelevant.",
+      "decision": {
+        "decision_id": "synthetic-x",
+        "decision_time": "2026-01-05T09:15:00+05:30",
+        "action": "BUY",
+        "symbol": "SYNTH",
+        "quantity": 1,
+        "stop": 98,
+        "confidence": "medium",
+        "reason": "Fabricated example, not a trading recommendation"
+      },
+      "candles": [
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:15:00+05:30",
+          "open": 100,
+          "high": 101,
+          "low": 97,
+          "close": 99,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:25:00+05:30",
+          "open": 99,
+          "high": 100,
+          "low": 98.5,
+          "close": 99,
+          "volume": 1000
+        }
+      ],
+      "config": {
+        "schema_version": 1,
+        "currency": "INR",
+        "timezone": "Asia/Kolkata",
+        "session_open": "09:15",
+        "session_close": "09:30",
+        "bar_minutes": 5,
+        "entry_slippage_bps": 0,
+        "exit_slippage_bps": 0,
+        "fees": {
+          "flat_per_order": 0,
+          "rate_bps": 0
+        },
+        "exit_rules": [
+          {
+            "rule_id": "fixed",
+            "kind": "fixed_stop",
+            "target_r": null
+          },
+          {
+            "rule_id": "be",
+            "kind": "breakeven",
+            "target_r": null,
+            "breakeven_r": 1
+          }
+        ]
+      },
+      "rule_id": "fixed",
+      "expected": {
+        "status": "completed",
+        "reason": "stop",
+        "entry_price": 100,
+        "exit_price": 98,
+        "gross_pnl": -2,
+        "fees": 0,
+        "net_pnl": -2,
+        "initial_risk": 2,
+        "net_r": -1
+      }
+    },
+    {
+      "id": "G26_exact_stop_touch",
+      "requirements": [
+        "R04"
+      ],
+      "hand_calculation": "09:20 low exactly equals stop98: a touch counts, exit 98 => -2, R=-1.",
+      "decision": {
+        "decision_id": "synthetic-x",
+        "decision_time": "2026-01-05T09:15:00+05:30",
+        "action": "BUY",
+        "symbol": "SYNTH",
+        "quantity": 1,
+        "stop": 98,
+        "confidence": "medium",
+        "reason": "Fabricated example, not a trading recommendation"
+      },
+      "candles": [
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:15:00+05:30",
+          "open": 100,
+          "high": 101,
+          "low": 99,
+          "close": 100,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:20:00+05:30",
+          "open": 100,
+          "high": 101,
+          "low": 98,
+          "close": 99,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-05T09:25:00+05:30",
+          "open": 99,
+          "high": 100,
+          "low": 98.5,
+          "close": 99,
+          "volume": 1000
+        }
+      ],
+      "config": {
+        "schema_version": 1,
+        "currency": "INR",
+        "timezone": "Asia/Kolkata",
+        "session_open": "09:15",
+        "session_close": "09:30",
+        "bar_minutes": 5,
+        "entry_slippage_bps": 0,
+        "exit_slippage_bps": 0,
+        "fees": {
+          "flat_per_order": 0,
+          "rate_bps": 0
+        },
+        "exit_rules": [
+          {
+            "rule_id": "fixed",
+            "kind": "fixed_stop",
+            "target_r": null
+          },
+          {
+            "rule_id": "be",
+            "kind": "breakeven",
+            "target_r": null,
+            "breakeven_r": 1
+          }
+        ]
+      },
+      "rule_id": "fixed",
+      "expected": {
+        "status": "completed",
+        "reason": "stop",
+        "entry_price": 100,
+        "exit_price": 98,
+        "gross_pnl": -2,
+        "fees": 0,
+        "net_pnl": -2,
+        "initial_risk": 2,
+        "net_r": -1
+      }
+    },
+    {
+      "id": "G27_post_session_no_roll_forward",
+      "requirements": [
+        "R03"
+      ],
+      "hand_calculation": "Decision 15:00 on 2026-01-05 is after that day's close. It must not enter at the next day's 09:15 open even though those bars exist.",
+      "decision": {
+        "decision_id": "synthetic-x",
+        "decision_time": "2026-01-05T15:00:00+05:30",
+        "action": "BUY",
+        "symbol": "SYNTH",
+        "quantity": 1,
+        "stop": 98,
+        "confidence": "medium",
+        "reason": "Fabricated example, not a trading recommendation"
+      },
+      "candles": [
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-06T09:15:00+05:30",
+          "open": 100,
+          "high": 101,
+          "low": 99,
+          "close": 100,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-06T09:20:00+05:30",
+          "open": 100,
+          "high": 102,
+          "low": 99,
+          "close": 101,
+          "volume": 1000
+        },
+        {
+          "symbol": "SYNTH",
+          "time": "2026-01-06T09:25:00+05:30",
+          "open": 101,
+          "high": 103,
+          "low": 100,
+          "close": 102,
+          "volume": 1000
+        }
+      ],
+      "config": {
+        "schema_version": 1,
+        "currency": "INR",
+        "timezone": "Asia/Kolkata",
+        "session_open": "09:15",
+        "session_close": "09:30",
+        "bar_minutes": 5,
+        "entry_slippage_bps": 0,
+        "exit_slippage_bps": 0,
+        "fees": {
+          "flat_per_order": 0,
+          "rate_bps": 0
+        },
+        "exit_rules": [
+          {
+            "rule_id": "fixed",
+            "kind": "fixed_stop",
+            "target_r": null
+          },
+          {
+            "rule_id": "be",
+            "kind": "breakeven",
+            "target_r": null,
+            "breakeven_r": 1
+          }
+        ]
+      },
+      "rule_id": "fixed",
+      "expected": {
+        "status": "not_entered",
+        "reason": "after_session",
+        "fees": 0,
+        "net_pnl": 0,
+        "entry_price": null,
+        "initial_risk": null
+      }
+    }
+  ]
+}

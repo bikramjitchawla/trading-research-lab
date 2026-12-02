@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "session_open": "09:15",
+  "session_close": "09:30",
+  "bar_minutes": 5,
+  "entry_slippage_bps": 0,
+  "exit_slippage_bps": 0,
+  "fees": {
+    "flat_per_order": 1,
+    "rate_bps": 0
+  },
+  "exit_rules": [
+    {
+      "rule_id": "fixed",
+      "kind": "fixed_stop",
+      "target_r": null
+    },
+    {
+      "rule_id": "be",
+      "kind": "breakeven",
+      "target_r": null,
+      "breakeven_r": 1
+    }
+  ]
+}
