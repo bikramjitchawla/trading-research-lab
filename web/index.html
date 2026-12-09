@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="description" content="Replay saved trading decisions against price bars in your browser and get an honest report card after slippage and fees. Your files never leave your computer.">
+<title>Trading Research Lab — honest report card for trading decisions</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1b;--muted:#5f5e58;--line:#dedcd4;--panel:#f2f0ea;--pos:#1d6b3a;--neg:#a3272a;--warn:#7a5200;--accent:#1d1d1b}
+@media (prefers-color-scheme:dark){:root{--bg:#161614;--fg:#ecebe6;--muted:#a8a69d;--line:#34332f;--panel:#1f1e1b;--pos:#6fcf8f;--neg:#ff8a80;--warn:#e6b85c;--accent:#ecebe6}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:36px 20px 72px}
+h1{font-size:30px;margin:0 0 6px;letter-spacing:-.01em}
+.lede{font-size:17px;max-width:68ch;margin:0 0 6px}
+.muted{color:var(--muted)}
+.privacy{display:inline-block;margin:10px 0 4px;padding:6px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:13px}
+section{border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:18px 0;background:var(--panel)}
+section h2{margin:0 0 10px;font-size:17px}
+h3{font-size:14px;margin:14px 0 6px}
+label{display:block;margin:8px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 16px}
+.grid label{margin:4px 0}
+.rules{display:grid;grid-template-columns:minmax(160px,max-content) repeat(2,minmax(160px,230px));gap:6px 16px;align-items:end}
+.rules .rule{align-self:center;margin:0}
+input[type=text],input[type=number]{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
+.choice{display:flex;gap:18px;flex-wrap:wrap;margin:2px 0 8px}
+.choice label{display:flex;gap:6px;align-items:center;margin:0}
+.actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:8px}
+button{font:inherit;font-weight:600;padding:10px 22px;border-radius:7px;border:1px solid var(--accent);cursor:pointer}
+button.primary{background:var(--accent);color:var(--bg)}
+button.secondary{background:transparent;color:var(--fg)}
+button:disabled{opacity:.5;cursor:wait}
+button:focus-visible,input:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+#status{min-height:1.5em;margin:12px 0 0}
+.error{background:var(--panel);border-left:4px solid var(--neg);padding:12px 16px;margin:18px 0;white-space:pre-wrap;font-size:14px}
+.summary{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--panel);min-width:190px}
+.card .k{font-size:12px;color:var(--muted)}.card .v{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.downloads{display:flex;gap:10px 16px;flex-wrap:wrap;font-size:14px;margin:6px 0 12px}
+.downloads a{color:inherit}
+iframe{width:100%;height:1400px;border:1px solid var(--line);border-radius:10px;background:#fbfaf7}
+footer{margin-top:40px;font-size:13px}
+footer a{color:inherit}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+[hidden]{display:none!important}
+@media (max-width:640px){.rules{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Trading Research Lab</h1>
+<p class="lede">Your trading AI sounds confident. Did it actually make money, after costs? Replay saved decisions bar by bar, with slippage, gaps and fees, and get an honest report card.</p>
+<span class="privacy">🔒 Runs entirely in your browser. Your files are never uploaded.</span>
+</header>
+
+<form id="form" novalidate>
+<section>
+<h2>1. Decisions</h2>
+<label>Decisions file (<code>.jsonl</code>, one decision per line)<br><input type="file" id="decisions" accept=".jsonl,.json,.txt"></label>
+</section>
+
+<section>
+<h2>2. Price candles</h2>
+<label>Candles file (<code>symbol,time,open,high,low,close,volume</code>, bar start times with offset)<br><input type="file" id="candles" accept=".csv"></label>
+<p class="muted">Have a Groww Trade API account? Create this file on your computer with <code>fetch-groww</code> (see the README). The hosted app never asks for broker tokens.</p>
+</section>
+
+<section>
+<h2>3. Costs and exit rules</h2>
+<div class="choice">
+<label><input type="radio" name="config_source" value="form" checked> Set them here</label>
+<label><input type="radio" name="config_source" value="upload"> Upload config.json</label>
+</div>
+<div id="config-form">
+<div class="grid">
+<label>Currency<input type="text" name="currency" value="INR"></label>
+<label>Timezone (IANA)<input type="text" name="timezone" value="Asia/Kolkata"></label>
+<label>Session open (HH:MM)<input type="text" name="session_open" value="09:15"></label>
+<label>Session close (HH:MM)<input type="text" name="session_close" value="15:30"></label>
+<label>Bar size (minutes)<input type="number" name="bar_minutes" value="5" min="1" step="1"></label>
+<label>Entry slippage (bps)<input type="number" name="entry_slippage_bps" value="0" min="0" step="any"></label>
+<label>Exit slippage (bps)<input type="number" name="exit_slippage_bps" value="0" min="0" step="any"></label>
+<label>Flat fee per order<input type="number" name="flat_per_order" value="0" min="0" step="any"></label>
+<label>Fee (bps of notional)<input type="number" name="rate_bps" value="0" min="0" step="any"></label>
+</div>
+<p class="muted">Defaults are zero slippage and zero fees. Set your real costs: fees can turn a gross gain into a net loss.</p>
+<h3>Exit rules to compare</h3>
+<div class="rules">
+<label class="rule"><input type="checkbox" name="rule_fixed" checked> <strong>Fixed stop</strong></label>
+<span></span>
+<label>Target in R (blank = none)<input type="number" name="fixed_target_r" min="0" step="any"></label>
+<label class="rule"><input type="checkbox" name="rule_breakeven" checked> <strong>Breakeven</strong></label>
+<label>Move stop to entry after (R)<input type="number" name="breakeven_r" value="1" min="0" step="any"></label>
+<label>Target in R (blank = none)<input type="number" name="breakeven_target_r" min="0" step="any"></label>
+</div>
+</div>
+<div id="config-upload" hidden>
+<label>Config file (<code>config.json</code>)<br><input type="file" id="config" accept=".json"></label>
+</div>
+</section>
+
+<div class="actions">
+<button type="submit" class="primary" id="evaluate">Evaluate</button>
+<button type="button" class="secondary" id="example">Try the example</button>
+<span class="muted">The first run downloads the Python runtime (about 10 MB, then cached).</span>
+</div>
+<p id="status" class="muted" role="status" aria-live="polite"></p>
+</form>
+
+<div id="error" class="error" role="alert" hidden></div>
+
+<section id="results" hidden>
+<h2>Results</h2>
+<div class="summary" id="summary"></div>
+<div class="downloads" id="downloads"></div>
+<iframe id="report" title="Report card" sandbox referrerpolicy="no-referrer"></iframe>
+</section>
+
+<footer class="muted">
+<p>Simulation of independent opportunities: not a portfolio return, not broker fills and not financial advice. A positive total does not prove an edge.</p>
+<p>Open source (MIT) · <a href="https://github.com/bikramjitchawla/trading-research-lab" rel="noopener noreferrer">GitHub</a> · Python runs in your browser via Pyodide.</p>
+</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.29.0/full/pyodide.js" integrity="sha384-l95tshxQlbjf4kdyWZf10uUL5Dw8/iN9q16SQ+ttOEWA8SN0cLG6BGDGY17GxToh" crossorigin="anonymous"></script>
+<script src="app.js"></script>
+</body>
+</html>

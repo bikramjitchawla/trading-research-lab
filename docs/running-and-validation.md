@@ -20,14 +20,49 @@ python3 -m venv .venv && .venv/bin/python -m pip install -e .
 ## 2. Run the checks
 
 ```bash
-python3 scripts/check.py                  # full cumulative gate (active stage: mvp)
-python3 scripts/check.py --stage inputs   # or a single earlier gate: scaffold | inputs | replay
+python3 scripts/check.py                  # full cumulative gate (active stage: hosted)
+python3 scripts/check.py --stage inputs   # or a single earlier gate: scaffold | inputs | replay | mvp | connectors | webapp
 python3 scripts/validate_dataset.py examples/synthetic   # hand-checked example outcomes
 ```
 
 `check.py` blocks network access while the tests run. It fails if any test is skipped. On success it ends with `OK`.
 
-## 3. Evaluate decisions
+## 3. Use the web app
+
+```bash
+PYTHONPATH=src python3 -m ai_trading_report_card serve            # opens http://127.0.0.1:8765
+PYTHONPATH=src python3 -m ai_trading_report_card serve --port 8766 --no-browser
+```
+
+1. **Decisions:** choose your `.jsonl` file.
+2. **Candles:** upload a CSV, or choose *Fetch from Groww*. For Groww, start the app from a terminal where `GROWW_ACCESS_TOKEN` is exported; the page tells you whether it found the token. It fetches every symbol in your BUY/SHORT decisions over their date range.
+3. **Costs and rules:** fill in the form (defaults: NSE hours, 5-minute bars, zero costs) or upload a `config.json`.
+4. Click **Evaluate**. The report opens with downloads for `ledger.json`, `summary.json`, `manifest.json`, `config.json`, `decisions.jsonl` and `candles.csv`.
+
+Errors appear at the top of the form with the exact file, row and field, and the values you entered are kept. Runs live in memory until you stop the app (Ctrl+C). Nothing else on the network can reach it.
+
+## 3a. The hosted (browser-only) version
+
+The same evaluation can run entirely in a web browser with no server-side code (R15). Build and preview it locally:
+
+```bash
+python3 scripts/build_web.py                                  # -> web-dist/
+python3 -m http.server 8800 --bind 127.0.0.1 --directory web-dist
+# open http://127.0.0.1:8800/  (add ?example=1 to run the bundled example)
+```
+
+The first run downloads the Pyodide runtime (about 10 MB) from jsDelivr, then the browser caches it. Your files stay in the browser. The hosted page cannot fetch from Groww: create the candles CSV locally with `fetch-groww` and upload it.
+
+**Deploy to Vercel (automatic, via GitHub Actions).** `.github/workflows/deploy.yml` runs the full offline gate on every push to `main`. If it passes, the workflow builds and deploys to production with the Vercel CLI. Vercel's own Git deploys are switched off in `vercel.json`, so each push deploys once. One-time setup:
+
+1. Create the Vercel project: run `npx vercel link` in the repo root (or *Add New → Project* in the Vercel dashboard). This writes `.vercel/project.json` (gitignored), which holds `orgId` and `projectId`.
+2. Create a token at vercel.com → Account Settings → Tokens.
+3. In GitHub → repo Settings → Secrets and variables → Actions, add `VERCEL_TOKEN`, `VERCEL_ORG_ID` (the `orgId`) and `VERCEL_PROJECT_ID` (the `projectId`).
+4. Push to `main` or run the workflow manually (Actions → Deploy to Vercel → Run workflow). The deployed URL appears in the run summary.
+
+Until the secrets exist, the deploy job reports a skip instead of failing. Pull requests never deploy, so forks never see the token.
+
+## 3b. Evaluate from the command line
 
 ```bash
 PYTHONPATH=src python3 -m ai_trading_report_card evaluate \

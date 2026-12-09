@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "active_stage": "connectors",
+  "active_stage": "hosted",
   "note": "Stage checks are cumulative. Later acceptance tests fail until implemented. Update packaged development-stage.json when advancing.",
   "stages": {
     "scaffold": {
@@ -34,6 +34,18 @@
         "test_groww.py"
       ],
       "description": "M4 optional read-only Groww candle fetch (R13)"
+    },
+    "webapp": {
+      "tests": [
+        "test_webapp.py"
+      ],
+      "description": "M5 loopback-only local web app (R14)"
+    },
+    "hosted": {
+      "tests": [
+        "test_browser.py"
+      ],
+      "description": "M6 static client-side hosted app (R15)"
     }
   },
   "requirements": {
@@ -125,6 +137,21 @@
       "stage": "connectors",
       "evidence": [
         "tests/test_groww.py"
+      ]
+    },
+    "R14": {
+      "stage": "webapp",
+      "evidence": [
+        "tests/test_webapp.py"
+      ]
+    },
+    "R15": {
+      "stage": "hosted",
+      "evidence": [
+        "tests/test_browser.py",
+        "vercel.json",
+        "scripts/build_web.py",
+        ".github/workflows/deploy.yml"
       ]
     }
   }

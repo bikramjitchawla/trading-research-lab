@@ -46,3 +46,11 @@ Verified locally with Python 3.14.2, 3.12 and 3.11.16 (via `uv`), and in GitHub 
 ## M4 Groww fetch — 2026-12-02
 
 `--stage connectors` passes on Python 3.14 and 3.11: 81 tests, including every earlier stage. The Groww client is tested only against a fake transport with fabricated responses. **It has not yet been run against the live Groww API.** The timezone and candle-start assumptions (docs/decisions.md) need a first live run with the user's token.
+
+## M6 hosted browser app — 2026-12-09
+
+`--stage hosted` passes (106 tests, every stage, Python 3.14 and 3.11). Unit tests cover the Python entry point (`browser.evaluate_texts` gives byte-identical ledger and summary to the CLI), the build (exact file list, matching hashes, determinism, refusal to overwrite) and the page (pinned runtime with SRI, CSP equal to the spec's, sandboxed iframe, no HTML sinks). The in-browser Pyodide run cannot run inside the offline harness, so it was checked manually: `web-dist/` served on `127.0.0.1:8800` and driven by headless Chrome over CDP at `/?example=1`. It completed with "Done. Everything ran in your browser; nothing was uploaded.", rule cards `fixed −4.00 INR` and `be −6.00 INR` (same as the CLI), 7 downloads and the report in the iframe, with no console errors. Not yet checked: a real Vercel deployment (needs the owner's account).
+
+## M5 local web app — 2026-12-09
+
+`--stage webapp` passes (92 tests, every stage). Manual live check on macOS: `serve` bound only to `127.0.0.1:8765` (lsof). A curl multipart submission returned 303 to a run page whose report rendered in headless Chrome. A forged `Host` and a cross-site `Origin` POST both returned 403. Groww fetch through the app is covered by fake-transport tests only, like R13.

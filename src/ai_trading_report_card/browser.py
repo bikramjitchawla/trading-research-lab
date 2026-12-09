@@ -1,0 +1,95 @@
+"""Entry point for the hosted browser app (R15), run by Pyodide inside the visitor's browser.
+
+Inputs arrive as file contents, are evaluated by the unchanged loader, engine and
+report, and come back as text files. Nothing here uses the network.
+"""
+
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import tempfile
+
+from .contracts import InputError, load_bundle
+from .engine import evaluate_bundle
+from .report import render_report
+from .webapp import config_from_form
+
+FILE_ORDER = ("report.html", "ledger.json", "summary.json", "manifest.json", "config.json", "decisions.jsonl",
+              "candles.csv")
+
+
+def _bytes(value, label):
+    if isinstance(value, bytes):
+        return value
+    if isinstance(value, bytearray | memoryview):
+        return bytes(value)
+    if isinstance(value, str):
+        return value.encode("utf-8")
+    raise InputError(f"{label}: expected file contents, got {type(value).__name__}")
+
+
+def _canonical(value):
+    return json.dumps(value, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
+
+
+def evaluate_texts(decisions, candles, config=None, form=None):
+    """Evaluate in-memory inputs. Returns {"ok": True, "files", "summary"} or {"ok": False, "error"}."""
+    try:
+        decisions_bytes = _bytes(decisions, "decisions")
+        candles_bytes = _bytes(candles, "candles")
+        if not decisions_bytes.strip():
+            raise InputError("Choose a decisions file (JSONL, one decision per line).")
+        if not candles_bytes.strip():
+            raise InputError("Choose a candles CSV file.")
+        if config is not None:
+            config_bytes = _bytes(config, "config")
+            if not config_bytes.strip():
+                raise InputError("The config file is empty.")
+        elif form is not None:
+            config_bytes = (json.dumps(config_from_form(dict(form)), indent=2) + "\n").encode()
+        else:
+            raise InputError("Provide a config file or the costs-and-rules form.")
+
+        workdir = Path(tempfile.mkdtemp(prefix="trl-browser-"))
+        try:
+            paths = {name: workdir / name for name in ("decisions.jsonl", "candles.csv", "config.json")}
+            paths["decisions.jsonl"].write_bytes(decisions_bytes)
+            paths["candles.csv"].write_bytes(candles_bytes)
+            paths["config.json"].write_bytes(config_bytes)
+            bundle = load_bundle(paths["decisions.jsonl"], paths["candles.csv"], paths["config.json"])
+        finally:
+            shutil.rmtree(workdir, ignore_errors=True)
+    except InputError as exc:
+        return {"ok": False, "error": str(exc)}
+
+    results = evaluate_bundle(bundle)
+    manifest = results["manifest"]
+    manifest["input_sha256"] = {name: hashlib.sha256(data).hexdigest() for name, data in
+                                (("decisions", decisions_bytes), ("candles", candles_bytes), ("config", config_bytes))}
+    manifest["input_hash_scope"] = "SHA-256 of original input bytes, not normalized records"
+    manifest["candles_source"] = "upload"
+    manifest["runtime"] = "browser"
+    decode = lambda data: data.decode("utf-8", errors="replace")
+    files = {
+        "report.html": render_report(results),
+        "ledger.json": _canonical(results["ledger"]),
+        "summary.json": _canonical(results["summary"]),
+        "manifest.json": _canonical(manifest),
+        "config.json": decode(config_bytes),
+        "decisions.jsonl": decode(decisions_bytes),
+        "candles.csv": decode(candles_bytes),
+    }
+    brief = {rule_id: {k: m[k] for k in ("decisions", "completed", "net_pnl", "win_rate")}
+             for rule_id, m in results["summary"]["by_rule"].items()}
+    return {"ok": True, "files": files, "summary": {"currency": results["summary"]["currency"], "by_rule": brief}}
+
+
+def evaluate_paths(decisions_path, candles_path, config_path=None, form=None):
+    """Same as evaluate_texts, reading inputs the page wrote into Pyodide's in-memory filesystem."""
+    try:
+        read = lambda path: Path(path).read_bytes()
+        return evaluate_texts(read(decisions_path), read(candles_path),
+                              read(config_path) if config_path else None, form)
+    except OSError as exc:
+        return {"ok": False, "error": f"Could not read an input: {exc}"}

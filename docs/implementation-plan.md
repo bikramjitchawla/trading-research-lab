@@ -44,6 +44,18 @@ Gate: `python scripts/check.py --stage connectors`.
 
 Exit: every earlier gate passes, and fetched output loads through `load_bundle` and evaluates end to end. A manual live check with the user's own token is recorded separately.
 
+## M5 — Local web app (complete, 2026-12-09)
+
+Requirements: R14. Implement `webapp.py`: a request handler with no sockets (for tests), plus a thin standard-library `ThreadingHTTPServer` adapter and the `serve` command. Loopback only, with Host, CSRF and size guards, in-memory runs, and the same loader, engine and report.
+
+Gate: `python scripts/check.py --stage webapp`.
+
+## M6 — Hosted browser app (complete, 2026-12-09)
+
+Requirements: R15. `browser.evaluate_texts`, `scripts/build_web.py`, `web/` (index.html and app.js) and `vercel.json`. Static and client-side: Pyodide runs the unchanged engine in the visitor's browser, and no data is uploaded.
+
+Gate: `python scripts/check.py --stage hosted`, plus a manual headless-browser run.
+
 ## Working checklist per milestone
 
 Read requirements → demonstrate the current failures → implement → run cumulative gate → inspect artifacts if any → update stage/docs → report requirement IDs and evidence. Do not relabel a test failure as a deferred feature when it is in the accepted milestone.

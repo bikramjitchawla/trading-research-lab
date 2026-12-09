@@ -24,7 +24,7 @@ class ScaffoldTests(unittest.TestCase):
         metadata = read_json(ROOT / 'src/ai_trading_report_card/development-stage.json')
         self.assertEqual(metadata['active_stage'], manifest['active_stage'])
         self.assertIn(manifest['active_stage'], manifest['stages'])
-        self.assertEqual(set(manifest['requirements']), {f'R{i:02}' for i in range(1, 14)})
+        self.assertEqual(set(manifest['requirements']), {f'R{i:02}' for i in range(1, 16)})
         spec = (ROOT / 'specs.md').read_text()
         for key, entry in manifest['requirements'].items():
             self.assertIn(key, spec)

@@ -176,6 +176,19 @@ class GrowwClient:
         return {"symbol": symbol, "time": stamp.isoformat(), **prices, "volume": volume}
 
 
+def candles_csv(rows):
+    """Serialize R02-shaped candle dicts to candles.csv text, sorted by (symbol, time)."""
+    import csv
+    import io
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\n")
+    writer.writerow(["symbol", "time", "open", "high", "low", "close", "volume"])
+    for r in sorted(rows, key=lambda r: (r["symbol"], r["time"])):
+        writer.writerow([r["symbol"], r["time"], r["open"], r["high"], r["low"], r["close"],
+                         "" if r["volume"] is None else r["volume"]])
+    return buffer.getvalue()
+
+
 def chunk_days(first, last, span):
     """Split [first, last] into consecutive, non-overlapping windows of at most `span` days."""
     windows = []

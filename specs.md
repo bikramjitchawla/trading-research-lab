@@ -1,6 +1,6 @@
 # Product specification: Trading Research Lab
 
-Version: 0.1 draft. Current implementation: MVP (M1–M3) complete, plus the optional Groww fetch (R13). `--stage connectors` passes; a live Groww check needs the user's token. Requirement IDs are stable; implementation status lives in `harness/manifest.json` and `docs/implementation-plan.md`.
+Version: 0.1 draft. Current implementation: MVP (M1–M3), the optional Groww fetch (R13), the local web app (R14) and the hosted browser app (R15). `--stage hosted` passes; a live Groww check needs the user's token.
 
 ## Problem and intended user
 
@@ -24,7 +24,7 @@ Deferred: live trading, model/API calls, automatic fetching, broker-specific imp
 
 The package runs without the private bot, secrets or network access. It only consumes explicit local inputs. Standard-library tests and the example evaluation must work offline after Python is installed. No telemetry, external assets or broker/model SDKs are required.
 
-The one exception is the optional, separately invoked data-fetch command of R13. `evaluate`, the loader, replay, metrics and report never open a network connection. Fetching writes local files, and evaluation reads only those files.
+The exceptions are the optional, separately invoked data-fetch command of R13, the loopback-only local web app of R14 and the hosted browser app of R15. That app runs this same Python code inside the visitor's browser. `evaluate`, the loader, replay, metrics and report never open a network connection. Fetching writes local files, and evaluation reads only those files.
 
 ### R02 — Validated inputs
 
@@ -136,6 +136,29 @@ All included examples use fabricated instruments and prices. This project has no
 - **Testing.** All tests use an injected fake transport with fabricated responses. The offline harness still blocks real network access. A live check needs the user's own token and is manual.
 
 Fetched market data is the user's. It belongs in a gitignored location such as `local-validation/` and is never committed or redistributed (R12).
+
+### R14 — Local web app
+
+`python -m ai_trading_report_card serve [--port N] [--host 127.0.0.1|localhost|::1] [--no-browser]` starts a local HTTP server and opens the browser. It is a front end to the same loader, replay, metrics and report. It adds no financial behaviour.
+
+- **Workflow.** The form takes a decisions file (required). Candles come from either an uploaded CSV, or a Groww fetch (R13) for every symbol in the BUY/SHORT decisions over the first to last local decision date. The config comes from either an uploaded JSON file, or form fields (currency, timezone, session open/close, bar minutes, entry/exit slippage bps, flat fee, fee bps, and a fixed-stop and/or breakeven rule with optional target R). The form defaults are NSE hours (09:15–15:30 Asia/Kolkata, 5-minute bars, INR) with zero slippage and zero fees, shown explicitly so the user sets them deliberately. Form values pass the same R02 config validation as a file.
+- **Results.** A valid submission redirects to `/runs/<id>/`: the R10 report with links to download `ledger.json`, `summary.json`, `manifest.json`, `config.json`, `decisions.jsonl` and `candles.csv`. These are the same contents `evaluate` would produce for those inputs, and `manifest.json` adds `candles_source` (`upload` or `groww`). Invalid input re-shows the form with HTTP 400 and the escaped R02 error list, and creates no run. Runs are kept in memory only (at most 20, oldest dropped). Nothing is written to disk outside a temporary directory, which is removed after each evaluation.
+- **Security.** It binds to loopback only; any other host is refused before binding (exit 2). Requests whose `Host` header is not the bound loopback address are refused with 403 (DNS-rebinding guard). POSTs need the per-server random form token and a same-origin `Origin` when one is sent (CSRF guard). Request bodies are limited to 64 MiB (413). Every page sends `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and `Cache-Control: no-store`. Pages contain no scripts or remote assets, and all user text is escaped. Only fixed routes exist: `GET /`, `GET /health`, `POST /evaluate`, and `GET /runs/<id>/` plus the run's named files. Anything else is 404, and a wrong method is 405.
+- **Credentials.** The Groww token is read only from the server process's `GROWW_ACCESS_TOKEN` environment variable. The page shows whether it is set and never asks for it, displays it or stores it.
+- **Testing.** Tests drive the request handler directly, with no sockets, and fake the Groww transport.
+
+### R15 — Hosted browser app (static, client-side)
+
+`python scripts/build_web.py [--out DIR]` builds a static site (default `web-dist/`) that can be hosted on any static host; `vercel.json` configures Vercel. Visitors evaluate decisions entirely in their own browser: Pyodide (CPython compiled to WebAssembly) runs the unmodified loader, engine, metrics and report modules.
+
+- **Privacy.** Uploaded files are read by the browser and passed to Python in memory. They are never sent to any server. The only network requests are for the site's own files and the pinned Pyodide runtime (code, not user data). The page says so.
+- **Python boundary.** `browser.evaluate_texts(decisions, candles, config=None, form=None) -> dict` takes file contents as text (config from a file, or from form values via the R14 form rules) and returns `{"ok": true, "files": {name: text}, "summary": {...}}`, where `files` holds `report.html`, `ledger.json`, `summary.json`, `manifest.json`, `config.json`, `decisions.jsonl` and `candles.csv`. These are the same contents `evaluate` produces for the same inputs, and the manifest adds `candles_source: "upload"` and `runtime: "browser"`. On invalid input it returns `{"ok": false, "error": "<R02 error text>"}`. It writes only to a private temporary directory, which it removes.
+- **Build.** The site contains `index.html`, `app.js`, `py/manifest.json` (the shipped Python files and their SHA-256), exactly the modules the browser needs (`__init__`, `contracts`, `numeric`, `engine`, `metrics`, `report`, `webapp`, `browser`, `development-stage.json`) and the synthetic example inputs. It never ships `sources/` (Groww, network code), tests, `local-validation/` or `artifacts/`. The build is deterministic.
+- **Runtime.** Pyodide v0.29.0 is loaded from `https://cdn.jsdelivr.net/pyodide/v0.29.0/full/`, with a Subresource Integrity hash on `pyodide.js`. The `tzdata` package is loaded for time zones. Before importing, the page checks each Python file against its hash in `py/manifest.json`.
+- **Report display.** The report is shown in a sandboxed iframe (`sandbox` with no permissions, `srcdoc`). Downloads are Blob URLs. No user text is inserted as HTML outside the escaped report.
+- **Security headers (vercel.json).** `Content-Security-Policy: default-src 'none'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`, plus `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and a `Permissions-Policy` denying camera, microphone, geolocation and payment.
+- **Not in the hosted app.** Groww fetch (the CORS and token-exposure rule: create `candles.csv` with `fetch-groww` locally), accounts, server storage, analytics.
+- **Testing.** `evaluate_texts` and the build output are tested offline. The in-browser run is verified manually in a headless browser, because it needs the Pyodide download.
 
 ## Acceptance decision
 

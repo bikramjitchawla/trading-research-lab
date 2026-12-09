@@ -36,15 +36,37 @@ An agent can explain every trade convincingly and still lose money. Losses hide 
 | **Concentration check** | Net P&L without the top 1% of winning trades and without the top 3 stocks |
 | **Self-contained report** | One HTML file: no scripts, no trackers, all text escaped |
 | **Reproducible** | Exact decimal maths, deterministic output and SHA-256 fingerprints of your inputs |
+| **Browser app** | A static page that runs the same Python engine in your browser (Pyodide); deployable to Vercel, nothing uploaded |
+| **Local web app** | `serve` opens a browser form: upload, evaluate and download, on this computer only |
 | **Groww data fetch** | Optional, read-only download of real intraday candles |
 | **Zero dependencies** | Python 3.11+ standard library only |
 
 ## Quick start
 
+### Option A: the web app (easiest)
+
 ```bash
 git clone https://github.com/bikramjitchawla/trading-research-lab.git
 cd trading-research-lab
+PYTHONPATH=src python3 -m ai_trading_report_card serve
+```
 
+Your browser opens at `http://127.0.0.1:8765`. Upload a decisions file, pick candles (upload a CSV or fetch from Groww), set your costs and exit rules, and click **Evaluate**. The report card opens with download links for every result file. The app runs only on your computer: it listens on `127.0.0.1`, has no scripts and refuses cross-site requests. Stop it with Ctrl+C.
+
+To try it straight away, upload the three files in `examples/synthetic/`.
+
+### Option A2: the browser-only version (hostable on Vercel)
+
+```bash
+python3 scripts/build_web.py                                    # builds web-dist/
+python3 -m http.server 8800 --bind 127.0.0.1 --directory web-dist
+```
+
+Open `http://127.0.0.1:8800/` (add `?example=1` to run the bundled example). The page loads a pinned, integrity-checked Python runtime and evaluates your files **inside your browser**: nothing is uploaded. To host it, create a [Vercel](https://vercel.com) project for this repo; `vercel.json` sets the build, output directory and security headers. Every push to `main` that passes the tests is deployed by [.github/workflows/deploy.yml](.github/workflows/deploy.yml) once the `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` repository secrets are set (see [docs/running-and-validation.md](docs/running-and-validation.md#3a-the-hosted-browser-only-version)). The hosted page never asks for broker tokens, so fetch Groww candles locally first.
+
+### Option B: the command line
+
+```bash
 python3 scripts/check.py            # run the full test suite (offline)
 
 PYTHONPATH=src python3 -m ai_trading_report_card evaluate \
@@ -139,15 +161,18 @@ src/ai_trading_report_card/
   engine.py      bar-by-bar replay (pure, no I/O)
   metrics.py     cost-aware aggregation
   report.py      escaped, self-contained HTML
-  sources/       optional Groww fetch (the only network code)
+  webapp.py      local web app (loopback only)
+  browser.py     entry point for the in-browser app
+  sources/       optional Groww fetch (outbound network code)
+web/                 hosted page (index.html, app.js); scripts/build_web.py builds web-dist/
 harness/cases.json   27 hand-calculated replay scenarios
 schemas/             JSON Schemas for inputs and ledger rows
-tests/               81 standard-library tests
+tests/               106 standard-library tests
 ```
 
 ## Development
 
-Built spec-first: every behaviour traces to a requirement in [specs.md](specs.md) (R01–R13) and a test. Replay correctness is pinned by hand-calculated cases that are never regenerated from the engine. `python3 scripts/check.py` runs the cumulative gates offline (network access is blocked), and CI runs them on Python 3.11 and 3.12.
+Built spec-first: every behaviour traces to a requirement in [specs.md](specs.md) (R01–R15) and a test. Replay correctness is pinned by hand-calculated cases that are never regenerated from the engine. `python3 scripts/check.py` runs the cumulative gates offline (network access is blocked), and CI runs them on Python 3.11 and 3.12.
 
 | Doc | What's in it |
 |---|---|

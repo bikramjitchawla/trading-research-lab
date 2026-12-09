@@ -17,3 +17,7 @@ artifacts/
 
 # Real-market validation datasets (never commit or redistribute)
 local-validation/
+
+# Built static site (python3 scripts/build_web.py)
+web-dist/
+.vercel/

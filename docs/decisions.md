@@ -47,6 +47,25 @@ Each item is covered by a hand-calculated case or test. G20–G27 were appended 
 - **Unverified API facts, recorded as assumptions.** The docs do not state the candle timezone or whether timestamps mark the candle start. The tool assumes IST start-labelled data and refuses data that looks end-labelled. The docs' example response uses `T` while its text says `yyyy-MM-dd HH:mm:ss`, so both forms and epoch seconds are accepted. No historical-data rate limit is documented, so requests are spaced 0.25 s apart. **A live run with the user's token must confirm these before real results are trusted.**
 - **Fail closed.** Any malformed row, duplicate, API error or validation failure aborts with nothing written, because a partial `candles.csv` would quietly become `unreplayable` or wrong trades later.
 
+## M5 local web app — 2026-12-09 (R14)
+
+- **Standard library `http.server`, no framework.** This keeps the zero-dependency rule. The request handler is a pure function (`App.handle`), so all 11 web-app tests run without sockets inside the offline harness.
+- **No JavaScript.** Plain HTML forms and server-side validation mean a strict CSP (`default-src 'none'`) costs nothing. Form fields go through the same R02 config validation as a file.
+- **Threat model: a browser on the same computer.** Loopback binding stops other computers reaching the app. The Host-header allowlist stops DNS rebinding. The per-server form token and same-origin `Origin` check stop other websites submitting the form or using the Groww token in the server's environment.
+- **Groww token via environment only**, never through the page, so it never travels over HTTP or sits in browser history.
+- **Form defaults are zero costs**, shown in the form and the report's assumptions. Inventing a broker tariff would break R07's "user-supplied" rule.
+- **Runs in memory, capped at 20.** No disk writes except a temporary directory, removed after each evaluation.
+
+## M6 hosted browser app — 2026-12-09 (R15)
+
+- **Static site, Python in the browser.** Pyodide (pinned v0.29.0) runs the unchanged engine client-side, so the host serves files only. There is no backend, no upload, no storage and nothing to scale or secure server-side. This keeps R01's "evaluation never opens a network connection" true for the user's data.
+- **Runtime integrity.** The Pyodide loader is pinned by version and Subresource Integrity hash. The project's own Python modules are SHA-256-checked against `py/manifest.json` before they run, and a mismatch stops the app.
+- **No Groww in the hosted app.** A broker token must never be typed into a public web page, and the browser cannot call the Groww API (CORS) anyway. Users create the candles CSV locally with `fetch-groww`; the page says so.
+- **Report isolation.** The report renders in a fully sandboxed `iframe` via `srcdoc`, so even a mis-escaped string could not run script or reach the page. `app.js` never writes HTML (no `innerHTML`, `eval` or `new Function`), and this is tested.
+- **Headers.** `vercel.json` sets the CSP (`default-src 'none'`, scripts only from the site and jsDelivr, `frame-ancestors 'none'`), `nosniff`, `no-referrer`, a restrictive Permissions-Policy and COOP. The page repeats the CSP in a meta tag so a host that drops the headers still gets it.
+- **Build.** `scripts/build_web.py` is deterministic and ships only the evaluation modules (never `sources/`, tests or local data). It only replaces a directory it created itself.
+- **Deployment via GitHub Actions.** At the owner's request, `.github/workflows/deploy.yml` deploys to Vercel production on each push to `main`, only after the full gate passes. It uses a pinned Vercel CLI and three repository secrets, and skips cleanly until they are set. Vercel's own Git hook is disabled so there is one deploy path. Pull requests do not deploy, so the token is never exposed to forks.
+
 ## Public release — 2026-12-02 (R12)
 
 - **License:** MIT, chosen by the user ([LICENSE](../LICENSE)).

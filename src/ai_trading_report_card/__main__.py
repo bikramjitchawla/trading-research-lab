@@ -4,9 +4,7 @@ Exit 0 success, 2 invalid input/arguments, 1 remote or unexpected failure.
 """
 
 import argparse
-import csv
 from datetime import datetime, timezone
-import io
 import hashlib
 import json
 import os
@@ -131,15 +129,7 @@ def fetch_groww(args):
         fetched = client.fetch_candles(symbol, args.start, args.end)
         per_symbol[symbol] = len(fetched)
         rows.extend(fetched)
-    rows.sort(key=lambda r: (r["symbol"], r["time"]))
-
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
-    writer.writerow(["symbol", "time", "open", "high", "low", "close", "volume"])
-    for r in rows:
-        writer.writerow([r["symbol"], r["time"], r["open"], r["high"], r["low"], r["close"],
-                         "" if r["volume"] is None else r["volume"]])
-    text = buffer.getvalue()
+    text = groww.candles_csv(rows)
     errors = _Errors()
     _validate_candles(errors, "candles.csv", text)  # the same R02 rules evaluate applies
     try:
@@ -189,6 +179,10 @@ def main(argv=None):
     fg.add_argument("--exchange", default="NSE", choices=("NSE", "BSE"))
     fg.add_argument("--interval", type=int, default=5, help="candle minutes: 1,2,3,5,10,15,30,60,240 (default 5)")
     fg.add_argument("--overwrite", action="store_true", help="replace existing candles.csv / fetch-manifest.json")
+    sv = sub.add_parser("serve", help="Start the local web app (this computer only) and open the browser")
+    sv.add_argument("--host", default="127.0.0.1", help="loopback address: 127.0.0.1 (default), localhost or ::1")
+    sv.add_argument("--port", type=int, default=8765, help="port (default 8765)")
+    sv.add_argument("--no-browser", action="store_true", help="do not open a browser window")
     argv = list(sys.argv[1:] if argv is None else argv)
     if any(a == "--token" or a.startswith("--token=") for a in argv):
         print("error: tokens are not accepted as arguments (they leak into shell history); "
@@ -201,6 +195,21 @@ def main(argv=None):
         return 0
 
     from .contracts import InputError
+    if args.command == "serve":
+        from .webapp import LOOPBACK_HOSTS, serve
+        if args.host not in LOOPBACK_HOSTS:
+            print(f"error: refusing to serve on {args.host!r}; only {', '.join(LOOPBACK_HOSTS)} are allowed "
+                  "(the app has no login and must not be reachable from other computers)", file=sys.stderr)
+            return 2
+        if not 1 <= args.port <= 65535:
+            print("error: --port must be between 1 and 65535", file=sys.stderr)
+            return 2
+        try:
+            return serve(host=args.host, port=args.port, open_browser=not args.no_browser)
+        except OSError as exc:
+            print(f"error: could not start on port {args.port}: {exc.strerror or exc}. Try --port 8766.",
+                  file=sys.stderr)
+            return 2
     if args.command == "fetch-groww":
         from .sources.groww import GrowwError
         try:
