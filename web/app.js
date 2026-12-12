@@ -9,18 +9,35 @@ const FILE_ORDER = ["report.html", "ledger.json", "summary.json", "manifest.json
 const $ = (id) => document.getElementById(id);
 let runtimePromise = null;
 let objectUrls = [];
+const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function setStatus(text) { $("status").textContent = text; }
+function setStatus(text, busy = false) {
+  const status = $("status");
+  status.replaceChildren();
+  if (busy) {
+    const spinner = document.createElement("span");
+    spinner.className = "spinner";
+    spinner.setAttribute("aria-hidden", "true");
+    status.append(spinner);
+  }
+  const label = document.createElement("span");
+  label.textContent = text;
+  status.append(label);
+}
 
 function showError(text) {
   const box = $("error");
   box.textContent = text ? `Could not evaluate.\n${text}` : "";
   box.hidden = !text;
+  if (text) {
+    box.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "center" });
+    box.focus({ preventScroll: true });
+  }
 }
 
 function setBusy(busy) {
-  $("evaluate").disabled = busy;
-  $("example").disabled = busy;
+  for (const id of ["evaluate", "example", "example-top"]) $(id).disabled = busy;
+  $("form").setAttribute("aria-busy", busy ? "true" : "false");
 }
 
 async function sha256Hex(buffer) {
@@ -34,10 +51,10 @@ function getRuntime() {
       if (typeof loadPyodide !== "function") {
         throw new Error("The Python runtime could not be loaded (blocked or offline). Check your connection and reload.");
       }
-      setStatus("Loading the Python runtime (first time only)…");
+      setStatus("Loading the Python runtime (first time only, about 10 MB)…", true);
       const py = await loadPyodide({ indexURL: PYODIDE_INDEX });
       await py.loadPackage("tzdata");
-      setStatus("Loading the evaluator…");
+      setStatus("Loading the evaluator…", true);
       const response = await fetch("py/manifest.json", { cache: "no-cache" });
       if (!response.ok) throw new Error(`Could not load py/manifest.json (HTTP ${response.status}).`);
       const manifest = await response.json();
@@ -93,7 +110,7 @@ async function run(inputs) {
   setBusy(true);
   try {
     const { py, mod } = await getRuntime();
-    setStatus("Evaluating…");
+    setStatus("Evaluating…", true);
     const paths = writeInputs(py, inputs);
     const formPy = inputs.form ? py.toPy(inputs.form) : null;
     let out;
@@ -169,7 +186,7 @@ function render(out) {
 
   $("report").srcdoc = files["report.html"];
   $("results").hidden = false;
-  $("results").scrollIntoView({ behavior: "smooth", block: "start" });
+  $("results").scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
 }
 
 async function onSubmit(event) {
@@ -183,7 +200,8 @@ async function onSubmit(event) {
   if (!candles) missing.push("a candles CSV file");
   if (useUpload && !config) missing.push("a config file (or switch to 'Set them here')");
   if (missing.length) {
-    showError(`Choose ${missing.join(", ")}.`);
+    const list = missing.length > 1 ? `${missing.slice(0, -1).join(", ")} and ${missing.at(-1)}` : missing[0];
+    showError(`Choose ${list}.`);
     return;
   }
   await run({ decisions, candles, config, form: useUpload ? null : formValues() });
@@ -215,6 +233,7 @@ function syncConfigSource() {
 
 $("form").addEventListener("submit", onSubmit);
 $("example").addEventListener("click", onExample);
+$("example-top").addEventListener("click", onExample);
 for (const radio of document.querySelectorAll('input[name="config_source"]')) {
   radio.addEventListener("change", syncConfigSource);
 }

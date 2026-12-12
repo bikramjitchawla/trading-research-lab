@@ -21,3 +21,5 @@ local-validation/
 # Built static site (python3 scripts/build_web.py)
 web-dist/
 .vercel/
+.vercel
+.env*

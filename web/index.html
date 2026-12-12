@@ -9,54 +9,66 @@
 <meta name="description" content="Replay saved trading decisions against price bars in your browser and get an honest report card after slippage and fees. Your files never leave your computer.">
 <title>Trading Research Lab — honest report card for trading decisions</title>
 <style>
-:root{--bg:#fbfaf7;--fg:#1d1d1b;--muted:#5f5e58;--line:#dedcd4;--panel:#f2f0ea;--pos:#1d6b3a;--neg:#a3272a;--warn:#7a5200;--accent:#1d1d1b}
-@media (prefers-color-scheme:dark){:root{--bg:#161614;--fg:#ecebe6;--muted:#a8a69d;--line:#34332f;--panel:#1f1e1b;--pos:#6fcf8f;--neg:#ff8a80;--warn:#e6b85c;--accent:#ecebe6}}
+:root{color-scheme:dark;--bg:#020617;--fg:#f8fafc;--muted:#94a3b8;--line:#1e293b;--field:#64748b;--panel:#0e1223;--input:#0b1020;--pos:#4ade80;--neg:#f87171;--warn:#fbbf24;--accent:#22c55e;--on-accent:#0f172a;--ring:#22c55e}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+body{margin:0;min-height:100vh;background:radial-gradient(1100px 420px at 50% -160px,rgba(34,197,94,.13),transparent 70%) no-repeat,var(--bg);color:var(--fg);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 main{max-width:1080px;margin:0 auto;padding:36px 20px 72px}
-h1{font-size:30px;margin:0 0 6px;letter-spacing:-.01em}
+h1{font-size:34px;margin:0 0 8px;letter-spacing:-.02em}
+h1 .mark{color:var(--accent)}
 .lede{font-size:17px;max-width:68ch;margin:0 0 6px}
 .muted{color:var(--muted)}
-.privacy{display:inline-block;margin:10px 0 4px;padding:6px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:13px}
-section{border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:18px 0;background:var(--panel)}
+.privacy{display:inline-flex;gap:8px;align-items:center;margin:10px 0 4px;padding:6px 12px;border-radius:999px;background:rgba(34,197,94,.10);border:1px solid rgba(34,197,94,.35);color:#bbf7d0;font-size:13px}
+section{border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:18px 0;background:var(--panel)}
 section h2{margin:0 0 10px;font-size:17px}
 h3{font-size:14px;margin:14px 0 6px}
 label{display:block;margin:8px 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 16px}
-.grid label{margin:4px 0}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{padding:0;font-weight:650;font-size:14px;margin:14px 0 6px}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:14px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,136px),1fr));gap:4px 16px}
+.grid label{margin:4px 0;display:flex;flex-direction:column;justify-content:flex-end}
 .rules{display:grid;grid-template-columns:minmax(160px,max-content) repeat(2,minmax(160px,230px));gap:6px 16px;align-items:end}
-.rules .rule{align-self:center;margin:0}
-input[type=text],input[type=number]{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
-.choice{display:flex;gap:18px;flex-wrap:wrap;margin:2px 0 8px}
-.choice label{display:flex;gap:6px;align-items:center;margin:0}
+.rules .rule{align-self:end}
+input[type=text],input[type=number]{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--field);border-radius:6px;background:var(--input);color:var(--fg);font:inherit;font-size:16px}
+input[type=file]{display:block;width:100%;margin-top:6px;padding:6px;border:1px dashed var(--field);border-radius:8px;background:var(--input);color:var(--fg);font-size:14px;cursor:pointer}
+input[type=file]::file-selector-button{min-height:36px;margin-right:12px;padding:6px 14px;border:1px solid var(--field);border-radius:6px;background:var(--panel);color:var(--fg);font:inherit;font-weight:600;cursor:pointer}
+input[type=radio],input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--accent);cursor:pointer;flex:none}
+.choice{display:flex;gap:0 24px;flex-wrap:wrap;margin:2px 0 8px}
+.choice label,.rules .rule{display:flex;gap:10px;align-items:center;min-height:44px;margin:0;cursor:pointer}
 .actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:8px}
-button{font:inherit;font-weight:600;padding:10px 22px;border-radius:7px;border:1px solid var(--accent);cursor:pointer}
-button.primary{background:var(--accent);color:var(--bg)}
+button{font:inherit;font-weight:600;min-height:44px;padding:10px 22px;border-radius:8px;border:1px solid var(--field);transition:background-color .15s,opacity .15s;cursor:pointer;touch-action:manipulation}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 button.secondary{background:transparent;color:var(--fg)}
 button:disabled{opacity:.5;cursor:wait}
-button:focus-visible,input:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
-#status{min-height:1.5em;margin:12px 0 0}
+button:focus-visible,input:focus-visible,a:focus-visible,.error:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+button.primary:hover:not(:disabled){opacity:.88}button.secondary:hover:not(:disabled){background:#1a1e2f}
+#status{display:flex;gap:10px;align-items:center;min-height:1.5em;margin:12px 0 0}
+.spinner{width:16px;height:16px;border:2px solid var(--field);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation:none;border-top-color:var(--muted)}button{transition:none}}
 .error{background:var(--panel);border-left:4px solid var(--neg);padding:12px 16px;margin:18px 0;white-space:pre-wrap;font-size:14px}
 .summary{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}
 .card{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--panel);min-width:190px}
 .card .k{font-size:12px;color:var(--muted)}.card .v{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums}
 .pos{color:var(--pos)}.neg{color:var(--neg)}
 .downloads{display:flex;gap:10px 16px;flex-wrap:wrap;font-size:14px;margin:6px 0 12px}
-.downloads a{color:inherit}
-iframe{width:100%;height:1400px;border:1px solid var(--line);border-radius:10px;background:#fbfaf7}
+.downloads a{color:var(--pos)}
+iframe{width:100%;height:1400px;border:1px solid var(--line);border-radius:12px;background:#fbfaf7}
 footer{margin-top:40px;font-size:13px}
-footer a{color:inherit}
+footer a{color:inherit;display:inline-block;padding:4px 0}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
 [hidden]{display:none!important}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:640px){.rules{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <main>
 <header>
-<h1>Trading Research Lab</h1>
+<h1>Trading Research <span class="mark">Lab</span></h1>
 <p class="lede">Your trading AI sounds confident. Did it actually make money, after costs? Replay saved decisions bar by bar, with slippage, gaps and fees, and get an honest report card.</p>
-<span class="privacy">🔒 Runs entirely in your browser. Your files are never uploaded.</span>
+<span class="privacy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Runs entirely in your browser. Your files are never uploaded.</span>
+<div class="hero-actions"><button type="button" class="secondary" id="example-top">See an example report</button><span class="muted">or use your own files below.</span></div>
 </header>
 
 <form id="form" novalidate>
@@ -73,16 +85,17 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
 
 <section>
 <h2>3. Costs and exit rules</h2>
-<div class="choice">
+<fieldset class="choice">
+<legend class="visually-hidden">Where the settings come from</legend>
 <label><input type="radio" name="config_source" value="form" checked> Set them here</label>
 <label><input type="radio" name="config_source" value="upload"> Upload config.json</label>
-</div>
+</fieldset>
 <div id="config-form">
 <div class="grid">
-<label>Currency<input type="text" name="currency" value="INR"></label>
-<label>Timezone (IANA)<input type="text" name="timezone" value="Asia/Kolkata"></label>
-<label>Session open (HH:MM)<input type="text" name="session_open" value="09:15"></label>
-<label>Session close (HH:MM)<input type="text" name="session_close" value="15:30"></label>
+<label>Currency<input type="text" name="currency" autocomplete="off" spellcheck="false" autocapitalize="off" value="INR"></label>
+<label>Timezone (IANA)<input type="text" name="timezone" autocomplete="off" spellcheck="false" autocapitalize="off" value="Asia/Kolkata"></label>
+<label>Session open (HH:MM)<input type="text" name="session_open" autocomplete="off" spellcheck="false" autocapitalize="off" value="09:15"></label>
+<label>Session close (HH:MM)<input type="text" name="session_close" autocomplete="off" spellcheck="false" autocapitalize="off" value="15:30"></label>
 <label>Bar size (minutes)<input type="number" name="bar_minutes" value="5" min="1" step="1"></label>
 <label>Entry slippage (bps)<input type="number" name="entry_slippage_bps" value="0" min="0" step="any"></label>
 <label>Exit slippage (bps)<input type="number" name="exit_slippage_bps" value="0" min="0" step="any"></label>
@@ -90,7 +103,8 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
 <label>Fee (bps of notional)<input type="number" name="rate_bps" value="0" min="0" step="any"></label>
 </div>
 <p class="muted">Defaults are zero slippage and zero fees. Set your real costs: fees can turn a gross gain into a net loss.</p>
-<h3>Exit rules to compare</h3>
+<fieldset>
+<legend>Exit rules to compare</legend>
 <div class="rules">
 <label class="rule"><input type="checkbox" name="rule_fixed" checked> <strong>Fixed stop</strong></label>
 <span></span>
@@ -99,6 +113,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
 <label>Move stop to entry after (R)<input type="number" name="breakeven_r" value="1" min="0" step="any"></label>
 <label>Target in R (blank = none)<input type="number" name="breakeven_target_r" min="0" step="any"></label>
 </div>
+</fieldset>
 </div>
 <div id="config-upload" hidden>
 <label>Config file (<code>config.json</code>)<br><input type="file" id="config" accept=".json"></label>
@@ -113,7 +128,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
 <p id="status" class="muted" role="status" aria-live="polite"></p>
 </form>
 
-<div id="error" class="error" role="alert" hidden></div>
+<div id="error" class="error" role="alert" tabindex="-1" hidden></div>
 
 <section id="results" hidden>
 <h2>Results</h2>
