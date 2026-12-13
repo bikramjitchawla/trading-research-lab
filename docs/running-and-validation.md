@@ -136,3 +136,24 @@ Re-check the hand calculation against the spec first. If the tool is wrong, add 
 ### What a pass does and does not show
 
 A pass shows that the replay applies its stated rules correctly to real price paths. It does not show that those rules match your broker's fills, that the decisions were good, or that any strategy has an edge.
+
+## Guided workflow (R16)
+
+Run `python3 scripts/check.py --stage guided` for the cumulative offline gate. For the separate browser test use Chrome, Node.js and Playwright (tested with 1.63.0) in a development environment. Playwright is optional test tooling only. It needs access to the pinned runtime CDN. No broker credentials or local market files are used.
+
+```bash
+work=$(mktemp -d)
+python3 scripts/build_web.py --out "$work/site"
+npm install --prefix "$work" --no-audit --no-fund playwright@1.63.0
+NODE_PATH="$work/node_modules" node scripts/check_guided.cjs "$work/site"
+```
+
+On 2026-12-13 the local headless Chrome run passed at 1280×900 and 360×800. It exercised keyboard launch, simulated manifest failure and retry, draft preservation, reset confirmation, stale output removal, invalid input recovery, zero costs, uploaded settings and identical Simple/Pro ledger and summary downloads. This covers the browser build only. It does not measure first-time user comprehension or verify a public deployment.
+
+The R17 guidance check serves the temporary build on an ephemeral loopback port. It compares all three downloaded templates byte for byte with the shipped examples and opens the mobile help panels, then runs the sample and checks the selected price file survives. Use a generated static site directory for this test.
+
+## Daily stock explorer (R19a)
+
+Run `python3 scripts/check.py --stage explore` offline. Launch the local `serve` app and open /explore. The offline example needs no credentials or network. To verify live integration separately, enter a ticker, choose a period, select a match and check that displayed session count, chart and table agree. The response depends on the provider. Do not store market results in fixtures.
+
+On 2026-12-13 headless Chrome exercised the example and a three-month NSE lookup at desktop width and checked the result layout at 360 px. The Python client also completed a one-month lookup. These checks verify transport and rendering only. They do not certify market data accuracy or uninterrupted availability.

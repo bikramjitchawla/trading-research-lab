@@ -68,11 +68,42 @@ class WebAppTests(unittest.TestCase):
                                    '--output', str(out)]), 0)
             return (out / 'ledger.json').read_bytes(), (out / 'summary.json').read_bytes()
 
+    def test_guided_home(self):
+        status, headers, page = self.app.handle('GET', '/', HOST)
+        self.assertEqual(status, 200)
+        for marker in (b'id="mode"', b'id="example-top"', b'href="/explore"', b'href="/classic"'):
+            self.assertIn(marker, page)
+        self.assertNotIn(b'cdn.jsdelivr.net', page)
+        self.assertIn("script-src 'self'", headers["Content-Security-Policy"])
+        for path in ('/app.js', '/local.js', '/examples/candles.csv'):
+            self.assertEqual(self.app.handle('GET', path, HOST)[0], 200)
+        self.assertEqual(self.app.handle('GET', '/examples/../README.md', HOST)[0], 404)
+
+    def test_local_guided_sample(self):
+        files = {k: (name, example(name)) for k, name in
+                 [('decisions', 'decisions.jsonl'), ('candles', 'candles.csv'), ('config', 'config.json')]}
+        headers, body = multipart({'form_token': 'tok'}, files)
+        for step in ('preview', 'run'):
+            route = '/guided/' + step
+            status, _, data = self.app.handle('POST', route, {**HOST, **headers}, body)
+            self.assertEqual(status, 200)
+            result = json.loads(data)
+            if step == 'preview':
+                self.assertEqual(result['decisions'], 3)
+                self.assertNotIn('files', result)
+            else:
+                self.assertEqual(result['summary']['by_rule']['fixed']['net_pnl'], -4)
+                self.assertEqual(json.loads(result['files']['manifest.json'])['runtime'], 'local')
+            self.assertEqual(self.app.handle('POST', route, {**HOST, **headers, 'Origin': 'null'}, body)[0], 403)
+
     def test_form_page_is_self_contained_with_security_headers(self):
-        status, headers, body = self.app.handle('GET', '/', HOST)
+        status, headers, body = self.app.handle('GET', '/classic', HOST)
         page = body.decode()
         self.assertEqual(status, 200)
         self.assertIn('name="form_token" value="tok"', page)
+        self.assertIn("examples/synthetic/decisions.jsonl", page)
+        self.assertIn("trading journal", page)
+        self.assertIn("candle start", page)
         self.assertNotRegex(page.lower(), r'<script|(?:src|href)=["\'](?:https?:)?//')
         self.assertIn("default-src 'none'", headers['Content-Security-Policy'])
         self.assertIn("frame-ancestors 'none'", headers['Content-Security-Policy'])
@@ -180,7 +211,7 @@ class WebAppTests(unittest.TestCase):
         self.assertEqual(len(self.app.runs), 20)
         self.assertEqual(self.app.handle('GET', ids[0], HOST)[0], 404)
         self.assertEqual(self.app.handle('GET', ids[-1], HOST)[0], 200)
-        self.assertIn(ids[-1], self.app.handle('GET', '/', HOST)[2].decode())
+        self.assertIn(ids[-1], self.app.handle('GET', '/classic', HOST)[2].decode())
 
     def test_groww_source_fetches_symbols_and_dates_from_decisions(self):
         decisions = '\n'.join(json.dumps(d) for d in (
@@ -214,7 +245,7 @@ class WebAppTests(unittest.TestCase):
     def test_groww_without_token_is_a_clear_form_error(self):
         env = {k: v for k, v in os.environ.items() if k != groww.TOKEN_ENV}
         with mock.patch.dict(os.environ, env, clear=True):
-            self.assertIn('is not set', self.app.handle('GET', '/', HOST)[2].decode())
+            self.assertIn('is not set', self.app.handle('GET', '/classic', HOST)[2].decode())
             status, _, body = self.post({'candles_source': 'groww', 'config_source': 'form'},
                                         {'decisions': ('d', example('decisions.jsonl'))})
         self.assertEqual(status, 400)

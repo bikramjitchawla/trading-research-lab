@@ -61,3 +61,15 @@ Gate: `python scripts/check.py --stage hosted`, plus a manual headless-browser r
 Read requirements → demonstrate the current failures → implement → run cumulative gate → inspect artifacts if any → update stage/docs → report requirement IDs and evidence. Do not relabel a test failure as a deferred feature when it is in the accepted milestone.
 
 Golden case changes require a plain-language hand calculation and justification. A new behavior that changes financial outcomes requires a spec/test update before implementation. Mechanical refactors preserving specified outcomes do not require new user permission.
+
+## M7 — Guided browser workflow (R16, complete 2026-12-13)
+
+Keep the M6 build and Python evaluation boundary. Add a validation-only preview, use one in-memory draft across modes and confirm the reviewed snapshot before evaluation. Invalidate old downloads on navigation or edits. Check the cumulative `guided` gate and run the browser journeys in R16 at desktop and mobile widths. R17 import adapters and R18 charting remain separate.
+
+## M8 — Guided import and manual entry (R17, in progress)
+
+Start with data sourcing guidance, matched templates and a no-file example beside the browser inputs. Cover local setup in the script-free form. Check the guided gate and Chrome journeys. Do not mark R17 complete until CSV mapping, manual entry, preview and provenance meet all R17 scenarios. R19a has an independent gate.
+
+## M10 first increment — Daily stock explorer (R19a, complete 2026-12-13)
+
+Prioritize no-file stock exploration independently of unfinished R17–R18. Add a local-only read-only NSE client, protected search and selection forms, calendar-spaced daily candles and equivalent table. Gate with `python3 scripts/check.py --stage explore` and a separate local smoke check. The remaining R19 work stays proposed.

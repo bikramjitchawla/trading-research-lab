@@ -51,11 +51,20 @@ cd trading-research-lab
 PYTHONPATH=src python3 -m ai_trading_report_card serve
 ```
 
-Your browser opens at `http://127.0.0.1:8765`. Upload a decisions file, pick candles (upload a CSV or fetch from Groww), set your costs and exit rules, and click **Evaluate**. The report card opens with download links for every result file. The app runs only on your computer: it listens on `127.0.0.1`, has no scripts and refuses cross-site requests. Stop it with Ctrl+C.
+Your browser opens at `http://127.0.0.1:8765`.
+
+**Explore a stock without files** — Open [the local stock explorer](http://127.0.0.1:8765/explore), search for a ticker such as INFY, choose one to three months and select a match. View daily candles and a price table. Try the fictional example offline. Search and selection contact the [official NSE Bhavcopy MCP](https://www.nse.in/nse-mcp) for personal educational use. No API key, broker login or decision file is needed. Check the last observed date. These prices may have gaps and cannot be used as intraday replay inputs. This feature is local only.
+
+**Replay saved decisions** — In a source checkout the Simple/Pro homepage opens by default. Use **Review my trades** or **Learn with an example**. Local guided runs use the Python process on this computer, without a runtime download. The hosted version continues to run entirely in the browser.
+
+**Groww import and classic form** — Open [the script-free form](http://127.0.0.1:8765/classic) for the optional read-only fetch and local run history. Installations without the frontend assets open this form by default. Upload a decisions file, pick candles (upload a CSV or fetch from Groww), set your costs and exit rules, and click **Evaluate**. The report card opens with download links for every result file. The app runs only on your computer: it listens on `127.0.0.1`, has no scripts and refuses cross-site requests. Stop it with Ctrl+C.
 
 To try it straight away, upload the three files in `examples/synthetic/`.
 
-### Option A2: the browser-only version (hostable on Vercel)
+### Option A2: guided browser analysis (Simple and Pro)
+
+Choose **Learn with an example** for a fictional simulation. For your own data, choose **Review my trades** or **Test a strategy**. Select decisions JSONL and a price CSV, review the files, set costs and exit rules or upload a configuration, then check and confirm the assumptions. Switch to **Pro** for exact field names and expanded market settings. Your draft stays in memory while you switch views or run the example. Download results before leaving the page.
+
 
 ```bash
 python3 scripts/build_web.py                                    # builds web-dist/
@@ -82,7 +91,13 @@ The output folder holds `report.html`, `ledger.json` (every decision under every
 
 ## Your inputs
 
-**Decisions** (`decisions.jsonl`, one per line). This is what your AI decided and when:
+In **Choose your data**, expand the guides beside each file to download matching fictional examples. Choose **Run the example** to skip file preparation. For a manual practice run use all three files from [examples/synthetic](examples/synthetic/), including its shortened session settings.
+
+- **Your decision** comes from a trading journal or saved strategy signal. A broker trade book may show when an order filled but omit the original decision time or stop. Do not infer missing values. Broker statements and XML cannot be imported directly.
+- **Your prices** come from your market-data provider. For example, [download chart data from TradingView](https://www.tradingview.com/support/solutions/43000537255-how-to-export-chart-data/) and arrange it in the candle format below, or use the local Groww fetch described later. Match symbols, trading dates, session hours and bar interval.
+- **Settings** can be entered in the form. A config file is optional for the web interfaces.
+
+**Decisions** (`decisions.jsonl`, one per line). Record what you or your strategy decided and when:
 
 ```json
 {"decision_id": "d-001", "decision_time": "2026-11-27T10:02:00+05:30", "action": "BUY", "symbol": "RELIANCE", "quantity": 10, "stop": 1268.5, "confidence": "high", "reason": "Opening-range breakout"}
@@ -172,7 +187,7 @@ tests/               106 standard-library tests
 
 ## Development
 
-Built spec-first: every behaviour traces to a requirement in [specs.md](specs.md) (R01–R15) and a test. Replay correctness is pinned by hand-calculated cases that are never regenerated from the engine. `python3 scripts/check.py` runs the cumulative gates offline (network access is blocked), and CI runs them on Python 3.11 and 3.12.
+Built spec-first: every behaviour traces to a requirement in [specs.md](specs.md) (R01–R16 and R19a) and a test. Replay correctness is pinned by hand-calculated cases that are never regenerated from the engine. `python3 scripts/check.py` runs the cumulative gates offline (network access is blocked), and CI runs them on Python 3.11 and 3.12.
 
 | Doc | What's in it |
 |---|---|

@@ -35,11 +35,6 @@ function showError(text) {
   }
 }
 
-function setBusy(busy) {
-  for (const id of ["evaluate", "example", "example-top"]) $(id).disabled = busy;
-  $("form").setAttribute("aria-busy", busy ? "true" : "false");
-}
-
 async function sha256Hex(buffer) {
   const digest = await crypto.subtle.digest("SHA-256", buffer);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -105,38 +100,6 @@ function clearInputs(py) {
   }
 }
 
-async function run(inputs) {
-  showError("");
-  setBusy(true);
-  try {
-    const { py, mod } = await getRuntime();
-    setStatus("Evaluating…", true);
-    const paths = writeInputs(py, inputs);
-    const formPy = inputs.form ? py.toPy(inputs.form) : null;
-    let out;
-    try {
-      const result = mod.evaluate_paths(paths.decisions, paths.candles, inputs.config ? paths.config : null, formPy);
-      out = result.toJs({ dict_converter: Object.fromEntries });
-      result.destroy();
-    } finally {
-      if (formPy) formPy.destroy();
-      clearInputs(py);
-    }
-    if (!out.ok) {
-      showError(out.error);
-      setStatus("");
-      return;
-    }
-    render(out);
-    setStatus("Done. Everything ran in your browser; nothing was uploaded.");
-  } catch (err) {
-    showError(`Something went wrong: ${err && err.message ? err.message : err}`);
-    setStatus("");
-  } finally {
-    setBusy(false);
-  }
-}
-
 function money(value, currency) {
   const n = Number(value);
   const text = n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -155,7 +118,7 @@ function render(out) {
     k.textContent = `${ruleId} · ${m.completed} of ${m.decisions} decisions completed`;
     const v = document.createElement("div");
     v.className = `v ${Number(m.net_pnl) > 0 ? "pos" : Number(m.net_pnl) < 0 ? "neg" : ""}`;
-    v.textContent = `${money(m.net_pnl, summary.currency)} net`;
+    v.textContent = !m.completed ? "No completed trades" : `${money(m.net_pnl, summary.currency)} net`;
     const w = document.createElement("div");
     w.className = "k";
     w.textContent = m.win_rate === null || m.win_rate === undefined ? "Net win rate: n/a"
@@ -164,8 +127,6 @@ function render(out) {
     cards.append(card);
   }
 
-  for (const url of objectUrls) URL.revokeObjectURL(url);
-  objectUrls = [];
   const downloads = $("downloads");
   downloads.replaceChildren();
   const label = document.createElement("span");
@@ -186,60 +147,247 @@ function render(out) {
 
   $("report").srcdoc = files["report.html"];
   $("results").hidden = false;
-  $("results").scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
-}
-
-async function onSubmit(event) {
-  event.preventDefault();
-  const decisions = await readInput($("decisions"));
-  const candles = await readInput($("candles"));
-  const useUpload = document.querySelector('input[name="config_source"]:checked').value === "upload";
-  const config = useUpload ? await readInput($("config")) : null;
-  const missing = [];
-  if (!decisions) missing.push("a decisions file");
-  if (!candles) missing.push("a candles CSV file");
-  if (useUpload && !config) missing.push("a config file (or switch to 'Set them here')");
-  if (missing.length) {
-    const list = missing.length > 1 ? `${missing.slice(0, -1).join(", ")} and ${missing.at(-1)}` : missing[0];
-    showError(`Choose ${list}.`);
-    return;
-  }
-  await run({ decisions, candles, config, form: useUpload ? null : formValues() });
-}
-
-async function onExample() {
-  showError("");
-  setBusy(true);
-  try {
-    const load = async (name) => {
-      const res = await fetch(`examples/${name}`, { cache: "no-cache" });
-      if (!res.ok) throw new Error(`Could not load the example ${name} (HTTP ${res.status}).`);
-      return new Uint8Array(await res.arrayBuffer());
-    };
-    const [decisions, candles, config] = await Promise.all(
-      ["decisions.jsonl", "candles.csv", "config.json"].map(load));
-    await run({ decisions, candles, config, form: null });
-  } catch (err) {
-    showError(err && err.message ? err.message : String(err));
-    setBusy(false);
-  }
 }
 
 function syncConfigSource() {
   const upload = document.querySelector('input[name="config_source"]:checked').value === "upload";
+  const f = formValues();
+  $("session").textContent = `${f.currency} · ${f.timezone} · ${f.session_open}–${f.session_close} · ${f.bar_minutes} min bars`;
   $("config-form").hidden = upload;
   $("config-upload").hidden = !upload;
 }
 
-$("form").addEventListener("submit", onSubmit);
-$("example").addEventListener("click", onExample);
-$("example-top").addEventListener("click", onExample);
-for (const radio of document.querySelectorAll('input[name="config_source"]')) {
-  radio.addEventListener("change", syncConfigSource);
+// One draft lives in the form. Preview and run use the same captured bytes.
+const steps = ["data", "files", "settings", "check"];
+let step = "landing";
+let draftStep = "data";
+let snapshot = null;
+let dirty = false;
+let busy = false;
+let comparing = false;
+let returnStep = "landing";
+
+function clearResults() {
+  $("results").hidden = true;
+  $("report").removeAttribute("srcdoc");
+  $("summary").replaceChildren();
+  $("downloads").replaceChildren();
+  $("source").textContent = "";
+  for (const url of objectUrls) URL.revokeObjectURL(url);
+  objectUrls = [];
 }
-// Warm up the runtime as soon as the visitor starts choosing files.
-for (const input of document.querySelectorAll('input[type="file"]')) {
-  input.addEventListener("change", () => { getRuntime().catch(() => {}); }, { once: true });
+
+function invalidate() {
+  snapshot = null;
+  $("confirm").checked = false;
+  $("evaluate").disabled = true;
+  $("details").replaceChildren();
+  clearResults();
 }
+
+function navigate(next) {
+  clearResults();
+  showError("");
+  setStatus("");
+  step = next;
+  $("landing").hidden = next !== "landing";
+  $("flow").hidden = !steps.includes(next);
+  $("example").hidden = next === "data";
+  $("resume").hidden = !dirty;
+  if (steps.includes(next)) {
+    draftStep = next;
+    for (const id of steps) $(id).hidden = id !== next;
+    const index = steps.indexOf(next);
+    $("progress").textContent = `Step ${index + 1} of 5 · ${["Data", "Review", "Settings", "Confirm"][index]}`;
+  }
+  $(next).querySelector("h1,h2").focus();
+  window.scrollTo(0, 0);
+}
+
+function start(strategy) {
+  comparing = strategy;
+  $("intent").textContent = strategy
+    ? "Compare fixed and breakeven stops on the same decisions. Choose both rules in Settings."
+    : "Use your saved decisions and matching price history to simulate each trade.";
+  navigate("data");
+}
+
+function syncMode() {
+  const pro = document.querySelector('input[name="mode"]:checked').value === "pro";
+  document.body.classList.toggle("pro", pro);
+  $("market").open = pro;
+}
+for (const field of $("config-form").querySelectorAll("input")) {
+  const name = document.createElement("small");
+  name.className = "expert";
+  name.textContent = field.name;
+  field.parentElement.append(name);
+}
+$("mode").addEventListener("change", syncMode);
+$("review").onclick = () => start(false);
+$("strategy").onclick = () => start(true);
+$("resume").onclick = () => navigate(draftStep);
+$("home").onclick = $("to-home").onclick = () => navigate("landing");
+$("to-data").onclick = () => navigate("data");
+$("to-files").onclick = () => navigate("files");
+$("edit").onclick = () => { invalidate(); navigate("settings"); };
+$("back").onclick = () => navigate(returnStep);
+$("next").onclick = () => {
+  const files = [$("decisions").files[0], $("candles").files[0]];
+  if (!files[0] || !files[1]) {
+    showError("Choose both a decisions file and a historical prices CSV.");
+    return;
+  }
+  $("filenames").textContent = files.map(f => `${f.name} (${f.size.toLocaleString()} bytes)`).join(" · ");
+  navigate("files");
+};
+$("settings-next").onclick = () => {
+  navigate("settings");
+  if (comparing && !$("config-form").hidden) $("form").elements.rule_fixed.focus();
+};
+$("reset").onclick = () => {
+  if (dirty && !window.confirm("Discard the files and settings in this draft?")) return;
+  $("form").reset();
+  $("filenames").textContent = "";
+  syncMode();
+  dirty = false;
+  draftStep = "data";
+  invalidate();
+  syncConfigSource();
+  navigate("landing");
+};
+function updateDraft(event) {
+  if (event.target === $("confirm")) {
+    $("evaluate").disabled = !snapshot || !$("confirm").checked;
+    return;
+  }
+  dirty = true;
+  invalidate();
+  syncConfigSource();
+  showError("");
+  setStatus("");
+}
+$("form").addEventListener("input", updateDraft);
+$("form").addEventListener("change", updateDraft);
+
+function describe(preview) {
+  const c = preview.config;
+  const lines = [
+    `${preview.decisions} decisions · ${preview.candles} price bars`,
+    `${c.currency} · ${c.timezone} · ${c.session_open}–${c.session_close} · ${c.bar_minutes} min bars`,
+    `Fees per order · ${c.fees.flat_per_order} ${c.currency} + ${c.fees.rate_bps} bps of trade value`,
+    `Slippage · Entry ${c.entry_slippage_bps} bps · Exit ${c.exit_slippage_bps} bps`
+  ];
+  for (const rule of c.exit_rules) {
+    const stop = rule.kind === "fixed_stop" ? "Fixed stop" : `Move stop to entry after ${rule.breakeven_r}R`;
+    lines.push(`${rule.rule_id} · ${stop} · ${rule.target_r == null ? "No target" : "Target " + rule.target_r + "R"}`);
+  }
+  $("details").replaceChildren(...lines.map(line => {
+    const p = document.createElement("p");
+    p.textContent = line;
+    return p;
+  }));
+  $("warning").hidden = !preview.warnings.length;
+  $("warning").textContent = preview.warnings.join(" · ") + ". Check these assumptions before continuing.";
+}
+
+// Lock navigation and editable inputs across every await, including file reads.
+// A second attempt cannot race the first or replace the draft under review.
+async function perform(task) {
+  if (busy) return;
+  busy = true;
+  clearResults();
+  showError("");
+  setStatus("Preparing inputs…", true);
+  const controls = [...document.querySelectorAll("button:enabled, input:enabled")];
+  for (const control of controls) control.disabled = true;
+  $("form").setAttribute("aria-busy", "true");
+  try {
+    await task();
+  } catch (error) {
+    clearResults();
+    setStatus("");
+    showError(`${error.message || error}\nCheck the inputs or connection and try again.`);
+    if (step === "settings" && !$("config-form").hidden) $("market").open = true;
+  } finally {
+    for (const control of controls) control.disabled = false;
+    $("evaluate").disabled = !snapshot || !$("confirm").checked;
+    $("form").setAttribute("aria-busy", "false");
+    busy = false;
+  }
+}
+
+async function processInputs(inputs, preview) {
+  if (typeof processLocal === "function") return processLocal(inputs, preview);
+  const { py, mod } = await getRuntime();
+  setStatus(preview ? "Validating inputs…" : "Simulating trades…", true);
+  let formPy, result;
+  try {
+    const paths = writeInputs(py, inputs);
+    formPy = inputs.form ? py.toPy(inputs.form) : null;
+    const args = [paths.decisions, paths.candles, inputs.config ? paths.config : null, formPy];
+    result = preview ? mod.preview_paths(...args) : mod.evaluate_paths(...args);
+    const out = result.toJs({ dict_converter: Object.fromEntries });
+    if (!out.ok) throw new Error(out.error);
+    return out;
+  } finally {
+    result?.destroy();
+    formPy?.destroy();
+    clearInputs(py);
+  }
+}
+
+$("form").onsubmit = event => {
+  event.preventDefault();
+  if (step !== "settings") return;
+  perform(async () => {
+    invalidate();
+    const upload = $("config-form").hidden;
+    const inputs = {
+      decisions: await readInput($("decisions")),
+      candles: await readInput($("candles")),
+      config: upload ? await readInput($("config")) : null,
+      form: upload ? null : formValues()
+    };
+    if (upload && !inputs.config) throw new Error("Choose a config.json file.");
+    const preview = await processInputs(inputs, true);
+    describe(preview);
+    snapshot = inputs;
+    navigate("check");
+    setStatus("Inputs validated. Ready for confirmation.");
+  });
+};
+
+async function results(inputs, sample) {
+  const out = await processInputs(inputs, false);
+  returnStep = step;
+  $("title").textContent = sample ? "Example · Fictional trades" : "Step 5 of 5 · Simulation results";
+  $("source").textContent = sample
+    ? "The example uses fictional prices, a fee of ₹1 per order and zero slippage. Your own settings are unchanged."
+    : $("filenames").textContent;
+  $("back").textContent = sample && step !== "landing" ? "Return to draft" : "Back";
+  render(out);
+  $("landing").hidden = $("flow").hidden = true;
+  $("title").focus();
+  window.scrollTo(0, 0);
+  setStatus("Done. Everything ran on this device.");
+}
+$("evaluate").onclick = () => {
+  if (snapshot && $("confirm").checked && step === "check") perform(() => results(snapshot, false));
+};
+function onExample() {
+  perform(async () => {
+    const load = async name => {
+      const res = await fetch(`examples/${name}`, { cache: "no-cache" });
+      if (!res.ok) throw new Error(`Could not load ${name} (HTTP ${res.status}).`);
+      return new Uint8Array(await res.arrayBuffer());
+    };
+    const [decisions, candles, config] = await Promise.all(
+      ["decisions.jsonl", "candles.csv", "config.json"].map(load));
+    await results({ decisions, candles, config }, true);
+  });
+}
+$("demo").onclick = $("example").onclick = $("example-top").onclick = onExample;
+syncMode();
 syncConfigSource();
 if (new URLSearchParams(location.search).has("example")) onExample();

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "active_stage": "hosted",
+  "active_stage": "explore",
   "note": "Stage checks are cumulative. Later acceptance tests fail until implemented. Update packaged development-stage.json when advancing.",
   "stages": {
     "scaffold": {
@@ -46,6 +46,18 @@
         "test_browser.py"
       ],
       "description": "M6 static client-side hosted app (R15)"
+    },
+    "guided": {
+      "tests": [
+        "test_guided.py"
+      ],
+      "description": "M7 guided analysis and confirmed settings (R16)"
+    },
+    "explore": {
+      "tests": [
+        "test_explore.py"
+      ],
+      "description": "R19a local daily price exploration"
     }
   },
   "requirements": {
@@ -152,6 +164,23 @@
         "vercel.json",
         "scripts/build_web.py",
         ".github/workflows/deploy.yml"
+      ]
+    },
+    "R16": {
+      "stage": "guided",
+      "evidence": [
+        "tests/test_guided.py",
+        "scripts/check_guided.cjs",
+        "web/app.js",
+        "web/index.html"
+      ]
+    },
+    "R19a": {
+      "stage": "explore",
+      "evidence": [
+        "tests/test_explore.py",
+        "src/ai_trading_report_card/sources/nse.py",
+        "src/ai_trading_report_card/explore.py"
       ]
     }
   }

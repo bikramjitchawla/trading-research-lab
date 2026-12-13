@@ -35,6 +35,22 @@ def _canonical(value):
 
 def evaluate_texts(decisions, candles, config=None, form=None):
     """Evaluate in-memory inputs. Returns {"ok": True, "files", "summary"} or {"ok": False, "error"}."""
+    return _process(decisions, candles, config, form, preview=False)
+
+
+def _preview(bundle):
+    config = bundle["config"]
+    warnings = []
+    if not any(config["fees"].values()):
+        warnings.append("Zero fees")
+    zero = [side for side in ("entry", "exit") if config[f"{side}_slippage_bps"] == 0]
+    if zero:
+        warnings.append(f"Zero {' and '.join(zero)} slippage")
+    return {"ok": True, "config": config, "warnings": warnings,
+            "decisions": len(bundle["decisions"]), "candles": len(bundle["candles"])}
+
+
+def _process(decisions, candles, config, form, *, preview, runtime="browser"):
     try:
         decisions_bytes = _bytes(decisions, "decisions")
         candles_bytes = _bytes(candles, "candles")
@@ -63,13 +79,16 @@ def evaluate_texts(decisions, candles, config=None, form=None):
     except InputError as exc:
         return {"ok": False, "error": str(exc)}
 
+    if preview:
+        return _preview(bundle)
+
     results = evaluate_bundle(bundle)
     manifest = results["manifest"]
     manifest["input_sha256"] = {name: hashlib.sha256(data).hexdigest() for name, data in
                                 (("decisions", decisions_bytes), ("candles", candles_bytes), ("config", config_bytes))}
     manifest["input_hash_scope"] = "SHA-256 of original input bytes, not normalized records"
     manifest["candles_source"] = "upload"
-    manifest["runtime"] = "browser"
+    manifest["runtime"] = runtime
     decode = lambda data: data.decode("utf-8", errors="replace")
     files = {
         "report.html": render_report(results),
@@ -87,9 +106,17 @@ def evaluate_texts(decisions, candles, config=None, form=None):
 
 def evaluate_paths(decisions_path, candles_path, config_path=None, form=None):
     """Same as evaluate_texts, reading inputs the page wrote into Pyodide's in-memory filesystem."""
+    return _paths(decisions_path, candles_path, config_path, form, preview=False)
+
+
+def preview_paths(decisions_path, candles_path, config_path=None, form=None):
+    """Validate a draft without computing or exposing outcomes."""
+    return _paths(decisions_path, candles_path, config_path, form, preview=True)
+
+
+def _paths(decisions_path, candles_path, config_path, form, *, preview):
     try:
-        read = lambda path: Path(path).read_bytes()
-        return evaluate_texts(read(decisions_path), read(candles_path),
-                              read(config_path) if config_path else None, form)
+        return _process(Path(decisions_path).read_bytes(), Path(candles_path).read_bytes(),
+                        Path(config_path).read_bytes() if config_path else None, form, preview=preview)
     except OSError as exc:
         return {"ok": False, "error": f"Could not read an input: {exc}"}

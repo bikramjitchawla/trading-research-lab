@@ -1,6 +1,6 @@
 # Architecture
 
-The product boundary is local files in, deterministic analysis and a report out. The evaluator never connects to a broker or requests a model response. The only network code is the optional, separately invoked `fetch-groww` command (R13, `sources/groww.py`). It can only GET historical candles and writes local files that `evaluate` then reads offline.
+The product boundary is local files in, deterministic analysis and a report out. The evaluator never connects to a broker or requests a model response. Optional acquisition lives under `sources/`. Groww (R13) retrieves intraday candles on explicit request. The loopback app lazily loads `explore.py` for R19a. It requests daily history via `sources/nse.py` only after a protected form submission. Daily rows remain in memory for display, outside the replay engine. The hosted R15 build excludes these adapters.
 
 ```text
 decision JSONL + candle CSV + config JSON

@@ -1,8 +1,29 @@
 # Product specification: Trading Research Lab
 
-Version: 0.1 draft. Current implementation: MVP (M1–M3), the optional Groww fetch (R13), the local web app (R14) and the hosted browser app (R15). `--stage hosted` passes; a live Groww check needs the user's token.
+Version 0.2 draft. Trading Research Lab helps people explore historical stock prices, review trading decisions and compare simulated strategies. A beginner should be able to explain a result. A professional should be able to reproduce it.
 
-## Problem and intended user
+| Scope | Status | Evidence |
+|---|---|---|
+| M1–M3 · R01–R12 | Implemented offline replay and reports | Cumulative `mvp` gate |
+| M4–M6 · R13–R15 | Implemented optional fetch, local and hosted interfaces | Cumulative `hosted` gate plus separate browser and live checks |
+| M7 · R16 | Implemented guided browser workflow | Cumulative `guided` gate and browser smoke test |
+| M8–M9 · R17–R18 | Planned import and reporting improvements | Acceptance scenarios below |
+| M10 increment · R19a | Local daily NSE explorer | Cumulative `explore` gate and live smoke check |
+| Remaining M10–M13 · R19–R22 | Proposed research extensions | Separate data and calculation contracts required before implementation |
+
+The active stage is recorded in [the harness manifest](harness/manifest.json). Implementation status does not certify a passing checkout or a live deployment. [The implementation plan](docs/implementation-plan.md) covers M0–M7. The roadmap below specifies subsequent work.
+
+## Users and journeys
+
+| User | Starting point | Successful outcome |
+|---|---|---|
+| First-time investor | Open a fictional example without files or an account | Explain how fees changed the result and identify the limits of the example |
+| Self-directed trader | Enter a decision or map a spreadsheet and supply historical prices | Trace a simulated entry and exit, correct data errors and compare policies |
+| Broker or research analyst | Load normalized files and an explicit configuration | Inspect assumptions, exclusions and individual fills, then reproduce the comparison offline |
+
+Organize the experience around **Review my trades**, **Test a strategy** and, once R19 exists, **Explore a stock**. Offer **Learn with an example** from the first screen. Show only working actions. Explain that replay uses hypothetical fills even when the input decisions are real. Actual brokerage statement reconciliation, personalized recommendations, accounts, order placement and live quotes are outside this roadmap.
+
+## Original replay use case
 
 An agent can produce convincing trading explanations while its decisions lose after costs. Researchers need an offline, reproducible way to replay saved decisions, compare exit policies and simple baselines, and distinguish simulated outcomes from actual execution.
 
@@ -24,7 +45,7 @@ Deferred: live trading, model/API calls, automatic fetching, broker-specific imp
 
 The package runs without the private bot, secrets or network access. It only consumes explicit local inputs. Standard-library tests and the example evaluation must work offline after Python is installed. No telemetry, external assets or broker/model SDKs are required.
 
-The exceptions are the optional, separately invoked data-fetch command of R13, the loopback-only local web app of R14 and the hosted browser app of R15. That app runs this same Python code inside the visitor's browser. `evaluate`, the loader, replay, metrics and report never open a network connection. Fetching writes local files, and evaluation reads only those files.
+The exceptions include the explicit local NSE lookup (R19a) and the optional, separately invoked data-fetch command of R13, the loopback-only local web app of R14 and the hosted browser app of R15. That app runs this same Python code inside the visitor's browser. `evaluate`, the loader, replay, metrics and report never open a network connection. Fetching writes local files, and evaluation reads only those files.
 
 ### R02 — Validated inputs
 
@@ -139,11 +160,14 @@ Fetched market data is the user's. It belongs in a gitignored location such as `
 
 ### R14 — Local web app
 
+In a source checkout the local landing page at `/` uses the R16 Simple/Pro interface. The script-free R14 form below is available at `/classic` and remains the fallback for installations without web assets. The local guided shell serves only its own scripts, icon and three synthetic examples. Its protected multipart POST routes `/guided/preview` and `/guided/run` reuse the R15 input processing on loopback with manifest runtime `local`. Only the shell allows same-origin scripts, same-origin requests and sandboxed report frames. It does not load Pyodide or send files off-device. The hosted R15 app keeps its browser runtime.
+
+
 `python -m ai_trading_report_card serve [--port N] [--host 127.0.0.1|localhost|::1] [--no-browser]` starts a local HTTP server and opens the browser. It is a front end to the same loader, replay, metrics and report. It adds no financial behaviour.
 
 - **Workflow.** The form takes a decisions file (required). Candles come from either an uploaded CSV, or a Groww fetch (R13) for every symbol in the BUY/SHORT decisions over the first to last local decision date. The config comes from either an uploaded JSON file, or form fields (currency, timezone, session open/close, bar minutes, entry/exit slippage bps, flat fee, fee bps, and a fixed-stop and/or breakeven rule with optional target R). The form defaults are NSE hours (09:15–15:30 Asia/Kolkata, 5-minute bars, INR) with zero slippage and zero fees, shown explicitly so the user sets them deliberately. Form values pass the same R02 config validation as a file.
 - **Results.** A valid submission redirects to `/runs/<id>/`: the R10 report with links to download `ledger.json`, `summary.json`, `manifest.json`, `config.json`, `decisions.jsonl` and `candles.csv`. These are the same contents `evaluate` would produce for those inputs, and `manifest.json` adds `candles_source` (`upload` or `groww`). Invalid input re-shows the form with HTTP 400 and the escaped R02 error list, and creates no run. Runs are kept in memory only (at most 20, oldest dropped). Nothing is written to disk outside a temporary directory, which is removed after each evaluation.
-- **Security.** It binds to loopback only; any other host is refused before binding (exit 2). Requests whose `Host` header is not the bound loopback address are refused with 403 (DNS-rebinding guard). POSTs need the per-server random form token and a same-origin `Origin` when one is sent (CSRF guard). Request bodies are limited to 64 MiB (413). Every page sends `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and `Cache-Control: no-store`. Pages contain no scripts or remote assets, and all user text is escaped. Only fixed routes exist: `GET /`, `GET /health`, `POST /evaluate`, and `GET /runs/<id>/` plus the run's named files. Anything else is 404, and a wrong method is 405.
+- **Security.** It binds to loopback only; any other host is refused before binding (exit 2). Requests whose `Host` header is not the bound loopback address are refused with 403 (DNS-rebinding guard). POSTs need the per-server random form token and a same-origin `Origin` when one is sent (CSRF guard). Request bodies are limited to 64 MiB (413). Local forms use `Referrer-Policy: same-origin` to preserve Origin on form submissions. Other local pages use `Referrer-Policy: no-referrer`. Except for the guided shell, every page sends `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`, `X-Content-Type-Options: nosniff` and `Cache-Control: no-store`. Pages contain no scripts or remote assets, and all user text is escaped. R19a adds local GET and POST /explore. The script-free routes are `GET /classic`, `GET /health`, `POST /evaluate`, and `GET /runs/<id>/` plus the run's named files. Anything else is 404, and a wrong method is 405.
 - **Credentials.** The Groww token is read only from the server process's `GROWW_ACCESS_TOKEN` environment variable. The page shows whether it is set and never asks for it, displays it or stores it.
 - **Testing.** Tests drive the request handler directly, with no sockets, and fake the Groww transport.
 
@@ -160,6 +184,89 @@ Fetched market data is the user's. It belongs in a gitignored location such as `
 - **Not in the hosted app.** Groww fetch (the CORS and token-exposure rule: create `candles.csv` with `fetch-groww` locally), accounts, server storage, analytics.
 - **Testing.** `evaluate_texts` and the build output are tested offline. The in-browser run is verified manually in a headless browser, because it needs the Pyodide download.
 
-## Acceptance decision
+## MVP acceptance decision
 
 MVP complete means all cumulative `mvp` tests pass, every requirement has its required evidence, the synthetic evaluation command creates all four artifacts offline, a clean rerun is deterministic, and the README accurately describes supported behavior and omissions. Passing examples is necessary but does not establish real-market realism or trading profitability.
+
+## Platform roadmap
+
+M7–M9 target the R15 browser app first. Keep the R14 local form usable without JavaScript and the R10 download self-contained. Shared report changes apply to all entry points. Both modes use the same Python validation, replay, metrics and exports. Preserve the normalized file path for existing users. These milestones change how people supply and understand data, without changing R02–R09 calculations.
+
+### R16 — M7 · Guided home and Simple / Pro modes
+
+- Start in Simple mode. Lead with the sample and a short explanation of what users need for their own analysis. Review opens data selection. Test opens the same workflow with policy comparison in focus. Until R20, testing means comparing supported exits on saved decisions.
+- Guide users through data selection, review, assumptions and results. Show progress, Back and a way to start over. Keep draft inputs in memory when moving between steps. Confirm before discarding a populated draft. Running the sample must preserve that draft and clearly label the sample.
+- Simple mode explains terms beside the relevant control. For example, 10 basis points means 0.10%, and 1R represents the initial risk defined by the replay rules. Pro exposes exact field names, units, policy IDs, configuration upload and artifact downloads. A mode change only changes presentation. Summarize every active setting hidden by Simple mode.
+- Before running user data, show currency, timezone, session, bar interval, fees, slippage and exit rules, including values from uploaded configuration. Require confirmation of assumptions. Explicitly call out zero fees or zero slippage. Editing assumptions invalidates confirmation. Never infer broker charges.
+- Distinguish loading, ready, running, success, invalid input, empty results and runtime failure. On input changes or a new attempt, hide obsolete results, clear the report and revoke old download URLs. Prevent concurrent runs and ignore late responses for superseded inputs. Preserve valid draft fields after errors and offer retry. Explain runtime downloads separately from local file processing.
+
+**Acceptance**
+
+1. Open the example, return to a partially completed draft, change modes twice and go back one step. Files, mappings when available, numbers and rule selections survive. Evaluating identical inputs in both modes yields identical ledger and summary.
+2. After a successful example, submit a missing file, then a malformed one. Neither attempt leaves sample totals or downloads available. Correcting the error allows exactly one new run.
+3. With zero fees, a visible warning appears before confirmation. Change a fee after confirmation and verify that confirmation is required again.
+
+### R17 — M8 · Guided import and manual entry
+
+**File guidance (first increment).** Before file selection, explain where to find the original decision and historical prices, how to prepare each file, and why a fill alone may be insufficient. Provide matching fictional downloads in the browser app and a path to run them without importing anything. The local form should point to bundled examples and its read-only fetch option. Explain how to set assumptions without a JSON file. Test template downloads against the shipped example bytes and verify that reading help preserves a draft. XML and raw broker statements are unsupported.
+
+Support direct R02 inputs, a decisions CSV and manual decisions. All paths require compatible price candles and configuration for replay. Provide downloadable synthetic templates, field help and a preview of normalized values before evaluation. Distinguish decisions from executed orders. Do not reconstruct missing stops or decision times from fills.
+
+- Use UTF-8 CSV with a header. The decisions template uses the R02 decision field names. Map source columns explicitly to canonical decision or candle fields. Suggest exact header matches, flag ambiguous or duplicate mappings and require confirmation for renamed or unused columns. Keep original files unchanged.
+- Manual entry collects the R02 fields with action-specific controls. Allow adding, editing and removing draft rows. Require unique IDs and offset-aware timestamps. Explain candle start times with a concrete example. Show symbols, date range, row counts and unknown volume in review.
+- Validate the entire normalized bundle with R02 before replay. Show file, source row, field, problem and a correction example where applicable. Preserve mappings for correction. Never discard invalid rows or shift timestamps silently. Distinguish invalid records from valid but incomplete candle paths handled by R03 and R06.
+- Export the canonical inputs used for replay. For converted data, specify a versioned provenance extension before implementation recording source hashes, mapping and conversion version separately from canonical hashes. Exclude raw extra columns and local paths.
+
+**Acceptance** — Map a renamed quantity column and compare its replay with equivalent JSONL and manual entry. A duplicate ID on a row beyond the preview blocks evaluation and identifies that row. A naive timestamp requires correction. Blank volume remains unknown. A missing entry bar gives R03 no entry. A missing required bar after entry gives R06 unknown outcome.
+
+### R18 — M9 · Explainable visual reports
+
+- Lead with the data source, period, currency, policy name, completed and excluded counts, gross result, modeled fees and net result. Explain that simulated fills already include slippage. Put the independent-opportunity disclosure beside totals. When nothing completed, lead with “No completed trades”, show reasons and leave undefined rates unavailable.
+- Explain outcomes using deterministic text derived from the same result as the ledger. Separate no-entry decisions from unknown outcomes. Show the zero baseline, sample limitations and concentration. Avoid declaring a winning strategy from a sample.
+- Provide a gross-to-net comparison, a policy comparison and a price chart with simulated entry and exit markers linked to a selectable ledger row. Label time zone, price units and missing intervals. Offer equivalent tables and printable HTML. Keep interactive controls in the app and retain the sandboxed R15 report and existing exports.
+- Pro users can filter the ledger by symbol, side, status and policy and inspect timestamps, reasons, risk, fees and provenance. Clearly distinguish filtered rows from whole-run totals and downloads.
+
+**Acceptance** — With the bundled synthetic example of 5 January 2026, explain that two decisions completed per policy and one HOLD was excluded. At ₹1 per order and zero slippage, four orders cost ₹4. Fixed stop gives ₹0 gross and −₹4 net. Breakeven gives −₹2 gross and −₹6 net. Doing nothing gives ₹0. Each chart and table must reconcile with the same ledger. Test a separate all-unknown fixture and a break-even net outcome.
+
+## Later research extensions
+
+The following scenarios define scope for discovery. Before implementing each milestone, document data availability, schemas, formulas, rounding, missing-data behavior and independently calculated fixtures. Keep optional datasets separate from the existing evaluation bundle. New sources require an explicit acquisition and permitted-use design.
+
+### R19 — M10 · Explore historical stocks
+
+Search loaded instruments by symbol and by company name when metadata exists. Disambiguate exchanges. Offer a session watchlist, line and candlestick views, range selection and comparison against a supplied benchmark. Show source, last observation, timezone, coverage and adjustment status. Explain missing metadata, price gaps and unavailable ranges. Provide price-only exploration without a decisions file.
+
+**Acceptance** — Search two fabricated instruments with the same symbol on different exchanges. Select one, add and remove it from the watchlist and change the date range. Identify both correctly, preserve gaps and suppress comparison when there is no common period. No network request is triggered by search.
+
+#### R19a — Local daily stock explorer
+
+This independently testable part of R19 takes priority over the remaining R17 work. Under R14, GET /explore and the fictional example require no network. A protected POST /explore sends only an explicit ticker fragment or a selected ticker and 1, 2 or 3 months to the official [NSE Bhavcopy MCP](https://www.nse.in/nse-mcp) for personal educational use. No automatic fetch, credentials, persistent cache, redistribution, model calls or connection from the hosted app.
+
+- Search with `search_symbols(query)`. Display matches with last observed dates and never auto-select a partial match. Request `get_stock_history(symbol, months, endDate="today")` on selection. Handle empty matches, provider errors and unavailable data explicitly.
+- Validate the returned symbol, count, distinct ISO session dates, one series and finite positive daily OHLC (supported range ₹0.000001 inclusive to ₹10¹⁸ exclusive) with high/low enclosing open/close. Volume may be a nonnegative integer or unknown. Sort by date, retain gaps and show daily candles spaced by calendar date alongside a table. Show actual coverage, source, last observed close in INR and adjustment uncertainty. Never supply daily records to intraday replay.
+- Acceptance uses fabricated responses. Verify the selected symbol and period, the latest close for out-of-order rows, empty days and unknown volume. Errors must not produce stale charts. Verify loopback protections, an offline example, and isolation from uploaded data and the hosted build.
+
+### R20 — M11 · Reproducible research
+
+Support saved, portable research settings, historical screeners, indicator definitions and side-by-side strategy experiments. Define lookback, warm-up and signal availability per indicator. Record the universe, evaluation dates, tested variants, costs and baseline. Separate development and untouched evaluation windows. Record any reuse of evaluation data.
+
+**Acceptance** — Reload exported settings against identical inputs and reproduce results. Changing a later candle cannot change an earlier signal. Insufficient history displays “Unavailable”. Flag comparisons with different input periods or assumptions.
+
+### R21 — M12 · Capital-aware portfolio simulation
+
+Provide a separate simulator and output schema for shared cash, position sizing, concurrent positions, exposure and equity. Specify initial capital, event ordering, rejected orders, fees, valuation gaps, short-sale constraints and drawdown conventions before coding. Keep R03–R09 independent replay available and unchanged.
+
+**Acceptance** — Two simultaneous entries each affordable alone exceed the combined cash budget. Apply the documented priority and sizing rule, reconcile cash and positions and show why any order was reduced or rejected. Distinguish closed-trade and marked-to-market drawdown.
+
+### R22 — M13 · Company fundamentals
+
+Show sourced financial statements, historical trends, valuation measures and peer comparisons with period, currency, units, publication time and revision history. Specify ratio definitions and comparability rules. Historical analysis must use the version available at the selected time.
+
+**Acceptance** — A statement published after the selected date stays unavailable. A later restatement cannot alter an earlier view. Missing inputs or an undefined denominator produce an explanation instead of a zero or infinite ratio.
+
+## Platform release checks
+
+- At 360 px and 1280 px viewport widths, complete the main journey without page-level horizontal scrolling. Wide tables may scroll in labelled regions. Verify keyboard operation, visible focus, labelled fields, announced errors, reduced motion and meaningful text alongside color.
+- Exercise actual browser behavior with synthetic data, including failed runtime loading and recovery. Record browser, viewport, steps and outcome. Keep network-dependent checks separate from the offline gate. Verify that user data stays in memory unless explicitly exported.
+- For M9, observe a first-time user opening the example without coaching. Target two minutes from a ready homepage to correctly explaining the ₹4 loss, the HOLD and why these figures are simulated. Record elapsed time and misunderstandings separately from automated test results.
+- For professional use, reproduce an exported canonical run via the CLI and compare ledger and summary. Document runtime-specific manifest differences. Publish support claims only for verified journeys.

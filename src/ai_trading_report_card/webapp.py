@@ -1,6 +1,6 @@
 """Loopback-only local web app (R14): a form in front of the same loader, engine and report.
 
-`App.handle` is a pure request handler (no sockets) so it can be tested offline;
+`App.handle` can be tested offline with mocked data sources;
 `serve` wraps it in a standard-library ThreadingHTTPServer bound to loopback.
 """
 
@@ -103,13 +103,31 @@ class App:
         if headers.get("host", "").lower() not in self.allowed_hosts:
             return self._text(403, "Forbidden: this app only answers requests addressed to its loopback address.")
         route = urlsplit(path).path
-        if route == "/":
-            return self._only(method, "GET") or self._page(200, self._form_page())
+        from . import local_ui
+        if route == "/" and local_ui.available():
+            if method != "GET":
+                return self._only(method, "GET")
+            status, hdrs, content = self._form_response(200, local_ui.home(self.form_token))
+            hdrs["Content-Security-Policy"] = local_ui.CSP
+            return status, hdrs, content
+        if route in local_ui.ASSETS and local_ui.available():
+            asset, mime = local_ui.ASSETS[route]
+            return self._only(method, "GET") or (200, {"Content-Type": mime, **SECURITY_HEADERS}, asset.read_bytes())
+        if route in ("/guided/preview", "/guided/run"):
+            return self._only(method, "POST") or self._submit(headers, body, guided=route)
+        if route in ("/", "/classic"):
+            return self._only(method, "GET") or self._form_response(200, self._form_page())
         if route == "/health":
             return self._only(method, "GET") or (200, {"Content-Type": "application/json", **SECURITY_HEADERS},
                                                 b'{"status": "ok"}')
+        if route == "/explore":
+            if method == "GET":
+                return self._explore({})
+            if method != "POST":
+                return self._text(405, "Use GET or POST.")
+            return self._submit(headers, body, explore=True)
         if route == "/evaluate":
-            return self._only(method, "POST") or self._evaluate(headers, body)
+            return self._only(method, "POST") or self._submit(headers, body)
         match = RUN_PATH_RE.match(route)
         if match:
             return self._only(method, "GET") or self._run_file(match.group(1), match.group(2))
@@ -124,7 +142,11 @@ class App:
 
     # -- evaluation ----------------------------------------------------------------
 
-    def _evaluate(self, headers, body):
+    def _explore(self, fields):
+        from .explore import render
+        return self._form_response(*render(self.form_token, APP_CSS, fields))
+
+    def _submit(self, headers, body, *, explore=False, guided=None):
         if len(body) > MAX_BODY:
             return self._text(413, "Upload too large (limit 64 MiB).")
         origin = headers.get("origin")
@@ -136,13 +158,22 @@ class App:
             return self._text(400, f"Could not read the form: {exc}")
         if not secrets.compare_digest(fields.get("form_token", ""), self.form_token):
             return self._text(403, "Forbidden: missing or stale form token. Reload the page and try again.")
+        if guided:
+            from .browser import _process
+            result = _process(files.get("decisions"), files.get("candles"), files.get("config"), fields,
+                              preview=guided == "/guided/preview", runtime="local")
+            return 200, {"Content-Type": "application/json", **SECURITY_HEADERS}, json.dumps(result).encode()
+        if explore:
+            if files:
+                return self._text(400, "The stock explorer does not accept files.")
+            return self._explore(fields)
         values = {**FORM_DEFAULTS, **{k: v for k, v in fields.items() if k != "form_token"}}
         for box in ("rule_fixed", "rule_breakeven"):
             values[box] = fields.get(box, "")
         try:
             run_id = self._run(values, files)
         except InputError as exc:
-            return self._page(400, self._form_page(values, error=str(exc)))
+            return self._form_response(400, self._form_page(values, error=str(exc)))
         return 303, {"Location": f"/runs/{run_id}/", **SECURITY_HEADERS}, b""
 
     def _run(self, values, files):
@@ -246,7 +277,7 @@ class App:
         if name in ("", "report.html"):
             report = run["files"]["report.html"].decode()
             links = " · ".join(f'<a href="/runs/{run_id}/{n}">{n}</a>' for n in RUN_FILES)
-            nav = (f'<nav class="bar"><a href="/"><strong>← New evaluation</strong></a>'
+            nav = (f'<nav class="bar"><a href="/classic"><strong>← New evaluation</strong></a>'
                    f'<span><span class="muted">Download:</span> {links}</span></nav>')
             report = report.replace("</style>", NAV_CSS + "</style>", 1)
             return self._page(200, report.replace("<main>", "<main>" + nav, 1))
@@ -283,16 +314,24 @@ class App:
             return f'<label>{label}<input type="text" name="{key}" value="{e(key)}"{pat}></label>'
 
         body = f"""
-<h1>Trading Research Lab</h1>
+<a href="/">← Home</a><h1>Trading Research Lab</h1>
+<div class="bar"><a href="/explore" style="font-size:18px;font-weight:650">Explore a stock →</a>
+<span>Search NSE daily prices or try a fictional example. No files needed.</span></div>
+<h2>Replay saved decisions</h2>
 <p class="muted">Replay saved trading decisions against price bars and get an honest report card, after slippage and fees.
 Runs on this computer only.</p>
 {error_html}
 <form method="post" action="/evaluate" enctype="multipart/form-data">
 <input type="hidden" name="form_token" value="{html.escape(self.form_token, quote=True)}">
 <section><h2>1. Decisions</h2>
+<p>Start with your trading journal or saved signals. A broker fill can omit the original decision time and stop price. Never guess either value.</p>
+<details><summary>How to prepare your files</summary>
+<p>Open a copy of <code>examples/synthetic/decisions.jsonl</code> in a text editor. Replace the fictional rows with one JSON object per decision. Give each a unique ID, a time with offset, action, symbol, quantity and original stop. Save as UTF-8 JSONL. Raw broker statements and XML are unsupported.</p>
+<p>To practise, choose the original decisions file, <code>candles.csv</code> and <code>config.json</code> from <code>examples/synthetic/</code>. Select Upload config.json below. For your own run you can enter settings directly.</p></details>
 <label>Decisions file (<code>.jsonl</code>, one decision per line)<br><input type="file" name="decisions" accept=".jsonl,.json,.txt" required></label>
 </section>
 <section><h2>2. Price candles</h2>
+<p>Export intraday prices from your chart provider for the same symbols and dates through session close. Match the columns in <code>examples/synthetic/candles.csv</code>. Use candle start times with offsets, e.g. <code>2026-01-05T09:15:00+05:30</code> for the 09:15–09:20 bar in India. Leave unknown volume blank. Match the bar size below.</p>
 <div class="choice">
 <label><input type="radio" name="candles_source" value="upload"{checked('candles_source', 'upload')}> Upload a CSV</label>
 <label><input type="radio" name="candles_source" value="groww"{checked('candles_source', 'groww')}> Fetch from Groww (read-only)</label>
@@ -333,6 +372,12 @@ Runs on this computer only.</p>
                 "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
                 f"<title>Trading Research Lab</title><style>{APP_CSS}</style></head>"
                 f"<body><main>{body}</main></body></html>\n")
+
+    def _form_response(self, status, text):
+        # Chrome sends Origin: null on POST under no-referrer.
+        status, headers, body = self._page(status, text)
+        headers["Referrer-Policy"] = "same-origin"
+        return status, headers, body
 
     def _page(self, status, text):
         return status, {"Content-Type": "text/html; charset=utf-8", **SECURITY_HEADERS}, text.encode()

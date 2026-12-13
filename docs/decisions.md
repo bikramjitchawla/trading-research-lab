@@ -81,3 +81,21 @@ Record date, affected requirement IDs, the ambiguity/problem, chosen semantics a
 ## 2026-12-01 — Project name
 
 The user selected **Trading Research Lab** as the broader project name. The existing offline evaluation requirements remain the current MVP; future capabilities need corresponding specs. Keep the existing folder, Python import name and CLI entry point stable while implementation is in progress.
+
+## 2026-12-13 — R16 browser review
+
+Review uses the same R02 loader as evaluation. The browser holds the reviewed bytes and form values until an edit or reset. Both modes submit this snapshot. A separate sample run retains the draft but replaces any displayed result. Zero costs remain legal and require visible confirmation. No change to fills, fees or rounding.
+
+The optional browser smoke test uses Playwright in an isolated temporary installation so real Chrome can exercise Pyodide and artifact downloads. The offline harness and shipped app have no dependency on Node or Playwright.
+
+## 2026-12-13 — R19a daily history
+
+Use the official NSE Bhavcopy MCP for user-initiated personal learning in the local app only. NSE describes informational, noncommercial use at https://www.nse.in/nse-mcp. No public data relay. Search by ticker fragment because matching company names is unreliable. Use a single history chunk of at most three months. Show as-received daily prices without claiming adjustment, completeness or current quotes. No extrapolation or conversion to intraday bars.
+
+## 2026-12-13 — Local form POST compatibility (R14, R19a)
+
+Headless Chrome sent Origin null on an ordinary loopback form submission under no-referrer. The existing origin guard correctly rejected it with HTTP 403. Use same-origin referrer policy on local form pages so Chrome includes the real origin for same-origin requests and withholds referrers elsewhere. Keep rejecting null and cross-site origins. Keep no-referrer for local reports and hosted R15 pages.
+
+## 2026-12-13 — Restore the guided homepage (R14, R16, R19a)
+
+The source checkout serves the existing Simple/Pro layout at / and keeps the script-free R14 form at /classic. The local shell uses same-origin JavaScript and the existing protected loopback processor. Hosted builds exclude local.js and retain Pyodide. The header links to the separate NSE lookup. No financial rules changed.
