@@ -157,3 +157,11 @@ The R17 guidance check serves the temporary build on an ephemeral loopback port.
 Run `python3 scripts/check.py --stage explore` offline. Launch the local `serve` app and open /explore. The offline example needs no credentials or network. To verify live integration separately, enter a ticker, choose a period, select a match and check that displayed session count, chart and table agree. The response depends on the provider. Do not store market results in fixtures.
 
 On 2026-12-13 headless Chrome exercised the example and a three-month NSE lookup at desktop width and checked the result layout at 360 px. The Python client also completed a one-month lookup. These checks verify transport and rendering only. They do not certify market data accuracy or uninterrupted availability.
+
+## Accessibility and visual stability (R14, R16, R19a)
+
+The guided Chrome smoke test also switches the system color preference, checks reduced-motion loading, observes unexpected layout shifts through a delayed retry and verifies the discard dialog's focus behavior. It rejects an unexpected shift total of 0.1 or more in that short journey. This conservative sum is a regression check, separate from field CLS.
+
+On 2026-12-13, Chrome 158 at 1280×900 and 360×900 exercised the loopback home, sample results, file selection, Pro settings, discard dialog, offline explorer and classic form in both themes. With a 900 ms delay on the sample run, the Layout Instability API recorded a shift of 0.415 on desktop and 0.870 on mobile before the fixes. Afterward there were no unexpected shifts in these runs. Reduced motion stopped the spinner and used immediate scrolling to the focused error. Keep editing and Escape returned focus to Start over. Discard moved it to the homepage heading.
+
+A separate axe-core pass in a temporary browser environment found no violations in the tested top-level states using tags wcag2a, wcag2aa, wcag21aa and wcag22aa. This does not cover every WCAG criterion, screen reader behavior, other engines, or the full contents of the sandboxed report.

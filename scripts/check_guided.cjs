@@ -34,6 +34,9 @@ async function exercise(page, root, origin) {
     if (await page.isVisible("#error")) throw Error(await text("error"));
   }
   async function download(name) {
+    if (await page.locator("#exports:not([open])").isVisible()) {
+      await page.locator("#exports summary").click();
+    }
     const pending = page.waitForEvent("download");
     await page.locator('a[download="' + name + '"]').click();
     return fs.readFileSync(await (await pending).path(), "utf8");
@@ -44,18 +47,75 @@ async function exercise(page, root, origin) {
     assert.equal(await page.getAttribute("#report", "srcdoc"), null);
   }
 
+  await page.addInitScript(() => {
+    window.shifts = [];
+    new PerformanceObserver(list => {
+      for (const entry of list.getEntries()) {
+        if (!entry.hadRecentInput) window.shifts.push(entry.value);
+      }
+    }).observe({ type: "layout-shift", buffered: true });
+  });
   await page.goto(origin + "/index.html", { timeout: 45000 });
   await fits();
+  async function pressFeedback(reduced) {
+    const button = page.locator("#review");
+    await button.hover();
+    await page.mouse.down();
+    await page.waitForFunction(expectReduced => {
+      const scale = getComputedStyle(document.querySelector("#review")).scale;
+      return expectReduced ? scale === "none" : scale === "0.96";
+    }, reduced);
+    await page.mouse.move(2, 2);
+    await page.mouse.up();
+    assert(await page.isVisible("#landing"));
+  }
+  const background = () => page.locator("body").evaluate(el => getComputedStyle(el).backgroundColor);
+  await page.emulateMedia({colorScheme: "light"});
+  const light = await background();
+  assert.equal(light, "rgb(255, 255, 255)");
+  const animation = selector => page.locator(selector).evaluate(el => getComputedStyle(el).animationName);
+  const intro = ["#home svg path", ".hero h1", ".hero .candles", ".hero .sweep", ".hero .entry"];
+  assert.deepEqual(await Promise.all(intro.map(animation)),
+    ["build-mark", "rise-in", "reveal-history", "scan-chart", "label-in"]);
+  await pressFeedback(false);
+  await page.emulateMedia({colorScheme: "dark", reducedMotion: "reduce"});
+  assert.notEqual(await background(), light);
+  await pressFeedback(true);
+  for (const selector of intro) assert.equal(await animation(selector), "none");
   await page.route("**/py/manifest.json", route => route.fulfill({ status: 503, body: "offline" }), { times: 1 });
   await page.focus("#example-top");
   await page.keyboard.press("Enter");
   await page.waitForSelector("#error:visible", { timeout: 65000 });
   assert.match(await text("error"), /503/);
+  await page.route("**/py/manifest.json", async route => {
+    await new Promise(resolve => setTimeout(resolve, 900));
+    await route.continue();
+  }, {times: 1});
+  // Status changes replace the spinner. Inspect it during the delayed manifest request.
+  const manifestRequest = page.waitForRequest("**/py/manifest.json", {timeout: 65000});
   await click("example-top");
+  await manifestRequest;
+  await page.waitForSelector(".spinner");
+  assert.equal(await page.locator(".spinner").evaluate(el => getComputedStyle(el).animationName), "none");
   await ready("results");
+  await page.waitForFunction(() => document.activeElement.id === "title");
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const shifts = await page.evaluate(() => window.shifts);
+  console.log("Unexpected shifts during load, failure and delayed retry", shifts);
+  assert(shifts.reduce((a, b) => a + b, 0) < 0.1);
+  await page.emulateMedia({colorScheme: "light", reducedMotion: "no-preference"});
+  assert.equal(await background(), light);
+  const exampleAmounts = () => page.locator("#lesson dd").allTextContents();
+  assert.deepEqual(await exampleAmounts(), ["+₹2", "-₹2", "₹0", "-₹4", "-₹4"]);
+  await fits();
+  assert(await page.isHidden("#summary"));
+  await click("full-results > summary");
+  await page.waitForSelector("#summary:visible");
   assert.match(await text("summary"), /-4[.,]00 INR/);
   await click("back");
+  for (const selector of intro) assert.equal(await animation(selector), "none");
   await click("review");
+  assert.equal(await animation("#data"), "enter-panel");
   await click("next");
   assert(await page.isVisible("#error"));
   await noResults();
@@ -89,6 +149,8 @@ async function exercise(page, root, origin) {
   await click("confirm");
   await click("evaluate");
   await ready("results");
+  assert(await page.isHidden("#lesson"));
+  assert(await page.isVisible("#summary"));
   const ledger = await download("ledger.json");
   const summary = await download("summary.json");
   await click("back");
@@ -110,6 +172,9 @@ async function exercise(page, root, origin) {
   await fits();
   await page.getByRole("button", { name: "Run the example" }).click();
   await ready("results");
+  await fits();
+  assert(await page.isVisible("#lesson"));
+  assert(await page.isHidden("#summary"));
   await click("back");
   assert.match(await page.inputValue("#candles"), /candles.csv$/);
   await upload("decisions", "config.json");
@@ -136,12 +201,26 @@ async function exercise(page, root, origin) {
   await ready("results");
   await fits();
   await click("back");
-  page.once("dialog", dialog => dialog.dismiss());
-  await click("reset");
+  const focused = selector => page.waitForSelector(selector + ":focus");
+  await page.focus("#reset");
+  await page.keyboard.press("Enter");
+  await focused("#keep");
+  assert(await page.locator("#reset-dialog").evaluate(el => getComputedStyle(el).transitionDuration.includes("0.2s")));
+  await page.evaluate(() => document.querySelector("#home").focus());
+  assert(await page.locator("#keep").evaluate(el => el === document.activeElement));
+  await page.keyboard.press("Tab");
+  await focused("#discard");
+  await page.keyboard.press("Escape");
+  await focused("#reset");
   assert(await page.isVisible("#check"));
-  page.once("dialog", dialog => dialog.accept());
+  await page.emulateMedia({reducedMotion: "reduce"});
   await click("reset");
-  assert(await page.isVisible("#landing"));
+  assert.equal(await page.locator("#reset-dialog").evaluate(el => el.getAnimations().length), 0);
+  await click("keep");
+  await focused("#reset");
+  await click("reset");
+  await click("discard");
+  await focused("#landing h1");
   assert(await page.isHidden("#resume"));
   console.log("R16 browser journeys and R17 file guidance passed at 1280 and 360 px.");
 }

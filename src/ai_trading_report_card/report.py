@@ -12,7 +12,7 @@ from .numeric import dec
 NA = "—"
 
 CSS = """
-:root{--bg:#fbfaf7;--fg:#1d1d1b;--muted:#5f5e58;--line:#dedcd4;--panel:#f2f0ea;--pos:#1d6b3a;--neg:#a3272a;--warn:#7a5200}
+:root{color-scheme:light dark;--bg:#fbfaf7;--fg:#1d1d1b;--muted:#5f5e58;--line:#dedcd4;--panel:#f2f0ea;--pos:#1d6b3a;--neg:#a3272a;--warn:#7a5200}
 @media (prefers-color-scheme:dark){:root{--bg:#161614;--fg:#ecebe6;--muted:#a8a69d;--line:#34332f;--panel:#1f1e1b;--pos:#6fcf8f;--neg:#ff8a80;--warn:#e6b85c}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}

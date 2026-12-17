@@ -30,9 +30,9 @@ def home(token):
     return (page.replace('<meta name="referrer" content="no-referrer">',
                          f'<meta name="form-token" content="{escape(token)}">')
             .replace('<!-- local navigation -->',
-                     '<a class="explore-link" href="/explore">Explore a stock ↗</a>')
+                     '<a class="explore-link" href="/explore">Explore a stock</a>')
             .replace('<!-- local tools -->',
-                     '<a href="/classic">Groww import &amp; classic form</a> · ')
+                     '<a href="/classic">Groww import &amp; classic form</a>')
             .replace('Files stay in your browser. The first analysis downloads the Python runtime (about 10 MB).',
                      'Your files are processed on this computer.')
             .replace('<script src="app.js">', '<script src="local.js"></script>\n<script src="app.js">'))

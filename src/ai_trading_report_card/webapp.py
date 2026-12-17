@@ -53,6 +53,14 @@ FORM_DEFAULTS = {
 }
 
 APP_CSS = CSS + """
+a{color:inherit}
+:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+input[type=file]{max-width:100%}
+@media(prefers-reduced-motion:no-preference){
+  button:enabled{transition:scale 150ms ease-out,box-shadow 150ms ease-out}
+  button:enabled:active{scale:.96}
+}
+@media(hover:hover){button:enabled:hover{box-shadow:inset 0 0 0 40px #77779824}}
 form section{border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin:18px 0;background:var(--panel)}
 form h2{margin:0 0 10px;border:0;padding:0;font-size:17px}
 label{display:block;margin:8px 0}

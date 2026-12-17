@@ -7,13 +7,21 @@ const INPUT_DIR = "/tmp/trl-input";
 const FILE_ORDER = ["report.html", "ledger.json", "summary.json", "manifest.json", "config.json",
   "decisions.jsonl", "candles.csv"];
 const $ = (id) => document.getElementById(id);
+// Avoid animating every control when the operating system switches palettes.
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+  const root = document.documentElement;
+  root.classList.add("theme-change");
+  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-change")));
+});
 let runtimePromise = null;
 let objectUrls = [];
 const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function setStatus(text, busy = false) {
   const status = $("status");
+  status.classList.toggle("loading", busy);
   status.replaceChildren();
+  if (!text) return;
   if (busy) {
     const spinner = document.createElement("span");
     spinner.className = "spinner";
@@ -106,6 +114,27 @@ function money(value, currency) {
   return `${text} ${currency}`;
 }
 
+function showExample(files) {
+  const trades = JSON.parse(files["ledger.json"]).filter(
+    row => row.rule_id === "fixed" && row.status === "completed"
+  );
+  const totals = JSON.parse(files["summary.json"]).by_rule.fixed;
+  const rupees = new Intl.NumberFormat("en-IN", {
+    style: "currency", currency: "INR", minimumFractionDigits: 0, signDisplay: "exceptZero"
+  });
+  const rows = trades.map((trade, i) => [`Trade ${i + 1} before fees`, trade.gross_pnl]);
+  rows.push(["Before fees", totals.gross_pnl], ["Fees paid", -totals.fees], ["After fees", totals.net_pnl]);
+  $("lesson").replaceChildren(...rows.map(([label, value]) => {
+    const row = document.createElement("div");
+    const term = document.createElement("dt");
+    const amount = document.createElement("dd");
+    term.textContent = label;
+    amount.textContent = rupees.format(value);
+    row.append(term, amount);
+    return row;
+  }));
+}
+
 function render(out) {
   const { files, summary } = out;
   const cards = $("summary");
@@ -129,10 +158,7 @@ function render(out) {
 
   const downloads = $("downloads");
   downloads.replaceChildren();
-  const label = document.createElement("span");
-  label.className = "muted";
-  label.textContent = "Download:";
-  downloads.append(label);
+  $("exports").open = false;
   for (const name of FILE_ORDER) {
     if (!(name in files)) continue;
     const type = name.endsWith(".html") ? "text/html" : name.endsWith(".csv") ? "text/csv" : "application/json";
@@ -171,6 +197,7 @@ function clearResults() {
   $("results").hidden = true;
   $("report").removeAttribute("srcdoc");
   $("summary").replaceChildren();
+  $("lesson").replaceChildren();
   $("downloads").replaceChildren();
   $("source").textContent = "";
   for (const url of objectUrls) URL.revokeObjectURL(url);
@@ -186,6 +213,7 @@ function invalidate() {
 }
 
 function navigate(next) {
+  document.body.removeAttribute("data-opening");
   clearResults();
   showError("");
   setStatus("");
@@ -198,6 +226,7 @@ function navigate(next) {
     draftStep = next;
     for (const id of steps) $(id).hidden = id !== next;
     const index = steps.indexOf(next);
+    $("flow").style.setProperty("--fraction", (index + 1) / 5);
     $("progress").textContent = `Step ${index + 1} of 5 · ${["Data", "Review", "Settings", "Confirm"][index]}`;
   }
   $(next).querySelector("h1,h2").focus();
@@ -246,7 +275,16 @@ $("settings-next").onclick = () => {
   if (comparing && !$("config-form").hidden) $("form").elements.rule_fixed.focus();
 };
 $("reset").onclick = () => {
-  if (dirty && !window.confirm("Discard the files and settings in this draft?")) return;
+  if (!dirty) return resetDraft();
+  const dialog = $("reset-dialog");
+  dialog.returnValue = "keep";
+  dialog.showModal();
+};
+$("reset-dialog").addEventListener("close", event => {
+  if (event.target.returnValue === "discard") resetDraft();
+  else $("reset").focus({ preventScroll: true });
+});
+function resetDraft() {
   $("form").reset();
   $("filenames").textContent = "";
   syncMode();
@@ -255,7 +293,7 @@ $("reset").onclick = () => {
   invalidate();
   syncConfigSource();
   navigate("landing");
-};
+}
 function updateDraft(event) {
   if (event.target === $("confirm")) {
     $("evaluate").disabled = !snapshot || !$("confirm").checked;
@@ -296,12 +334,15 @@ function describe(preview) {
 async function perform(task) {
   if (busy) return;
   busy = true;
+  document.body.removeAttribute("data-opening");
   clearResults();
   showError("");
   setStatus("Preparing inputs…", true);
   const controls = [...document.querySelectorAll("button:enabled, input:enabled")];
   for (const control of controls) control.disabled = true;
   $("form").setAttribute("aria-busy", "true");
+  $("status").focus({preventScroll:true});
+  window.scrollTo(0, 0);
   try {
     await task();
   } catch (error) {
@@ -361,16 +402,20 @@ $("form").onsubmit = event => {
 async function results(inputs, sample) {
   const out = await processInputs(inputs, false);
   returnStep = step;
-  $("title").textContent = sample ? "Example · Fictional trades" : "Step 5 of 5 · Simulation results";
+  $("title").textContent = sample ? "How two trades lost ₹4 in fees" : "Step 5 of 5 · Simulation results";
   $("source").textContent = sample
-    ? "The example uses fictional prices, a fee of ₹1 per order and zero slippage. Your own settings are unchanged."
+    ? "In this fictional example, the gain and loss cancel out. Each trade costs ₹1 to open and ₹1 to close."
     : $("filenames").textContent;
+  $("lesson").hidden = !sample;
+  $("full-results").open = !sample;
+  $("full-results").querySelector("summary").hidden = !sample;
+  if (sample) showExample(out.files);
   $("back").textContent = sample && step !== "landing" ? "Return to draft" : "Back";
   render(out);
   $("landing").hidden = $("flow").hidden = true;
+  setStatus("Done. Everything ran on this device.");
   $("title").focus();
   window.scrollTo(0, 0);
-  setStatus("Done. Everything ran on this device.");
 }
 $("evaluate").onclick = () => {
   if (snapshot && $("confirm").checked && step === "check") perform(() => results(snapshot, false));

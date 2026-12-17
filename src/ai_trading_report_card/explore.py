@@ -6,25 +6,41 @@ from html import escape
 from .sources import nse
 
 STYLE = """
- :root{--bg:#fafaf8;--fg:#202235;--muted:#606479;--line:#dedee6;--panel:#fff;--pos:#087452;--neg:#b03628}
-main{max-width:1120px;overflow-wrap:anywhere;padding-inline:28px}
-h1{font-size:clamp(38px,4.2vw,58px);letter-spacing:-.035em;line-height:1.08}
-.meta,.bar a{color:#5543c6;font-weight:650}
+:root{--bg:#fff;--fg:#171824;--tint:#f4f1ff;--muted:#606479;--line:#dedee6;--panel:#fff;--pos:#087452;--neg:#b03628}
+main{max-width:1192px;overflow-wrap:anywhere;padding-inline:28px}
+h1{font:400 clamp(40px,5vw,64px)/1.06 Georgia,serif;letter-spacing:-.04em;margin:42px 0 16px}
+h2{font:400 30px/1.2 Georgia,serif;letter-spacing:-.02em}
+body{font-size:16px}
+.meta,.bar a{color:#5639c6;font-weight:650}
 .bar{justify-content:space-between}
 @media(max-width:620px){main{padding:16px}}
 a{color:inherit}
-.hero{padding:22px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(110deg,#f1f0fc,#e7e5fc);margin:22px 0}
+.hero{padding:22px;border:1px solid var(--line);border-radius:12px;background:var(--tint);margin:26px 0 32px}
 .controls{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
 .controls label{margin:0;flex:1 1 210px}
 .controls input,.controls select{display:block;width:100%;font:inherit;color:inherit;background:var(--bg);
- border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px}
-button{min-height:44px;border-radius:8px;background:#5543c6;color:white}
+ border:1px solid #787890;border-radius:8px;min-height:44px;padding:8px}
+button{min-height:44px;border-radius:8px;background:#5639c6;color:white}
 .alt{background:transparent;color:inherit;border:1px solid var(--line)}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:10px}
-.tiles button{display:grid;gap:5px;text-align:left;padding:14px}
+.tiles{display:flex;flex-direction:column}
+.tiles button{display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left;padding:14px 8px;flex-wrap:wrap;border:0;border-radius:0;border-bottom:1px solid var(--line)}
 .tiles small{font-weight:400}
 .price{font-size:30px;font-weight:650;font-variant-numeric:tabular-nums}
-.meta{font-size:13px;letter-spacing:.05em;text-transform:uppercase;font-weight:600}
+.meta{font-size:14px;font-weight:600}
+@media(prefers-color-scheme:dark){
+  :root{--bg:#141518;--fg:#fff;--panel:#202126;--line:#404148;--tint:#282634;--muted:#bdbed3;--pos:#75dfae;--neg:#ff9e98}
+  .meta,.bar a{color:#beb2ff}
+
+  .controls input,.controls select,.alt{border-color:#9191aa}
+}
+@keyframes show-session{from{opacity:0}to{opacity:1}}
+@media screen and (prefers-reduced-motion:no-preference){
+  figure svg g{animation:show-session .18s ease-out var(--delay) backwards}
+  .tiles button{transition:background-color 120ms ease-out}
+}
+@media(hover:hover){.tiles button:hover{background:var(--tint);text-decoration:underline}}
+@media(max-width:660px){.controls button{width:100%}.hero{padding:16px}}
+.hero .muted{font-size:14px;margin-bottom:0}
 figure{margin:20px 0}
 svg{display:block;width:100%;min-width:540px}
 .axis{font:13px system-ui;fill:var(--muted)}
@@ -64,7 +80,8 @@ def _chart(rows):
         x = 96 + (offset + .5) * 730 / (span + 1)
         a, b = y(row["open"]), y(row["close"])
         color = "var(--pos)" if row["close"] >= row["open"] else "var(--neg)"
-        plot.append(f'<g fill="{color}"><title>{row["date"]} · Close ₹{row["close"]}</title>'
+        delay = round(650 * offset / span) if span else 0
+        plot.append(f'<g fill="{color}" style="--delay:{delay}ms"><title>{row["date"]} · Close ₹{row["close"]}</title>'
                     f'<path stroke="{color}" stroke-width="1.5" d="M{x:.2f} {y(row["high"]):.2f}V{y(row["low"]):.2f}"/>'
                     f'<rect x="{x-width/2:.2f}" y="{min(a,b):.2f}" width="{width:.2f}" '
                     f'height="{max(abs(a-b),1):.2f}" rx="1"/></g>')
@@ -131,8 +148,8 @@ def render(token, css, fields):
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Explore a stock · Trading Research Lab</title>
 <style>{css}{STYLE}</style></head><body><main><div class="bar"><a href="/">← Trading Research Lab</a>
 {form}<button class="alt" name="action" value="demo">Try offline example</button></form></div>
-<p class="meta">NSE · End of day</p><h1>Explore a stock</h1>
-<p>Find daily prices without uploading files. Search by ticker, then select a match to load its history.</p>
+<h1>Explore NSE stocks</h1>
+<p>Search by ticker, then choose a stock to see its daily prices and trading volume.</p>
 <div class="hero">{form}<div class="controls"><label>Ticker or part of a ticker
 <input name="query" type="text" value="{escape(query or symbol)}" maxlength="40" required placeholder="e.g. INFY or TATA"></label>
 <label>History<select name="months">{options}</select></label><button name="action" value="search">Search NSE</button>

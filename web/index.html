@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
@@ -9,13 +10,13 @@
 <meta name="description" content="Replay saved trading decisions against price bars in your browser and get an honest report card after slippage and fees. Your files never leave your computer.">
 <title>Trading Research Lab — honest report card for trading decisions</title>
 <style>
-:root{--bg:#fafaf8;--fg:#202235;--muted:#606479;--line:#dedee6;--field:#9999ad;--panel:white;--input:#fdfdff;--pos:#087452;--neg:#b03628;--accent:#5543c6;--on-accent:white;--ring:#5543c6}
+:root{color-scheme:light dark;scrollbar-gutter:stable;--bg:#fff;--fg:#171824;--display:Georgia,"Times New Roman",serif;--tint:#f4f1ff;--tint-line:#dcd4fc;--fall:#b24737;--muted:#606479;--line:#dedee6;--field:#79798d;--panel:white;--input:#fdfdff;--pos:#087452;--neg:#b03628;--accent:#5639c6;--on-accent:white;}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-wrap:anywhere}
 *{box-sizing:border-box}
 label{display:block;margin:8px 0}
 fieldset{border:0;margin:0;padding:0;min-width:0}
 legend{padding:0;font-weight:650;font-size:14px;margin:14px 0 6px}
-.hero-actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:14px 0 0}
+main{display:flow-root}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,175px),1fr));gap:4px 16px}
 .grid label{margin:4px 0;display:flex;flex-direction:column;justify-content:flex-end}
 .rules{display:grid;grid-template-columns:minmax(160px,max-content) repeat(2,minmax(160px,230px));gap:6px 16px;align-items:end}
@@ -27,90 +28,236 @@ input[type=radio],input[type=checkbox]{width:20px;height:20px;margin:0;accent-co
 .choice{display:flex;gap:0 24px;flex-wrap:wrap;margin:2px 0 8px}
 .choice label,.rules .rule{display:flex;gap:10px;align-items:center;min-height:44px;margin:0;cursor:pointer}
 .actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:8px}
-button{font:inherit;font-weight:600;min-height:44px;padding:10px 22px;border-radius:8px;border:1px solid var(--field);transition:background-color .15s,opacity .15s;cursor:pointer;touch-action:manipulation}
+button{font:inherit;font-weight:600;min-height:44px;padding:10px 22px;border-radius:8px;border:1px solid var(--field);cursor:pointer;touch-action:manipulation}
 button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 button.secondary{background:transparent;color:var(--fg)}
-button:disabled{opacity:.5;cursor:wait}
-button:focus-visible,input:focus-visible,a:focus-visible,.error:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
-button.primary:hover:not(:disabled){opacity:.88}button.secondary:hover:not(:disabled){background:#f0eefc}
+button:disabled{opacity:.55;cursor:default}
+@media(hover:hover){
+  button.primary:enabled:hover{box-shadow:inset 0 0 0 40px #00000012}
+  button.secondary:enabled:hover,#mode label:hover span{background:var(--tint)}
+  summary:hover,.explore-link:hover{text-decoration:underline;text-underline-offset:4px}
+  .case-study #example-top:hover{background:var(--accent);color:var(--on-accent)}
+}
+button:active:enabled{box-shadow:inset 0 0 0 44px #77779826}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 #status{display:flex;gap:10px;align-items:center;min-height:1.5em;margin:12px 0 0}
-.spinner{width:16px;height:16px;border:2px solid var(--field);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;flex:none}
+.spinner{width:16px;height:16px;border:2px solid var(--field);border-top-color:var(--accent);border-radius:50%;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.spinner{animation:none;border-top-color:var(--muted)}button{transition:none}}
+@media (prefers-reduced-motion:no-preference){
+  .spinner{animation:spin .8s linear infinite}
+  button{transition:scale 150ms ease-out,box-shadow 150ms ease-out,background-color 150ms ease-out}
+  button:enabled:active{scale:.96}
+  html.theme-change *{transition:none!important}
+  #home:active{scale:.985}
+}
 .error{background:var(--panel);border-left:4px solid var(--neg);padding:12px 16px;margin:18px 0;white-space:pre-wrap;font-size:14px}
-.summary{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}
-.card{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--panel);min-width:190px}
-.card .k{font-size:12px;color:var(--muted)}.card .v{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums}
+.summary{display:flex;flex-wrap:wrap;gap:18px 32px;padding:20px 0;margin:22px 0 10px;border-block:1px solid var(--line)}
+.card{flex:1;min-width:min(100%,240px)}
+.card .k{font-size:14px;color:var(--muted)}
+.card .v{font-size:26px;font-weight:600;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
 .pos{color:var(--pos)}.neg{color:var(--neg)}
 .downloads{display:flex;gap:10px 16px;flex-wrap:wrap;font-size:14px;margin:6px 0 12px}
 .downloads a{color:var(--pos)}
-iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:12px;background:#fbfaf7}
+iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 
 [hidden],body:not(.pro) .expert,.pro .simple{display:none!important}
-main,.bar{max-width:1120px;margin:auto;padding:0 28px}
-header{background:white;border-bottom:1px solid var(--line)}
-.bar,.tiletop,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+main,.bar{max-width:1192px;margin:auto;padding:0 28px}
+header{background:var(--panel);border-bottom:1px solid var(--line)}
+.bar,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .bar{min-height:80px;padding-block:12px}
 #home{display:flex;align-items:center;gap:10px;font-size:19px;letter-spacing:-.6px;border:none;background:none;color:inherit;padding:0}
 #home svg{width:35px}
-#mode{display:flex;background:#efeff4;border-radius:12px;padding:4px}
+#mode{display:flex;background:var(--tint);border-radius:9px;padding:4px}
 #mode label{margin:0;cursor:pointer}
-#mode span{display:block;padding:8px 20px;font-size:14px;border-radius:9px;font-weight:600;color:#62657a}
+#mode span{display:block;padding:8px 20px;font-size:14px;border-radius:5px;font-weight:600;color:var(--muted)}
 #mode input{position:absolute;opacity:0;width:1px;height:1px}
-#mode input:checked+span{background:white;color:var(--accent);box-shadow:0 1px 4px #20223520}
+#mode input:checked+span{background:var(--panel);color:var(--accent);box-shadow:0 1px 4px #20223520}
 #mode input:focus-visible+span,:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-.hero{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:28px;padding:50px;background:linear-gradient(110deg,#f1f0fc,#e7e5fc);border-radius:24px;margin:44px 0 36px}
-.hero svg{width:100%}
+.hero{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.09fr);align-items:center;
+  gap:clamp(24px,5vw,74px);padding:clamp(54px,7vw,96px) 0
+}
 h1,h2,h3,p{margin:0 0 14px}
-h1{font-size:clamp(38px,4.2vw,58px);letter-spacing:-.035em;line-height:1.08}
+h1,h2{text-wrap:balance}
+h1{font:400 clamp(48px,5.6vw,78px)/1.01 var(--display);letter-spacing:-.04em;margin:0}
 h2{font-size:25px;letter-spacing:-.035em}
 h3{font-size:18px;margin-top:22px}
-.hero p:last-child{max-width:42ch;margin:0;color:#545570;font-size:17px}
-.eyebrow{font-size:12px;color:var(--accent);letter-spacing:.13em;font-weight:700;text-transform:uppercase}
-.tiles{margin-top:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-.tile,.panel{padding:25px;border:1px solid var(--line);background:white;border-radius:17px}
-.tile{text-align:left;color:var(--muted);font-size:15px;font-weight:400;display:flex;flex-direction:column}
-.tile:hover{border-color:var(--accent);box-shadow:0 6px 20px #42359010}
-.tiletop{width:100%;font-size:22px}
-.tile strong{display:block;margin:20px 0 5px;font-size:20px;letter-spacing:-.03em;color:var(--fg)}
-.tile svg{width:46px;padding:11px;border-radius:13px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;background:#eeebff}
-#strategy svg{background:#def5ec;stroke:#11765b}
-#example-top svg{background:#fff0da;stroke:#a56312}
+.hero p{max-width:43ch;margin:24px 0 28px;color:var(--muted);font-size:17px;line-height:1.55;text-wrap:pretty}
+.hero .actions{gap:12px}
+.hero button{min-height:48px;font-size:15px}
+#resume{margin-top:12px}
+.hero figure{margin:0;min-width:0}
+.hero svg{width:100%;display:block}
+.hero .grid-lines{stroke:var(--field);stroke-opacity:.24;fill:none;stroke-dasharray:2 3}
+.hero .up{color:var(--accent)}.hero .down{color:var(--fall)}
+.hero .candles{stroke:currentColor;fill:currentColor}
+.hero .trace{stroke:var(--accent);stroke-width:1.3;fill:none}
+.callout{fill:var(--fg);font-size:14px;font-weight:600}
+.callout circle{fill:var(--accent);stroke:var(--bg);stroke-width:2}
+.hero figcaption{text-align:right;color:var(--muted);font-size:13px;margin-top:8px}
+.case-study{
+  background:var(--tint);border:1px solid var(--tint-line);color:var(--fg);padding:36px 40px;border-radius:14px;
+  display:grid;grid-template-columns:1.13fr 1fr auto;gap:36px;align-items:center
+}
+.case-study h2{font:400 30px/1.15 var(--display);letter-spacing:-.03em;margin-bottom:10px}
+.case-study p{margin:0;font-size:15px;line-height:1.55;color:var(--muted);text-wrap:pretty}
+.case-study dl{margin:0;display:flex;justify-content:space-around;gap:18px}
+.case-study dt{font-size:14px;color:var(--muted)}
+.case-study dd{margin:3px 0 0;font-size:30px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.case-study dl div:last-child dd{color:var(--neg)}
+#example-top{display:flex;align-items:center;justify-content:center;gap:10px;padding:12px 18px;background:var(--panel);
+  border-color:var(--accent);color:var(--accent);font-size:15px}
+#example-top svg{width:17px;height:17px;fill:currentColor}
+.panel{padding:clamp(20px,4vw,40px);background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.panel h2{font:400 clamp(30px,3.3vw,42px)/1.14 var(--display);letter-spacing:-.035em}
+.track{height:3px;background:var(--line);margin:12px 0 0}
+.track::before{content:"";display:block;height:100%;transform:scaleX(var(--fraction,.2));transform-origin:left;background:var(--accent)}
+.sweep{opacity:0}
+@keyframes build-mark{from{transform:scaleY(.08)}to{transform:scaleY(1)}}
+@keyframes rise-in{from{transform:translateY(12px)}to{transform:translateY(0)}}
+@keyframes scan-chart{
+  0%{transform:translateX(0);opacity:0}
+  10%,78%{opacity:1}
+  100%{transform:translateX(464px);opacity:0}
+}
+@keyframes reveal-history{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes draw-line{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes enter-panel{from{transform:translateY(7px)}to{transform:none}}
+@media screen and (prefers-reduced-motion:no-preference){
+  /* One sequence per visit. Actions stay in place throughout. */
+  [data-opening]{
+    --rise:rise-in .3s ease-out backwards;
+    --plot:1.25s .12s cubic-bezier(.28,.62,.38,1) backwards;
+  }
+  [data-opening] #home svg path{transform-origin:18px 25px;animation:build-mark .5s ease-out}
+  [data-opening] .hero h1{animation:var(--rise)}
+  [data-opening] .hero p{animation:var(--rise);animation-delay:.1s}
+  [data-opening] .hero .candles{animation:reveal-history var(--plot)}
+  [data-opening] .hero .sweep{animation:scan-chart var(--plot)}
+  [data-opening] .hero .trace{stroke-dasharray:1;animation:draw-line 1.15s .28s cubic-bezier(.3,.55,.3,1) backwards}
+  [data-opening] .callout{animation:label-in .2s ease-out backwards}
+  [data-opening] .entry{animation-delay:.45s}
+  [data-opening] .exit{animation-delay:.85s}
+  @keyframes label-in{from{opacity:0}to{opacity:1}}
+  #flow section:not([hidden]),#results:not([hidden]){animation:enter-panel .18s ease-out}
+  .track::before{transition:transform .3s cubic-bezier(.2,0,0,1)}
+}
 .muted,.simple,footer{color:var(--muted)}
-footer{border-top:1px solid var(--line);padding:20px 0 40px;margin-top:28px;font-size:14px}
-footer a,.downloads a{color:var(--accent)}
+footer{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:12px 32px;
+  padding:24px 0 36px;margin-top:18px;font-size:13px;border-top:1px solid var(--line)}
+footer p{margin:0;max-width:70ch}
+footer a,.downloads a{color:var(--accent);text-underline-offset:3px}
+footer nav{display:flex;flex-wrap:wrap;gap:18px}
 .panel{margin:18px auto}
 #flow{margin:30px auto;max-width:860px}
-summary{cursor:pointer;color:var(--accent);font-weight:600;padding:10px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;padding:10px 0;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"";display:inline-block;width:7px;height:7px;border-right:2px solid;border-bottom:2px solid;
+  rotate:-45deg;margin:0 12px 2px 3px}
+details[open]>summary::before{rotate:45deg}
+#exports{margin-bottom:16px}
+#lesson{max-width:32rem;font-variant-numeric:tabular-nums}
+#lesson div{display:flex;justify-content:space-between;gap:12px;padding:8px 0}
+#lesson dd{margin:0;font-weight:600}
+#lesson div:last-child{border-top:1px solid var(--line);font-size:1.2em;font-weight:600}
+@media(prefers-reduced-motion:no-preference){
+  summary::before{transition:rotate 150ms ease-out}
+  @supports (interpolate-size:allow-keywords) and selector(details::details-content){
+    details{interpolate-size:allow-keywords}
+    details::details-content{block-size:0;overflow:clip;transition:block-size .18s ease-out,content-visibility .18s allow-discrete}
+    details[open]::details-content{block-size:auto}
+  }
+}
 small{display:block;color:var(--muted)}
 .actions{margin-top:20px}
 #warning{background:#fff2d9;color:#814108;padding:12px;border-radius:9px}
 #progress{font-weight:600;font-size:14px;color:var(--accent)}
 #confirm-label{display:flex;align-items:center;gap:10px;min-height:44px}
-.card{flex:1;min-width:min(100%,240px)}
-#status:empty{margin:0;min-height:0}
-:disabled{cursor:default!important}
-@media(max-width:780px){
-main,.bar{padding-inline:16px}.tiles,.rules,.hero{grid-template-columns:1fr}.hero{padding:26px;margin:22px 0;gap:12px}
-.hero svg{height:112px}.tile,.panel{padding:18px}.tile strong{margin-top:10px}.tiles{gap:12px}
-#mode span{padding:8px 12px}#home{font-size:16px}#home svg{width:26px}.bar{gap:4px}
+.visually-hidden,#status:not(.loading){position:absolute;width:1px;height:1px;min-height:0;margin:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+#status.loading{padding:24px;background:var(--panel);border-radius:16px;align-items:flex-start}
+main:has(.loading) > :not(#status){display:none}
+dialog{width:min(420px,calc(100% - 32px));padding:24px;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--fg)}
+dialog:modal{overscroll-behavior:contain}
+dialog::backdrop{background:rgb(12 9 32 / .58);overflow:hidden;overscroll-behavior:contain}
+dialog{box-shadow:0 4px 14px #08081b1f,0 30px 90px #08081b40}
+@media(prefers-reduced-motion:no-preference){
+  @supports (transition-behavior:allow-discrete){
+    dialog,dialog::backdrop{
+      opacity:0;transition:opacity 150ms ease-out,transform 150ms ease-out,display 150ms allow-discrete,overlay 150ms allow-discrete
+    }
+    dialog{transform:translateY(-8px)}
+    dialog[open],dialog[open]::backdrop{opacity:1;transform:none;transition-duration:200ms}
+    @starting-style{
+      dialog[open],dialog[open]::backdrop{opacity:0}
+      dialog[open]{transform:translateY(10px)}
+    }
+  }
 }
-.starter{background:#efedff;border-radius:12px;padding:16px;margin:18px 0}
+@media(prefers-reduced-motion:reduce){
+  /* Cancel an in-flight transition if the OS preference changes mid-interaction. */
+  dialog,dialog::backdrop,button,.track::before,summary::before{transition:none}
+  details::details-content{transition:none}
+}
+dialog .actions{justify-content:end}
+#discard{background:#a32923;border-color:#a32923;color:white}
+@media(forced-colors:active){
+  #mode input:checked+span{box-shadow:none;text-decoration:underline 3px}
+  .hero .up,.hero .down{color:CanvasText}
+  .hero .down rect{fill:Canvas}
+  :focus-visible,#mode input:focus-visible+span{outline-color:Highlight}
+}
+@media(max-width:980px){
+  .case-study{grid-template-columns:1fr 1fr;padding:28px;gap:22px}
+  #example-top{justify-self:start}
+}
+@media(max-width:780px){
+  main,.bar{padding-inline:20px}
+  .rules,.hero,.case-study{grid-template-columns:1fr}
+  .hero{padding:36px 0 28px;gap:26px}
+  .hero figure{max-width:520px;width:100%;justify-self:center}
+  .hero p{font-size:16px;margin:16px 0 20px}
+  .case-study dl{justify-content:space-between}
+  .panel,.case-study{padding:20px}
+  #mode span{padding:8px 12px}#home{font-size:16px}#home svg{width:26px}.bar{gap:4px}
+}
+@media(max-width:480px){
+  h1{font-size:clamp(38px,11vw,50px)}
+  .hero .actions{gap:8px}
+  .hero button{flex:1;padding-inline:6px;font-size:14px}
+  .case-study h2{font-size:26px}
+  #example-top{width:100%}
+  .callout{font-size:19px}
+}
+.starter{background:var(--tint);border-radius:12px;padding:16px;margin:18px 0}
 .starter div{flex:1 1 260px}
 .guide{border-top:1px solid var(--line);padding:14px 0}
 .guide h3{margin:2px 0 6px}
 .guide p{margin-bottom:6px;color:#4f5367}
-.guide details[open],#settings-help[open]{background:#f7f7fb;border-radius:10px;padding:4px 14px 12px}
+.guide details[open],#settings-help[open]{background:#f7f7fb;border-radius:8px}
+.guide details> :not(summary),#settings-help> :not(summary){margin-inline:14px}
 .guide li{margin:8px 0}
 .guide ol{padding-left:22px}
-.guide a{color:#4935b9;text-underline-offset:3px}
+.guide a{color:var(--accent);text-underline-offset:3px}
 .guide code{font-size:14px;overflow-wrap:anywhere}
 .explore-link{font-size:15px;font-weight:600;color:var(--accent);margin-left:auto;text-decoration:none;padding:10px}
-.explore-link:hover{text-decoration:underline}
-@media(max-width:620px){.explore-link{order:3;flex-basis:100%;padding:8px 0 0}}
+
+@media(max-width:620px){
+  .bar:has(.explore-link) #home{flex-basis:100%}
+  .explore-link{margin-left:0;padding-inline:0}
+  #mode span{padding-inline:9px}
+  #home{gap:6px}
+}
+@media(prefers-color-scheme:dark){
+  :root{--bg:#141518;--fg:#fff;--panel:#202126;--input:#18191e;--line:#404148;--field:#9191aa;--muted:#bdbed3;--accent:#beb2ff;--on-accent:#211644;--pos:#75dfae;--neg:#ff9e98}
+  #mode{background:var(--bg)}
+  .guide p{color:#d5d4eb}
+  :root{--tint:#282634;--tint-line:#4b465d;--fall:#ffa38e}
+  .guide details[open],#settings-help[open]{background:var(--input)}
+  #warning{background:#473415;color:#ffe7b2}
+}
 </style>
 </head>
-<body>
+<body data-opening>
 <header><div class="bar">
 <button id="home" aria-label="Trading Research Lab home"><svg aria-hidden="true" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#5543c6"/><path d="M9 25v-8m6 8V9m6 16V14m6 11V6" stroke="white" stroke-width="3" stroke-linecap="round"/></svg>Trading Research Lab</button>
 <!-- local navigation -->
@@ -120,40 +267,78 @@ main,.bar{padding-inline:16px}.tiles,.rules,.hero{grid-template-columns:1fr}.her
 </fieldset></div></header>
 <main>
 <div id="landing">
-<div class="hero"><div><p class="eyebrow">Historical trade simulator</p>
-<h1 tabindex="-1">How did your trades perform after costs?</h1>
-<p>Replay past decisions, compare exit rules and see where fees made a difference.</p></div>
-<svg viewBox="0 0 380 210" aria-hidden="true">
-<defs><pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M36 0H0V36" fill="none" stroke="#d1ceef"/></pattern></defs>
-<rect width="380" height="210" fill="url(#grid)"/>
-<path stroke="#5543c6" d="M15 147V180"/><rect fill="#5543c6" x="10" y="155" width="10" height="17" rx="2"/>
-<path stroke="#ea896e" d="M33 144V173"/><rect fill="#ea896e" x="28" y="155" width="10" height="6" rx="2"/>
-<path stroke="#5543c6" d="M51 125V177"/><rect fill="#5543c6" x="46" y="139" width="10" height="22" rx="2"/>
-<path stroke="#5543c6" d="M69 99V147"/><rect fill="#5543c6" x="64" y="116" width="10" height="23" rx="2"/>
-<path stroke="#ea896e" d="M87 108V140"/><rect fill="#ea896e" x="82" y="116" width="10" height="12" rx="2"/>
-<path stroke="#5543c6" d="M105 110V144"/><rect fill="#5543c6" x="100" y="121" width="10" height="7" rx="2"/>
-<path stroke="#ea896e" d="M123 107V151"/><rect fill="#ea896e" x="118" y="121" width="10" height="22" rx="2"/>
-<path stroke="#ea896e" d="M141 126V163"/><rect fill="#ea896e" x="136" y="143" width="10" height="8" rx="2"/>
-<path stroke="#5543c6" d="M159 123V167"/><rect fill="#5543c6" x="154" y="131" width="10" height="20" rx="2"/>
-<path stroke="#5543c6" d="M177 97V139"/><rect fill="#5543c6" x="172" y="108" width="10" height="23" rx="2"/>
-<path stroke="#5543c6" d="M195 83V120"/><rect fill="#5543c6" x="190" y="97" width="10" height="11" rx="2"/>
-<path stroke="#ea896e" d="M213 80V126"/><rect fill="#ea896e" x="208" y="97" width="10" height="13" rx="2"/>
-<path stroke="#5543c6" d="M231 82V118"/><rect fill="#5543c6" x="226" y="90" width="10" height="20" rx="2"/>
-<path stroke="#5543c6" d="M249 52V102"/><rect fill="#5543c6" x="244" y="63" width="10" height="27" rx="2"/>
-<path stroke="#ea896e" d="M267 49V90"/><rect fill="#ea896e" x="262" y="63" width="10" height="11" rx="2"/>
-<path stroke="#ea896e" d="M285 57V93"/><rect fill="#ea896e" x="280" y="74" width="10" height="11" rx="2"/>
-<path stroke="#5543c6" d="M303 54V97"/><rect fill="#5543c6" x="298" y="62" width="10" height="23" rx="2"/>
-<path stroke="#5543c6" d="M321 35V78"/><rect fill="#5543c6" x="316" y="46" width="10" height="16" rx="2"/>
-<path stroke="#ea896e" d="M339 32V63"/><rect fill="#ea896e" x="334" y="46" width="10" height="9" rx="2"/>
-<path stroke="#5543c6" d="M357 14V67"/><rect fill="#5543c6" x="352" y="31" width="10" height="24" rx="2"/>
-<path d="M0 191Q99 114 154 152T380 66" fill="none" stroke="#988de4" stroke-width="2" stroke-dasharray="5 5"/></svg></div>
-<div class="row"><h2>Start an analysis</h2><button id="resume" class="secondary" hidden>Resume draft</button></div>
-<div class="tiles"><button id="review" class="tile"><span class="tiletop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V7m6 11V3m6 15v-7m6 7V6M2 21h20"/></svg><span aria-hidden="true">↗</span></span><strong>Review my trades</strong><span>Replay your saved decisions using historical prices.</span></button>
-<button id="strategy" class="tile"><span class="tiletop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6m-5 0v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M8 14h8"/></svg><span aria-hidden="true">↗</span></span><strong>Test a strategy</strong><span>Compare two ways to exit the same trades.</span></button>
-<button id="example-top" class="tile"><span class="tiletop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14"/></svg><span aria-hidden="true">↗</span></span><strong>Learn with an example</strong><span>See how fees affect fictional trades. No files needed.</span></button>
-</div></div>
+<div class="hero"><div>
+<h1 tabindex="-1">What did your trades earn after costs?</h1>
+<p>Replay your decisions against historical prices. See how fees, slippage and two different exit rules change the result.</p>
+<div class="actions">
+<button id="review" class="primary">Review my trades</button>
+<button id="strategy" class="secondary">Test a strategy</button>
+</div>
+<button id="resume" class="secondary" hidden>Resume draft</button>
+</div>
+<figure>
+<svg viewBox="0 -22 464 232" aria-hidden="true">
+<path class="grid-lines" d="M0 16H464M0 52H464M0 88H464M0 124H464M0 160H464M34 0V176M100 0V176M166 0V176M232 0V176M298 0V176M364 0V176M430 0V176"/>
+<g class="candles">
+<g class="up"><path d="M10 117V139"/><rect x="7.5" y="125" width="5" height="8"/></g>
+<g class="down"><path d="M21 120V141"/><rect x="18.5" y="125" width="5" height="4"/></g>
+<g class="up"><path d="M32 106V133"/><rect x="29.5" y="116" width="5" height="13"/></g>
+<g class="up"><path d="M43 104V124"/><rect x="40.5" y="110" width="5" height="6"/></g>
+<g class="down"><path d="M54 107V124"/><rect x="51.5" y="110" width="5" height="9"/></g>
+<g class="up"><path d="M65 101V125"/><rect x="62.5" y="113" width="5" height="6"/></g>
+<g class="up"><path d="M76 90V125"/><rect x="73.5" y="98" width="5" height="15"/></g>
+<g class="up"><path d="M87 84V102"/><rect x="84.5" y="89" width="5" height="9"/></g>
+<g class="up"><path d="M98 70V97"/><rect x="95.5" y="80" width="5" height="9"/></g>
+<g class="down"><path d="M109 74V96"/><rect x="106.5" y="80" width="5" height="11"/></g>
+<g class="up"><path d="M120 80V97"/><rect x="117.5" y="83" width="5" height="8"/></g>
+<g class="down"><path d="M131 71V100"/><rect x="128.5" y="83" width="5" height="5"/></g>
+<g class="down"><path d="M142 80V107"/><rect x="139.5" y="88" width="5" height="15"/></g>
+<g class="up"><path d="M153 94V111"/><rect x="150.5" y="99" width="5" height="4"/></g>
+<g class="down"><path d="M164 89V116"/><rect x="161.5" y="99" width="5" height="12"/></g>
+<g class="down"><path d="M175 105V129"/><rect x="172.5" y="111" width="5" height="12"/></g>
+<g class="up"><path d="M186 111V135"/><rect x="183.5" y="114" width="5" height="9"/></g>
+<g class="down"><path d="M197 102V124"/><rect x="194.5" y="114" width="5" height="6"/></g>
+<g class="up"><path d="M208 100V128"/><rect x="205.5" y="108" width="5" height="12"/></g>
+<g class="up"><path d="M219 88V113"/><rect x="216.5" y="93" width="5" height="15"/></g>
+<g class="down"><path d="M230 83V107"/><rect x="227.5" y="93" width="5" height="8"/></g>
+<g class="up"><path d="M241 76V113"/><rect x="238.5" y="82" width="5" height="19"/></g>
+<g class="up"><path d="M252 61V86"/><rect x="249.5" y="64" width="5" height="18"/></g>
+<g class="down"><path d="M263 52V79"/><rect x="260.5" y="64" width="5" height="7"/></g>
+<g class="up"><path d="M274 54V76"/><rect x="271.5" y="62" width="5" height="9"/></g>
+<g class="up"><path d="M285 42V68"/><rect x="282.5" y="47" width="5" height="15"/></g>
+<g class="down"><path d="M296 37V70"/><rect x="293.5" y="47" width="5" height="11"/></g>
+<g class="down"><path d="M307 52V69"/><rect x="304.5" y="58" width="5" height="7"/></g>
+<g class="down"><path d="M318 62V92"/><rect x="315.5" y="65" width="5" height="19"/></g>
+<g class="up"><path d="M329 67V89"/><rect x="326.5" y="79" width="5" height="5"/></g>
+<g class="down"><path d="M340 71V95"/><rect x="337.5" y="79" width="5" height="10"/></g>
+<g class="up"><path d="M351 68V101"/><rect x="348.5" y="73" width="5" height="16"/></g>
+<g class="down"><path d="M362 63V82"/><rect x="359.5" y="73" width="5" height="5"/></g>
+<g class="up"><path d="M373 61V86"/><rect x="370.5" y="67" width="5" height="11"/></g>
+<g class="up"><path d="M384 46V72"/><rect x="381.5" y="49" width="5" height="18"/></g>
+<g class="up"><path d="M395 25V55"/><rect x="392.5" y="37" width="5" height="12"/></g>
+<g class="down"><path d="M406 29V60"/><rect x="403.5" y="37" width="5" height="11"/></g>
+<g class="up"><path d="M417 27V52"/><rect x="414.5" y="32" width="5" height="16"/></g>
+<g class="up"><path d="M428 13V40"/><rect x="425.5" y="23" width="5" height="9"/></g>
+<g class="down"><path d="M439 17V39"/><rect x="436.5" y="23" width="5" height="11"/></g>
+<g class="up"><path d="M450 23V40"/><rect x="447.5" y="26" width="5" height="8"/></g>
+</g>
+<g class="sweep"><path d="M0 0V176" stroke="var(--accent)" stroke-opacity=".5"/></g>
+<path pathLength="1" class="trace" d="M175 123V165H130 M351 73V16H312"/>
+<g class="callout entry"><circle cx="175" cy="123" r="5"/><text x="122" y="171" text-anchor="end">Entry</text></g>
+<g class="callout exit"><circle cx="351" cy="73" r="5"/><text x="304" y="21" text-anchor="end">Exit</text></g>
+</svg>
+<figcaption>Fictional price history</figcaption>
+</figure></div>
+<section class="case-study" aria-labelledby="case-title">
+<div><h2 id="case-title">Where did ₹4 go?</h2>
+<p>In this example, one trade made ₹2 and the other lost ₹2. That left ₹0 before fees.</p></div>
+<dl><div><dt>Before fees</dt><dd>₹0</dd></div><div><dt>Fees</dt><dd>₹4</dd></div><div><dt>After fees</dt><dd>−₹4</dd></div></dl>
+<button id="example-top"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg>Run the example</button>
+</section>
+</div>
 <div id="flow" hidden>
-<div class="row"><span id="progress"></span><button class="secondary" id="reset">Start over</button></div>
+<div class="row"><span id="progress"></span><button class="secondary" id="reset" aria-haspopup="dialog">Start over</button></div>
+<div class="track" aria-hidden="true"></div>
 <form id="form" novalidate>
 <section class="panel" id="data">
 <h2 tabindex="-1">Choose your data</h2>
@@ -203,10 +388,10 @@ main,.bar{padding-inline:16px}.tiles,.rules,.hero{grid-template-columns:1fr}.her
 <p>No. Choose “Set them here” in Settings. Match your market hours and bar size to your prices. Check your broker’s charge schedule for fees and review the slippage assumption.</p>
 <p>To replay the two sample files above, choose “Upload config.json” in Settings and use <a href="examples/config.json" download="config.json">the matching example settings (.json)</a>. Its short 09:15–09:30 session and ₹1 fee per order are fictional.</p>
 </details>
-<div class="actions"><button type="button" class="secondary" id="to-home">Back</button><button type="button" id="next" class="primary">Review files →</button></div></section>
+<div class="actions"><button type="button" class="secondary" id="to-home">Back</button><button type="button" id="next" class="primary">Review files</button></div></section>
 <section id="files" class="panel" hidden><h2 tabindex="-1">Review your files</h2>
 <p id="filenames"></p><p>Check that both files cover the same symbols and dates. We’ll validate the contents with your settings before simulation.</p>
-<div class="actions"><button type="button" class="secondary" id="to-data">Back</button><button type="button" id="settings-next" class="primary">Set assumptions →</button></div></section>
+<div class="actions"><button type="button" class="secondary" id="to-data">Back</button><button type="button" id="settings-next" class="primary">Set assumptions</button></div></section>
 <section id="settings" class="panel" hidden>
 <h2 tabindex="-1">Simulation assumptions</h2>
 <p>Use the form below or reuse a config.json from a previous run. Match the price interval and market hours to your CSV.</p>
@@ -250,24 +435,38 @@ main,.bar{padding-inline:16px}.tiles,.rules,.hero{grid-template-columns:1fr}.her
 <label>Config file (<code>config.json</code>)<br><input type="file" id="config" accept=".json"></label>
 </div>
 
-<div class="actions"><button type="button" class="secondary" id="to-files">Back</button><button type="submit" class="primary" id="validate">Check inputs →</button></div></section>
+<div class="actions"><button type="button" class="secondary" id="to-files">Back</button><button type="submit" class="primary" id="validate">Check inputs</button></div></section>
 <section id="check" class="panel" hidden><h2 tabindex="-1">Confirm assumptions</h2>
 <div id="details"></div><p id="warning" hidden></p>
 <label id="confirm-label"><input type="checkbox" id="confirm">I’ve reviewed these costs and exit rules.</label>
 <div class="actions"><button type="button" class="secondary" id="edit">Back</button><button type="button" class="primary" id="evaluate" disabled>Run simulation</button></div></section>
 </form><button class="secondary" id="example">Learn with an example</button></div>
-<p id="status" class="muted" role="status" aria-live="polite"></p>
+<p id="status" tabindex="-1" class="muted" role="status" aria-live="polite"></p>
 <div id="error" class="error" role="alert" tabindex="-1" hidden></div>
 <section class="panel" id="results" hidden>
 <div class="row"><h2 tabindex="-1" id="title">Results</h2><button class="secondary" id="back">Back</button></div>
-<p id="source"></p><p>Each decision is simulated independently. Totals do not represent a portfolio return or actual broker fills.</p>
+<p id="source"></p>
+<dl id="lesson" hidden></dl>
+<p>Each trade is simulated separately. These totals don’t show actual trades or portfolio returns.</p>
+<details id="full-results" open>
+<summary hidden>Compare exit rules and download the full report</summary>
 <div class="summary" id="summary"></div>
-<div class="downloads" id="downloads"></div>
+<details id="exports"><summary>Download report and data</summary><div class="downloads" id="downloads"></div></details>
 <iframe id="report" title="Report card" sandbox referrerpolicy="no-referrer"></iframe>
+</details>
 </section>
-<footer><p><strong>Private by design.</strong> Files stay in your browser. The first analysis downloads the Python runtime (about 10 MB). Refreshing clears your draft.</p>
-<p><!-- local tools -->Simulations are for research. A positive result does not prove an edge. <a href="https://github.com/bikramjitchawla/trading-research-lab" rel="noopener noreferrer">GitHub</a></p></footer>
+<footer><p>Files stay in your browser. The first analysis downloads the Python runtime (about 10 MB). Refreshing clears your draft.</p>
+<nav aria-label="Resources"><!-- local tools --><a href="https://github.com/bikramjitchawla/trading-research-lab" rel="noopener noreferrer">GitHub</a></nav>
+<p>Simulations are for research only. Past results do not predict future performance.</p></footer>
 </main>
+<dialog id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-note">
+<h2 id="reset-title">Discard this draft?</h2>
+<p id="reset-note">Starting over clears your selected files and settings. Your original files stay on your device.</p>
+<form method="dialog" class="actions">
+<button id="keep" class="secondary" value="keep" autofocus>Keep editing</button>
+<button id="discard" value="discard">Discard draft</button>
+</form>
+</dialog>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.29.0/full/pyodide.js" integrity="sha384-l95tshxQlbjf4kdyWZf10uUL5Dw8/iN9q16SQ+ttOEWA8SN0cLG6BGDGY17GxToh" crossorigin="anonymous"></script>
 <script src="app.js"></script>
 </body>
