@@ -76,7 +76,10 @@ for link in re.findall(r"href=['\"]([^'\"]*filings/public-issues/[^'\"]*)['\"]",
     if link not in seen and not re.search(r"addendum|corrigendum", link) and "prospectus_" not in link.replace("red-herring-prospectus_", ""):
         seen.append(link)
 print("documents", len(seen))
+DONE = ("shriram", "sagar", "krishna", "supreet", "ujin", "gujarat", "mehta")
 for link in seen[:22]:
+    if any(word in link for word in DONE):
+        continue
     name = link.rsplit("/", 1)[1].rsplit("_", 1)[0]
     status, kind, page = get(urljoin(HOST, link))
     html = page.decode("utf-8", "replace")
@@ -84,7 +87,7 @@ for link in seen[:22]:
     print(f"\n## {name} | page {status} | pdf links {len(pdfs)}")
     for p in pdfs[:4]:
         print("   ", p[:200])
-    small = [p for p in pdfs if re.search(r"abridged|[_ -]apr?[_ .-]|%20apr?_|_ap_", p, re.I)]
+    small = [p for p in pdfs if "commondocs" in p]
     if not small:
         print("   no abridged link recognised")
         continue
@@ -98,6 +101,12 @@ for link in seen[:22]:
     except Exception as e:
         print("   unreadable", type(e).__name__, e)
         continue
+    if sum(bool(v) for v in found.values()) < 4:
+        for n, pg in enumerate(PdfReader(io.BytesIO(pdf)).pages, 1):
+            ls = (pg.extract_text() or "").splitlines()
+            for i, l in enumerate(ls):
+                if re.search(r"net ?worth|from operat|total borrowings|disbursement|total income", l, re.I):
+                    print("   >", n, " / ".join(x.strip() for x in ls[i:i + 5])[:240])
     print("   pages", pages, "units", dict(units), "years", heads)
     for key, rows in found.items():
         print(f"   {key:10}", json.dumps(rows[:3]) if rows else "-- not found")
