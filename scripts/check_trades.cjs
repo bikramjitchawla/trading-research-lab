@@ -1,4 +1,4 @@
-// Optional R23 smoke test: node scripts/check_trades.cjs BUILD_DIR [PYODIDE_DIR] [SHOTS_DIR]
+// Optional R23 and R24 smoke test: node scripts/check_trades.cjs BUILD_DIR [PYODIDE_DIR] [SHOTS_DIR]
 // Requires Playwright and Chrome. PYODIDE_DIR serves the pinned runtime from its npm package when the CDN is unavailable.
 // The page still checks the loader against its integrity hash.
 const { chromium } = require("playwright");
@@ -46,7 +46,7 @@ async function main() {
       await fits();
       await shot("import");
       await page.click("#review-orders");
-      assert.match(await page.locator("#error").innerText(), /Choose your Groww/);
+      assert.match(await page.locator("#error").innerText(), /Choose your Groww or Zerodha/);
 
       await page.setInputFiles("#orders", { name: "wrong.csv", mimeType: "text/csv", buffer: Buffer.from("a,b\n1,2") });
       await page.click("#review-orders");
@@ -77,14 +77,55 @@ async function main() {
       const pending = page.waitForEvent("download");
       await page.click('#trade-downloads a[download="trades.csv"]');
       assert.match(fs.readFileSync(await (await pending).path(), "utf8"), /^symbol,kind,side/);
+      const zerodha = ["symbol,isin,trade_date,exchange,segment,series,trade_type,auction,quantity,price,trade_id,order_id,order_execution_time",
+        "INFY,INE009A01021,2026-11-02,NSE,EQ,EQ,buy,false,10,1500,101,9001,2026-11-02T09:20:00",
+        "INFY,INE009A01021,2026-11-02,NSE,EQ,EQ,sell,false,10,1510,103,9002,2026-11-02T10:05:00"].join("\n");
+      await page.click("#trades-back");
+      await page.setInputFiles("#orders", { name: "tradebook.csv", mimeType: "text/csv", buffer: Buffer.from(zerodha) });
+      await page.click("#review-orders");
+      await done("trade-results");
+      assert.equal(await page.locator("#verdict").innerText(), "You made ₹84 after charges.");
+      assert.match(await page.locator("#trade-source").innerText(), /Zerodha/);
+
       await page.click("#home");
+      await page.click("#my-backtest");
+      for (const summary of await page.locator("#backtest summary").all()) {
+        if (!await summary.evaluate(el => el.parentElement.open)) await summary.click();
+      }
+      await fits();
+      await shot("backtest-import");
+      const template = page.waitForEvent("download");
+      await page.click('a[download="backtest-template.csv"]');
+      const templatePath = await (await template).path();
+      await page.click("#run-backtest");
+      assert.match(await page.locator("#error").innerText(), /trade list first/);
+      await page.click("#backtest-example");
+      await done("backtest-results");
+      await fits();
+      await shot("backtest-result");
+      assert.equal(await page.locator("#backtest-verdict").innerText(), "Fragile.");
+      const luck = () => page.locator("#backtest-checks .finding").last().innerText();
+      const once = await luck();
+      await page.click("#backtest-back");
+      await page.setInputFiles("#backtest-file", { name: "mine.csv", mimeType: "text/csv", buffer: fs.readFileSync(templatePath) });
+      await page.fill("#versions", "20");
+      await page.check('[name=backtest_broker][value=zerodha]');
+      await page.click("#run-backtest");
+      await done("backtest-results");
+      assert.match(await luck(), /after trying 20 versions/);
+      assert.notEqual(await luck(), once);
+      assert.match(await page.locator("#backtest-notes").textContent(), /Zerodha equity rates/);
+      for (const summary of await page.locator("#backtest-results summary").all()) await summary.click();
+      await fits();
+      await page.click("#home");
+      assert(await page.isHidden("#backtest-results"));
       await page.click("#review");
       assert(await page.isVisible("#data"));
       assert(await page.isHidden("#trades"));
       assert.deepEqual(problems, []);
       await page.close();
     }
-    console.log("R23 journeys passed at 1280 and 360 px, light and dark.");
+    console.log("R23 and R24 journeys passed at 1280 and 360 px, light and dark.");
   } finally {
     await browser.close();
     server.close();

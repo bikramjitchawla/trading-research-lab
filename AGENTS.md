@@ -11,7 +11,8 @@ Build Trading Research Lab for beginners, self-directed traders and professional
 | M8 | R17 | CSV mapping, manual decisions and validation |
 | M9 | R18 | Understandable reports, chart and ledger parity |
 | M10 increment | R19a | Maintain local daily NSE exploration separately from replay |
-| M14 | R23 | Groww order-history review of actual fills, separate from replay |
+| M14 | R23 | Groww and Zerodha review of actual fills, separate from replay |
+| M15 | R24 | Trust checks on a backtest trade list, with no strategy runs |
 | Remaining M10–M13 | R19–R22 | Proposed research extensions |
 
 Read the active stage from the manifest each time. For a request to implement the next milestone after M7, start with R17. A roadmap entry alone does not authorize implementation. For review or documentation requests, stay within that scope.
@@ -38,7 +39,7 @@ This is a standalone implementation project. Requested milestone implementation 
 
 ## Harness rules
 
-- `python3 scripts/check.py` runs the active cumulative stage. Use `python3 scripts/check.py --stage NAME` for a specific gate. Existing stages are `scaffold`, `inputs`, `replay`, `mvp`, `connectors`, `webapp`, `hosted`, `guided`, `explore` and `trades`. The manifest is authoritative.
+- `python3 scripts/check.py` runs the active cumulative stage. Use `python3 scripts/check.py --stage NAME` for a specific gate. Existing stages are `scaffold`, `inputs`, `replay`, `mvp`, `connectors`, `webapp`, `hosted`, `guided`, `explore`, `trades` and `backtest`. The manifest is authoritative.
 - Keep all acceptance tests enabled in their stage. Do not use blanket skips, expected failures, swallowed exceptions, weakened assertions or a fake result to make the MVP appear implemented.
 - Keep `harness/cases.json` independent of the evaluator. Expected values are hand-calculated; never regenerate them from the engine under test. Document and justify any correction before editing an expected outcome.
 - Requirements, executable cases and implementation must agree. Add contract coverage alongside a new financial behavior; a source-text assertion is not a replay test.

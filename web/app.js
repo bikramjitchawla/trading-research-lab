@@ -227,8 +227,7 @@ function table(headers, rows, label) {
   return box;
 }
 
-function drawCurve(points) {
-  const figure = $("curve");
+function drawCurve(figure, points) {
   figure.replaceChildren();
   if (points.length < 2) return;
   const values = [0, ...points.map(point => point.net)];
@@ -251,21 +250,67 @@ function drawCurve(points) {
     make("figcaption", `Trade by trade, from ₹0 to ${inr(values.at(-1))}. Highest ${inr(high)}, lowest ${inr(low)}.`, "privacy"));
 }
 
+function showCards(box, cards) {
+  box.replaceChildren(...cards.map(([label, value, color]) => {
+    const card = make("div", undefined, "card");
+    card.append(make("div", label, "k"), make("div", value, `v ${color}`));
+    return card;
+  }));
+}
+
+function tradeTable(trades) {
+  return table(["Stock", "After charges", "Side", "Qty", "Opened", "Entry", "Closed", "Exit", "Charges"],
+    trades.map(t => [t.symbol, { money: t.net }, t.side === "SHORT" ? "Short" : "Long", t.quantity, moment(t.entry_time),
+      PRICE.format(t.entry_price), moment(t.exit_time), PRICE.format(t.exit_price), inr(t.charges)]),
+    "All closed trades");
+}
+
+function showResults(id, heading) {
+  for (const other of ["landing", "flow", "trades", "backtest"]) $(other).hidden = true;
+  $(id).hidden = false;
+  setStatus("Done. Everything ran on this device.");
+  $(heading).focus();
+  window.scrollTo(0, 0);
+}
+
+function renderBacktest(files, name, sample) {
+  const result = JSON.parse(files["backtest-check.json"]);
+  const { total, verdict } = result;
+  $("backtest-source").textContent = `${sample ? "Fictional sample" : name} · ${day(result.period.from)} to ${day(result.period.to)}`;
+  $("backtest-verdict").textContent = verdict.title;
+  $("backtest-text").textContent = verdict.text;
+  showCards($("backtest-cards"), [
+    ["Before charges", inr(total.gross), tone(total.gross)], ["Charges (estimate)", inr(total.charges), ""],
+    ["After charges", inr(total.net), tone(total.net)], ["Winning trades", `${total.wins} of ${total.trades}`, ""],
+    ["Biggest fall", inr(total.max_drawdown), ""]]);
+  $("backtest-warnings").replaceChildren(...result.warnings.map(text => make("p", text, "error")));
+  const words = { pass: "✓ Passed", warn: "! Take care", fail: "✕ Failed" };
+  const colors = { pass: "pos", warn: "", fail: "neg" };
+  $("backtest-checks").replaceChildren(...result.checks.map(check => {
+    const item = make("div", undefined, "finding");
+    item.append(make("small", words[check.status], colors[check.status]), make("h3", check.title), make("p", check.text));
+    return item;
+  }));
+  drawCurve($("backtest-curve"), result.curve);
+  $("backtest-slippage").replaceChildren(table(["Worse by, each side", "After charges"],
+    result.slippage.map(row => [`${(row.rate * 100).toFixed(2)}%`, { money: row.net }]), "Result at worse prices"));
+  $("backtest-trades").replaceChildren(tradeTable(result.trades));
+  $("backtest-notes").replaceChildren(...result.disclosures.map(text => make("p", text)));
+  addDownloads($("backtest-downloads"), files, ["trades.csv", "backtest-check.json"]);
+  showResults("backtest-results", "backtest-verdict");
+}
+
 function renderTrades(files, name, sample) {
   const review = JSON.parse(files["trade-review.json"]);
   const total = review.total;
-  $("trade-source").textContent = `${sample ? "Fictional sample" : name} · ${day(review.period.from)} to ${day(review.period.to)}`;
+  $("trade-source").textContent = `${sample ? "Fictional sample" : name} · ${review.source} · ${day(review.period.from)} to ${day(review.period.to)}`;
   $("verdict").textContent = review.headline;
   const cards = total.trades ? [
     ["Before charges", inr(total.gross), tone(total.gross)], ["Charges (estimate)", inr(total.charges), ""],
     ["After charges", inr(total.net), tone(total.net)],
     ["Winning trades", `${total.wins} of ${total.trades}`, ""]] : [];
   $("trade-cards").hidden = !cards.length;
-  $("trade-cards").replaceChildren(...cards.map(([label, value, color]) => {
-    const card = make("div", undefined, "card");
-    card.append(make("div", label, "k"), make("div", value, `v ${color}`));
-    return card;
-  }));
+  showCards($("trade-cards"), cards);
   $("trade-warnings").replaceChildren(...review.warnings.map(text => make("p", text, "error")));
   const labels = { bad: "Costing you", good: "Working", note: "Keep in mind" };
   $("findings").replaceChildren(...review.findings.map(finding => {
@@ -274,7 +319,7 @@ function renderTrades(files, name, sample) {
       make("h3", finding.title), make("p", finding.text));
     return item;
   }));
-  drawCurve(review.curve);
+  drawCurve($("curve"), review.curve);
   $("breakdowns").replaceChildren(...Object.entries(review.groups).map(([title, rows], i) => {
     const box = document.createElement("details");
     box.open = i === 0;
@@ -283,10 +328,7 @@ function renderTrades(files, name, sample) {
     return box;
   }));
   $("breakdowns").previousElementSibling.hidden = $("breakdowns").hidden = $("all-trades").hidden = !total.trades;
-  $("trade-table").replaceChildren(table(["Stock", "After charges", "Side", "Qty", "Opened", "Entry", "Closed", "Exit", "Charges"],
-    review.trades.map(t => [t.symbol, { money: t.net }, t.side === "SHORT" ? "Short" : "Long", t.quantity, moment(t.entry_time),
-      PRICE.format(t.entry_price), moment(t.exit_time), PRICE.format(t.exit_price), inr(t.charges)]),
-    "All closed trades"));
+  $("trade-table").replaceChildren(tradeTable(review.trades));
   const notes = [];
   const list = rows => rows.map(row => `${row.symbol} × ${row.quantity}`).join(", ");
   if (review.open.length) notes.push(`Still open: ${list(review.open)}.`);
@@ -294,23 +336,21 @@ function renderTrades(files, name, sample) {
   for (const [status, count] of Object.entries(review.skipped_statuses)) notes.push(`${status} orders skipped: ${count}.`);
   $("trade-notes").replaceChildren(...[...notes, ...review.disclosures].map(text => make("p", text)));
   addDownloads($("trade-downloads"), files, ["trades.csv", "trade-review.json"]);
-  $("landing").hidden = $("flow").hidden = $("trades").hidden = true;
-  $("trade-results").hidden = false;
-  setStatus("Done. Everything ran on this device.");
-  $("verdict").focus();
-  window.scrollTo(0, 0);
+  showResults("trade-results", "verdict");
 }
 
-async function reviewTrades(bytes, name, sample) {
+// kind is "trades" (R23) or "backtest" (R24, with options).
+async function processFile(kind, bytes, options = {}) {
   let out;
-  if (typeof processLocalTrades === "function") out = await processLocalTrades(bytes);
+  if (typeof processLocalFile === "function") out = await processLocalFile(kind, bytes, options);
   else {
     const { py, mod } = await getRuntime();
-    setStatus("Reviewing your trades…", true);
+    setStatus("Checking your trades…", true);
     let input, result;
     try {
       input = py.toPy(bytes);
-      result = mod.review_trades(input);
+      result = kind === "trades" ? mod.review_trades(input)
+        : mod.check_backtest(input, options.versions, options.broker);
       out = result.toJs({ dict_converter: Object.fromEntries });
     } finally {
       result?.destroy();
@@ -318,15 +358,22 @@ async function reviewTrades(bytes, name, sample) {
     }
   }
   if (!out.ok) throw new Error(out.error);
-  renderTrades(out.files, name, sample);
+  return out.files;
+}
+
+async function sampleFile(name) {
+  const res = await fetch(`examples/${name}`, { cache: "no-cache" });
+  if (!res.ok) throw new Error(`Could not load the sample (HTTP ${res.status}).`);
+  return new Uint8Array(await res.arrayBuffer());
 }
 
 function sampleTrades() {
-  perform(async () => {
-    const res = await fetch(`examples/order-history.csv`, { cache: "no-cache" });
-    if (!res.ok) throw new Error(`Could not load the sample (HTTP ${res.status}).`);
-    await reviewTrades(new Uint8Array(await res.arrayBuffer()), "", true);
-  });
+  perform(async () => renderTrades(await processFile("trades", await sampleFile("order-history.csv")), "", true));
+}
+
+function sampleBacktest() {
+  perform(async () => renderBacktest(await processFile("backtest", await sampleFile("strategy-trades.csv"),
+    { versions: "1", broker: "groww" }), "", true));
 }
 
 // One draft lives in the form. Preview and run use the same captured bytes.
@@ -346,9 +393,11 @@ function clearResults() {
   $("lesson").replaceChildren();
   $("downloads").replaceChildren();
   $("source").textContent = "";
-  $("trade-results").hidden = true;
+  $("trade-results").hidden = $("backtest-results").hidden = true;
   for (const id of ["trade-source", "verdict", "trade-cards", "trade-warnings", "findings", "curve", "breakdowns",
-    "trade-table", "trade-notes", "trade-downloads"]) $(id).replaceChildren();
+    "trade-table", "trade-notes", "trade-downloads", "backtest-source", "backtest-verdict", "backtest-text", "backtest-cards",
+    "backtest-warnings", "backtest-checks", "backtest-curve", "backtest-slippage", "backtest-trades", "backtest-notes",
+    "backtest-downloads"]) $(id).replaceChildren();
   for (const url of objectUrls) URL.revokeObjectURL(url);
   objectUrls = [];
 }
@@ -369,6 +418,7 @@ function navigate(next) {
   step = next;
   $("landing").hidden = next !== "landing";
   $("trades").hidden = next !== "trades";
+  $("backtest").hidden = next !== "backtest";
   $("flow").hidden = !steps.includes(next);
   $("example").hidden = next === "data";
   $("resume").hidden = !dirty;
@@ -408,9 +458,20 @@ $("trades-home").onclick = () => navigate("landing");
 $("trades-sample").onclick = $("orders-example").onclick = sampleTrades;
 $("review-orders").onclick = () => {
   const file = $("orders").files[0];
-  if (!file) return showError("Choose your Groww order history file first.");
-  perform(async () => reviewTrades(await readInput($("orders")), file.name, false));
+  if (!file) return showError("Choose your Groww or Zerodha file first.");
+  perform(async () => renderTrades(await processFile("trades", await readInput($("orders"))), file.name, false));
 };
+$("my-backtest").onclick = $("backtest-back").onclick = () => navigate("backtest");
+$("backtest-home").onclick = () => navigate("landing");
+$("backtest-sample").onclick = $("backtest-example").onclick = sampleBacktest;
+$("run-backtest").onclick = () => {
+  const file = $("backtest-file").files[0];
+  if (!file) return showError("Choose your backtest's trade list first.");
+  const options = { versions: $("versions").value || "1",
+    broker: document.querySelector('input[name="backtest_broker"]:checked').value };
+  perform(async () => renderBacktest(await processFile("backtest", await readInput($("backtest-file")), options), file.name, false));
+};
+$("backtest-file").addEventListener("change", () => showError(""));
 $("orders").addEventListener("change", () => showError(""));
 $("review").onclick = () => start(false);
 $("strategy").onclick = () => start(true);

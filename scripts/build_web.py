@@ -19,7 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "src" / "ai_trading_report_card"
 MARKER = ".trading-research-lab-build"
 PYTHON_FILES = ("__init__.py", "contracts.py", "numeric.py", "engine.py", "metrics.py", "report.py", "webapp.py",
-                "browser.py", "trades.py", "development-stage.json")
+                "browser.py", "trades.py", "trust.py",
+                "development-stage.json")
 WEB_FILES = ("index.html", "app.js", "icon.svg")
 EXAMPLE_FILES = ("decisions.jsonl", "candles.csv", "config.json")
 
@@ -42,6 +43,7 @@ def build(out):
     for name in EXAMPLE_FILES:
         shutil.copyfile(ROOT / "examples" / "synthetic" / name, out / "examples" / name)
     shutil.copyfile(ROOT / "examples" / "groww" / "order-history.csv", out / "examples" / "order-history.csv")
+    shutil.copyfile(ROOT / "examples" / "strategy" / "strategy-trades.csv", out / "examples" / "strategy-trades.csv")
     entries = []
     for name in PYTHON_FILES:
         data = (PACKAGE / name).read_bytes()

@@ -77,3 +77,7 @@ Prioritize no-file stock exploration independently of unfinished R17–R18. Add 
 ## M14 — Groww order-history review (R23, complete 2026-12-23 except a real export)
 
 Add `trades.py`: read the order history, pair fills, estimate charges and describe the result. Keep it separate from replay. Gate with `python3 scripts/check.py --stage trades` and the optional `scripts/check_trades.cjs` browser journey. Check one real Groww export before claiming support for it.
+
+## M15 — Backtest trust checks and Zerodha import (R24, R23, complete 2026-12-23 except real exports)
+
+Add `trust.py` for six checks on a closed-trade list, sharing the R23 rate card. Extend R23 to the Zerodha equity tradebook and show the export steps for both brokers. Gate with `python3 scripts/check.py --stage backtest` and `scripts/check_trades.cjs`. Options need their own charges and lot rules before they are accepted.

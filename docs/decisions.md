@@ -102,3 +102,9 @@ The source checkout serves the existing Simple/Pro layout at / and keeps the scr
 ## 2026-12-23 — Review actual fills (R23)
 
 The owner chose a Groww order-history review as the first trader-facing feature. It uses actual fills, so it needs no stop and does not touch R02–R09. The file omits the product, so same-day quantity pairs first as intraday and the rest closes the oldest lots. Charges use one dated rate card instead of guessing historical tariffs. The homepage leads with this review, and the replay buttons are renamed to say what they do. Column names come from public descriptions of the export, not a real file.
+
+## 2026-12-23 — Backtest trust checks (R24) and Zerodha (R23)
+
+Check another tool's trade list instead of running strategies, which would need licensed price data. The luck estimate flips the sign of each result because it needs no return model and handles one huge trade honestly. It is exact up to 15 trades and approximate above that. Limits such as 30 and 100 trades are rules of thumb and the app says so. Options are refused rather than priced with stock charges.
+
+Groww's help page says report files open with the PAN. The app explains how to save an unlocked copy and never accepts the password. Zerodha columns and both rate cards come from public descriptions, not a real export or contract note.

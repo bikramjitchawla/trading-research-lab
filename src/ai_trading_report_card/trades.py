@@ -1,4 +1,4 @@
-"""Review actual fills from a Groww stocks order history (R23). No replay, network or file writes.
+"""Review actual fills from a Groww order history or Zerodha tradebook (R23). No replay, network or file writes.
 
 The rows above the header hold the client's name and code. They are skipped and
 never placed in a result or an error message.
@@ -30,26 +30,41 @@ HEADERS = {
     "stock name": "name", "symbol": "symbol", "isin": "isin", "type": "side", "quantity": "quantity",
     "value": "value", "exchange": "exchange", "exchange order id": "order_id",
     "execution date and time": "time", "order status": "status",
+    # Zerodha Console tradebook: one row per fill, price per share, no status.
+    "trade type": "side", "price": "price", "order id": "order_id", "order execution time": "time", "segment": "segment",
 }
-REQUIRED = {"side": "Type", "quantity": "Quantity", "value": "Value", "time": "Execution date and time",
-            "status": "Order status"}
+REQUIRED = {
+    "groww": {"side": "Type", "quantity": "Quantity", "value": "Value", "time": "Execution date and time",
+              "status": "Order status"},
+    "zerodha": {"side": "trade_type", "quantity": "quantity", "price": "price", "time": "order_execution_time"},
+}
+BROKERS = {"groww": "Groww", "zerodha": "Zerodha"}
 EXECUTED = {"executed", "complete", "completed"}
 TIME_FORMATS = ("%d-%m-%Y %I:%M %p", "%d-%m-%Y %I:%M:%S %p", "%d-%m-%Y %H:%M", "%d-%m-%Y %H:%M:%S",
                 "%d %b %Y %I:%M %p", "%d %b %Y %H:%M")
 
 # One published rate card, checked 2026-12-23. Estimates only; a contract note is authoritative.
 RATES = {
-    "brokerage_rate": "0.001", "brokerage_min": "5", "brokerage_max": "20",
     "stt_intraday_sell": "0.00025", "stt_delivery": "0.001",
     "stamp_intraday_buy": "0.00003", "stamp_delivery_buy": "0.00015",
     "exchange_nse": "0.0000297", "exchange_bse": "0.0000375",
     "sebi": "0.000001", "ipft_nse": "0.000001", "gst": "0.18",
-    "dp_per_stock_day": "20", "dp_minimum_value": "100",
+    "dp_minimum_value": "100",
 }
-R = {name: Decimal(value) for name, value in RATES.items()}
+PLANS = {
+    "groww": {"intraday_rate": "0.001", "intraday_min": "5", "delivery_rate": "0.001", "delivery_min": "5",
+              "brokerage_max": "20", "dp_per_stock_day": "20"},
+    "zerodha": {"intraday_rate": "0.0003", "intraday_min": "0", "delivery_rate": "0", "delivery_min": "0",
+                "brokerage_max": "20", "dp_per_stock_day": "13"},
+}
+
+
+def rate_card(broker):
+    return {**RATES, **PLANS[broker]}
+
 
 DISCLOSURES = (
-    "Charges are estimated at Groww rates checked on 23 December 2026 and applied to every date. "
+    "Charges are estimated at {broker} rates checked on 23 December 2026 and applied to every date. "
     "Your contract notes show the exact amounts.",
     "The file does not say whether an order was intraday (MIS) or delivery (CNC). Shares bought and sold on the "
     "same day are treated as intraday.",
@@ -122,11 +137,17 @@ def _xlsx_sheets(data):
 
 
 def _csv_rows(data):
+    if data[:4] == b"\xd0\xcf\x11\xe0":
+        raise InputError(LOCKED)
     try:
         text = data.decode("utf-8-sig")
         return [(i, row) for i, row in enumerate(csv.reader(io.StringIO(text, newline="")), 1)]
     except (UnicodeDecodeError, csv.Error):
-        raise InputError("Choose the Groww .xlsx file, or a UTF-8 .csv copy of it.") from None
+        raise InputError("Choose the .xlsx or .csv file from your broker.") from None
+
+
+LOCKED = ("This Excel file is locked with a password or in an old format. Open it on your device, save a copy as .xlsx "
+          "without a password, and choose that copy. Never type your PAN or password on this site.")
 
 
 def _clean(value):
@@ -137,17 +158,18 @@ def _find_header(rows):
     for position, (_, cells) in enumerate(rows):
         found = {}
         for index, cell in enumerate(cells):
-            field = HEADERS.get(_clean(cell).lower())
+            field = HEADERS.get(_clean(cell).lower().replace("_", " "))
             if field:
                 if field in found:
                     raise InputError(f"The column '{_clean(cell)}' appears twice.")
                 found[field] = index
         if {"side", "quantity"} <= set(found) and set(found) & {"symbol", "isin", "name"}:
-            missing = [label for field, label in REQUIRED.items() if field not in found]
+            broker = "zerodha" if "price" in found and "value" not in found else "groww"
+            missing = [label for field, label in REQUIRED[broker].items() if field not in found]
             if missing:
-                raise InputError(f"Missing columns: {', '.join(missing)}. Use Groww's stocks Order history file, "
-                                 "not the P&L or holdings report.")
-            return position, found
+                raise InputError(f"Missing columns: {', '.join(missing)}. Use Groww's stocks Order history or Zerodha's "
+                                 "equity Tradebook, not a P&L or holdings report.")
+            return position, found, broker
     return None
 
 
@@ -181,9 +203,9 @@ def _time(text):
 
 
 def read_orders(data):
-    """Return (executed fills, {other status: rows}, identical row count)."""
+    """Return (executed fills, {other status: rows}, identical row count, broker)."""
     if not data.strip():
-        raise InputError("Choose your Groww order history file.")
+        raise InputError("Choose your Groww or Zerodha file.")
     if len(data) > MAX_FILE:
         raise InputError("This file is larger than 16 MB. Export a shorter date range.")
     sheets = _xlsx_sheets(data) if data[:2] == b"PK" else [_csv_rows(data)]
@@ -192,15 +214,19 @@ def read_orders(data):
         if header:
             break
     else:
-        raise InputError("No order table found. In Groww open Profile, Reports, Stocks, then Order history, "
-                         "and choose that file.")
-    start, columns = header
+        raise InputError("No order table found. Use Groww's stocks Order history or Zerodha's equity Tradebook. "
+                         "The steps for each are on this page.")
+    start, columns, broker = header
     fills, skipped, errors, seen = [], Counter(), [], Counter()
     for line, cells in rows[start + 1:]:
         item = {field: _clean(cells[i]) if i < len(cells) else "" for field, i in columns.items()}
         if not any(item.values()):
             continue
-        if not item["status"] and not item["side"]:
+        if broker == "zerodha":
+            item["status"] = "Executed"  # a tradebook lists only completed trades
+            if len([v for v in item.values() if v]) == 2:  # a footnote below the table
+                continue
+        elif not item["status"] and not item["side"]:
             if len([v for v in item.values() if v]) == 1:  # a footnote below the table
                 continue
         if item["status"].lower() not in EXECUTED:
@@ -217,10 +243,18 @@ def read_orders(data):
                 raise ValueError
         except ValueError:
             problems.append("Quantity must be a whole number above zero")
+        amount = "price" if broker == "zerodha" else "value"
         try:
-            value = _number(item["value"])
+            value = _number(item[amount])
+            if broker == "zerodha" and quantity:
+                value *= quantity
         except ValueError:
-            problems.append("Value must be an amount above zero")
+            problems.append(f"{amount.title()} must be an amount above zero")
+        if item.get("segment", "EQ").upper() not in ("EQ", ""):
+            raise InputError(f"Row {line} is not an equity trade (segment {item['segment']}). Download the tradebook again "
+                             "with the Equity segment. Options and futures are not supported yet.")
+        if re.fullmatch(r"\d(\.\d+)?E\+?\d+", item.get("order_id", ""), re.IGNORECASE):
+            problems.append("Order id was shortened by a spreadsheet, so download the file again and don't edit it")
         try:
             moment = _time(item["time"])
         except ValueError:
@@ -244,7 +278,7 @@ def read_orders(data):
     if not fills:
         raise InputError("No executed orders in this file. Choose a date range that includes completed trades.")
     fills.sort(key=lambda f: (f["time"], f["side"], f["row"]))  # BUY sorts before SELL
-    return fills, dict(sorted(skipped.items())), sum(n - 1 for n in seen.values())
+    return fills, dict(sorted(skipped.items())), sum(n - 1 for n in seen.values()), broker
 
 
 # -- pairing ---------------------------------------------------------------------------
@@ -290,7 +324,8 @@ def _pair(fills):
 
 # -- charges ---------------------------------------------------------------------------
 
-def _charge_pairs(fills, pairs, unmatched):
+def _charge_pairs(fills, pairs, unmatched, broker):
+    R = {name: Decimal(value) for name, value in rate_card(broker).items()}
     orders = defaultdict(lambda: ZERO)
     order_key = lambda f: (f["key"], f["side"], f["order"])
     for fill in fills:
@@ -306,7 +341,7 @@ def _charge_pairs(fills, pairs, unmatched):
     def leg(fill, quantity, kind):
         value = quantity * fill["price"]
         whole = orders[order_key(fill)]
-        brokerage = max(R["brokerage_min"], min(R["brokerage_max"], whole * R["brokerage_rate"])) * value / whole
+        brokerage = max(R[f"{kind}_min"], min(R["brokerage_max"], whole * R[f"{kind}_rate"])) * value / whole
         venue = value * (R["exchange_bse"] if fill["bse"] else R["exchange_nse"] + R["ipft_nse"]) + value * R["sebi"]
         if fill["side"] == "BUY":
             tax = value * (R["stamp_intraday_buy"] if kind == "intraday" else R["stamp_delivery_buy"] + R["stt_delivery"])
@@ -514,9 +549,9 @@ def _holdings(rows):
 
 def review_orders(data):
     """Validated, JSON-ready review of one order history file."""
-    fills, skipped, identical = read_orders(data)
+    fills, skipped, identical, broker = read_orders(data)
     pairs, open_lots, unmatched = _pair(fills)
-    _charge_pairs(fills, pairs, unmatched)
+    _charge_pairs(fills, pairs, unmatched, broker)
     trades = _group(pairs)
     warnings = []
     if identical:
@@ -550,14 +585,14 @@ def review_orders(data):
         running += trade["net"]
         curve.append({"time": trade["exit_time"], "net": running})
     return _plain({
-        "schema_version": 1, "source": "Groww stocks order history", "currency": "INR",
+        "schema_version": 1, "source": BROKERS[broker], "currency": "INR",
         "period": {"from": fills[0]["time"], "to": fills[-1]["time"]},
         "executed_rows": len(fills), "skipped_statuses": skipped, "warnings": list(dict.fromkeys(warnings)),
         "headline": _headline(total) if trades else "No closed trades in this file yet.",
         "total": total, "findings": _findings(trades, total, groups, reentry) if trades else [],
         "groups": groups, "reentry": reentry, "curve": curve, "trades": trades,
         "open": _holdings(open_lots), "unmatched_sales": _holdings(unmatched),
-        "rates": RATES, "disclosures": list(DISCLOSURES),
+        "rates": rate_card(broker), "disclosures": [d.format(broker=BROKERS[broker]) for d in DISCLOSURES],
     })
 
 

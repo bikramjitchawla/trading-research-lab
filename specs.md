@@ -10,6 +10,7 @@ Version 0.2 draft. Trading Research Lab helps people explore historical stock pr
 | M8–M9 · R17–R18 | Planned import and reporting improvements | Acceptance scenarios below |
 | M10 increment · R19a | Local daily NSE explorer | Cumulative `explore` gate and live smoke check |
 | M14 · R23 | Groww order-history review of actual fills | Cumulative `trades` gate and browser smoke test; not yet checked against a real Groww export |
+| M15 · R24 | Backtest trust checks on another tool's trade list | Cumulative `backtest` gate and browser smoke test |
 | Remaining M10–M13 · R19–R22 | Proposed research extensions | Separate data and calculation contracts required before implementation |
 
 The active stage is recorded in [the harness manifest](harness/manifest.json). Implementation status does not certify a passing checkout or a live deployment. [The implementation plan](docs/implementation-plan.md) covers M0–M7. The roadmap below specifies subsequent work.
@@ -265,24 +266,53 @@ Show sourced financial statements, historical trends, valuation measures and pee
 
 **Acceptance** — A statement published after the selected date stays unavailable. A later restatement cannot alter an earlier view. Missing inputs or an undefined denominator produce an explanation instead of a zero or infinite ratio.
 
-### R23 — M14 · Review actual trades from a Groww order history
+### R23 — M14 · Review actual trades from a Groww or Zerodha file
 
-Answer "what did my trades earn after charges, and where did the money go?" from the stocks order history a user downloads from Groww (Profile, Reports, Stocks, Order history). This reads **actual fills**. It never runs the R03–R08 replay, needs no stop, price file or settings, and does not change replay results.
+Answer "what did my trades earn after charges, and where did the money go?" from the stocks order history a user downloads from Groww (Profile, Reports, Transactions, Stocks order history) or the equity tradebook from Zerodha (Console, Reports, Tradebook). The app shows both sets of steps beside the file input. This reads **actual fills**. It never runs the R03–R08 replay, needs no stop, price file or settings, and does not change replay results.
 
 **Input.** One `.xlsx` or UTF-8 `.csv` of at most 16 MiB (64 MiB unpacked). Rows above the header are ignored and never returned, because they hold the client's name and code. Headers match case-insensitively: `Type`, `Quantity`, `Value`, `Execution date and time`, `Order status` and at least one of `Symbol`, `ISIN`, `Stock name` are required. `Exchange` and `Exchange Order Id` are optional. `Value` is the total for the row, so fill price = Value / Quantity. Times without an offset are India time, day first. A time of day is required.
+
+**Zerodha.** Recognize the tradebook by `price` without `value`. Require `trade_type`, `quantity`, `price`, `order_execution_time` and `symbol` or `isin`. `exchange`, `segment` and `order_id` are optional. Each row is one completed fill and value = price × quantity. Any segment other than `EQ` stops the import. Underscores and spaces in headers are equivalent.
+
+**Unusable files.** Explain how to remove a password from a locked Excel file (Groww's help page says its report opens with the PAN) and never ask for that password. Reject order ids that a spreadsheet shortened to scientific notation, since separate orders would merge.
 
 - Only `Executed`, `Complete` or `Completed` rows count. Report every other status with its row count. A malformed executed row stops the import and names the row and field. Never repair or drop it silently. Keep identical rows, because an order can have equal partial fills, and show a warning.
 - **Same-day trades.** For one instrument and date, buys and sells pair first in, first out up to the smaller total. These are `intraday`. When the sell came first the trade is a `SHORT`. At the same minute a buy sorts first. The file does not state the product (MIS or CNC), so selling a holding and buying it back the same day also appears as intraday.
 - **Delivery.** Remaining sells close the oldest remaining buys from earlier dates. A sell without an earlier buy in the file is `unmatched` and a buy without a later sell is `open`. Show both and leave them out of P&L. Never guess a cost.
 - Pairings that share an order form one trade within the same instrument, type and side. Entry and exit are quantity-weighted averages.
 
-**Charges** are estimates at one stated rate card, not a contract note. Per executed order: brokerage 0.1% of value, at least ₹5 and at most ₹20. STT 0.025% on intraday sells and 0.1% on both delivery sides. Stamp duty on buys 0.003% intraday and 0.015% delivery. Exchange 0.00297% NSE and 0.00375% BSE (unknown exchange uses NSE). SEBI 0.0001%. IPFT 0.0001% on NSE only. GST 18% of brokerage, exchange, SEBI and IPFT. DP ₹20 plus 18% GST per instrument and day of delivery sales worth ₹100 or more. Split per-order and per-day amounts by quantity. Rows without an order id are separate orders. Apply the same rates to older trades and say so.
+**Charges** are estimates at one stated rate card, not a contract note. Groww brokerage per executed order: 0.1% of value, at least ₹5 and at most ₹20. Zerodha: 0.03% intraday, at most ₹20 with no minimum, and nothing on delivery. STT 0.025% on intraday sells and 0.1% on both delivery sides. Stamp duty on buys 0.003% intraday and 0.015% delivery. Exchange 0.00297% NSE and 0.00375% BSE (unknown exchange uses NSE). SEBI 0.0001%. IPFT 0.0001% on NSE only. GST 18% of brokerage, exchange, SEBI and IPFT. DP ₹20 (Groww) or ₹13 (Zerodha) plus 18% GST per instrument and day of delivery sales worth ₹100 or more. Split per-order and per-day amounts by quantity. Rows without an order id are separate orders. Apply the same rates to older trades and say so.
 
 **Results.** Gross, charges, net, win rate (net above zero), average win and loss, profit factor, the win rate needed to break even at those averages, trades that charges turned from a gain into a loss, net without the three best trades, and cumulative net by exit time. Group by entry time, stock, side, type and weekday. Compare trades opened within 30 minutes after a losing exit on the same day with the rest. Findings are deterministic text from these values. A group finding needs at least 5 trades and at most 80% of all trades. Under 20 trades, say the sample is too small to judge. State that separating bad entries from bad exits needs price history, which this review does not use. No recommendation to trade any security.
 
 Flag a delivery trade whose exit is at most 60% of its entry as a possible split or bonus. Unadjusted quantities can make P&L wrong.
 
-**Acceptance** — INFY buy 10 for ₹15,000 at 09:20 and sell 10 for ₹15,100 at 10:05 on NSE gives ₹100 gross. Charges are ₹40.87 rounded (brokerage 30.10, exchange, SEBI and IPFT 0.95, GST 5.59, STT 3.78, stamp duty 0.45), so net is ₹59.13. A sell with no earlier buy stays unmatched. Name and client code above the header never appear in any output. CSV and XLSX of the same rows give the same trades.
+**Acceptance** — INFY buy 10 for ₹15,000 at 09:20 and sell 10 for ₹15,100 at 10:05 on NSE gives ₹100 gross. Charges are ₹40.87 rounded (brokerage 30.10, exchange, SEBI and IPFT 0.95, GST 5.59, STT 3.78, stamp duty 0.45), so net is ₹59.13. A sell with no earlier buy stays unmatched. Name and client code above the header never appear in any output. CSV and XLSX of the same rows give the same trades. The same INFY trade in a Zerodha tradebook costs ₹16.01: brokerage 9.03, exchange, SEBI and IPFT 0.95, GST 1.80, STT 3.78 and stamp duty 0.45.
+
+### R24 — M15 · Check whether a backtest deserves trust
+
+Answer "how much should I believe this backtest?" from the closed trades another tool produced. This does not run a strategy, fetch prices or use a model. It cannot prove that a strategy works.
+
+**Input.** One `.csv` or `.xlsx` within the R23 size limits, with one row per closed trade: `Symbol`, `Side` (`BUY`/`LONG` or `SELL`/`SHORT`, the opening side), `Quantity`, `Entry time`, `Entry price`, `Exit time`, `Exit price`. Common header names are accepted and listed in the app. Times may be dates only. Any bad row stops the check and names the row. An exit earlier than its entry is an error. Prices must exclude charges. Indian cash equity only: refuse symbols that look like options or futures, because their charges differ. The user also states how many versions of the strategy they tried (1 to 10,000) and whether to use Groww or Zerodha charges.
+
+**Money.** Gross is price change times quantity. Estimated charges reuse the R23 rate card, with every row as its own two orders. Same-date trades are intraday and the rest are delivery. A short held overnight gets a warning, because cash-market shorts cannot be carried. Extra slippage of `s` per side costs `s × (entry value + exit value)`, shown at 0%, 0.05%, 0.10% and 0.20%.
+
+**Six checks**, each `pass`, `warn` or `fail`. The limits are stated rules of thumb.
+
+| Check | Fail | Warn |
+|---|---|---|
+| Number of trades | under 30 | under 100 |
+| After charges | net at or below 0 | charges take over half of a positive gross |
+| Best trades removed (top 5%, at least one) | rest at or below 0 | rest is under half of net |
+| Extra slippage | net at or below 0 with 0.05% a side | at or below 0 with 0.10% |
+| Later half by exit time | later half at or below 0 | earlier half at or below 0 |
+| Luck | chance above 20% | chance above 5% |
+
+**Luck.** Assume no edge: each trade's net result was equally likely to have the opposite sign. The chance is the share of sign patterns with a total at least as large as the real one. Count every pattern up to 15 trades, otherwise use the normal approximation with variance equal to the sum of squared results. With `v` versions tried, report `1 − (1 − p)^v`. This assumes independent trades and versions, so call it rough.
+
+**Verdict**, first match: net at or below 0 "loses money after charges"; under 30 trades "Not enough evidence"; any fail "Fragile"; any warning "Promising, with gaps"; otherwise "Passed these checks". Even a pass says to test new data the strategy has not seen. No recommendation to trade.
+
+**Acceptance** — Five trades netting 2, 3, −6, 1 and 10 (total 10) have a 9 in 32 chance: a pattern counts when its negative amounts add up to 6 or less, which is none, 1, 2, 3, 6, 1+2, 1+3, 2+3 and 1+2+3. Luck is 28.1%. Three versions make it 62.9%. A file with one option contract is refused.
 
 ## Platform release checks
 

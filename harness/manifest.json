@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "active_stage": "trades",
+  "active_stage": "backtest",
   "note": "Stage checks are cumulative. Later acceptance tests fail until implemented. Update packaged development-stage.json when advancing.",
   "stages": {
     "scaffold": {
@@ -64,6 +64,12 @@
         "test_trades.py"
       ],
       "description": "M14 Groww order-history review of actual fills (R23)"
+    },
+    "backtest": {
+      "tests": [
+        "test_trust.py"
+      ],
+      "description": "M15 backtest trust checks (R24)"
     }
   },
   "requirements": {
@@ -195,6 +201,15 @@
         "tests/test_trades.py",
         "src/ai_trading_report_card/trades.py",
         "examples/groww/order-history.csv",
+        "scripts/check_trades.cjs"
+      ]
+    },
+    "R24": {
+      "stage": "backtest",
+      "evidence": [
+        "tests/test_trust.py",
+        "src/ai_trading_report_card/trust.py",
+        "examples/strategy/strategy-trades.csv",
         "scripts/check_trades.cjs"
       ]
     }
