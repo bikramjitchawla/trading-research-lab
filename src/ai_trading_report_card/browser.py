@@ -12,6 +12,7 @@ import tempfile
 
 from .contracts import InputError, load_bundle
 from .engine import evaluate_bundle
+from .plan import plan_trade
 from .report import render_report
 from .trades import review_orders, trades_csv
 from .trust import check_trades
@@ -37,6 +38,14 @@ def check_backtest(data, versions=1, broker="groww"):
     except InputError as exc:
         return {"ok": False, "error": str(exc)}
     return {"ok": True, "files": {"backtest-check.json": _canonical(result), "trades.csv": trades_csv(result)}}
+
+
+def calculate_plan(form):
+    """R25: arithmetic for one planned trade."""
+    try:
+        return {"ok": True, "files": {"trade-plan.json": _canonical(plan_trade(dict(form)))}}
+    except InputError as exc:
+        return {"ok": False, "error": str(exc)}
 
 
 def _bytes(value, label):

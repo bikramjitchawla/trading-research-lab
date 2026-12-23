@@ -190,7 +190,8 @@ function syncConfigSource() {
 // R23. Every figure and sentence below comes from Python. This code only lays them out.
 const make = (tag, text, className) => {
   const node = document.createElement(tag);
-  if (text !== undefined) node.textContent = text;
+  // Keep a minus sign on the same line as its amount.
+  if (text !== undefined) node.textContent = String(text).replaceAll("−₹", "−\u2060₹");
   if (className) node.className = className;
   return node;
 };
@@ -258,6 +259,106 @@ function showCards(box, cards) {
   }));
 }
 
+// R27. Words and numbers come from Python. This only draws them.
+const SITE = "trading-research-lab-jade.vercel.app";
+function wrap(ctx, text, width) {
+  const lines = [];
+  let line = "";
+  for (const word of text.split(" ")) {
+    const next = line ? `${line} ${word}` : word;
+    if (line && ctx.measureText(next).width > width) { lines.push(line); line = word; } else line = next;
+  }
+  return [...lines, line];
+}
+
+function drawCard(canvas, card, sample) {
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#171824";
+  ctx.fillRect(0, 0, 1080, 1080);
+  ctx.fillStyle = "#beb2ff";
+  ctx.fillRect(80, 92, 14, 44);
+  ctx.fillRect(104, 72, 14, 64);
+  ctx.fillRect(128, 52, 14, 84);
+  ctx.font = "600 34px system-ui, sans-serif";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText(sample ? "Trading Research Lab · Fictional sample" : "Trading Research Lab", 168, 124);
+  ctx.fillStyle = "#fff";
+  let size = 92, head;
+  do {
+    ctx.font = `${size}px Georgia, "Times New Roman", serif`;
+    head = wrap(ctx, card.headline, 920);
+    size -= 6;
+  } while (head.length > 5 && size > 50);
+  let y = 290;
+  for (const line of head) { ctx.fillText(line, 80, y); y += size * 1.24; }
+  ctx.font = "38px system-ui, sans-serif";
+  ctx.fillStyle = "#dcd9ee";
+  y += 14;
+  for (const text of card.lines) {
+    for (const line of wrap(ctx, text, 920)) { ctx.fillText(line, 80, y); y += 50; }
+    y += 12;
+  }
+  ctx.fillStyle = "#bdbed3";
+  ctx.font = "30px system-ui, sans-serif";
+  ctx.fillText(card.note, 80, 952);
+  ctx.fillStyle = "#beb2ff";
+  ctx.font = "600 34px system-ui, sans-serif";
+  ctx.fillText(SITE, 80, 1006);
+  canvas.setAttribute("aria-label", [sample ? "Fictional sample" : "", card.headline, ...card.lines, card.note].filter(Boolean).join(". "));
+}
+
+function setupShare(box, share, sample) {
+  box.hidden = !share;
+  box.open = false;
+  const canvas = box.querySelector("canvas"), amounts = box.querySelector(".amounts");
+  amounts.checked = false;
+  amounts.onchange = null;
+  box.querySelector(".save").onclick = null;
+  canvas.getContext("2d").clearRect(0, 0, 1080, 1080);
+  canvas.removeAttribute("aria-label");
+  if (!share) return;
+  const draw = () => drawCard(canvas, amounts.checked ? share.amounts : share.private, sample);
+  amounts.onchange = draw;
+  draw();
+  box.querySelector(".save").onclick = () => canvas.toBlob(async blob => {
+    if (!blob) return showError("Your browser could not make the image. Take a screenshot instead.");
+    const file = new File([blob], "trading-report-card.png", { type: "image/png" });
+    if (navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return; }
+      catch (error) { if (error.name === "AbortError") return; }
+    }
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = file.name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  }, "image/png");
+}
+
+function renderPlan(files) {
+  const plan = JSON.parse(files["trade-plan.json"]);
+  $("plan-verdict").textContent = `Breakeven: ₹${PRICE.format(plan.breakeven.price)}`;
+  const cards = [["Trade value", inr(plan.value), ""], ["Charges at breakeven", inr(plan.breakeven.charges), ""]];
+  if (plan.target) cards.push(["At your target", inr(plan.target.net), tone(plan.target.net)]);
+  if (plan.stop) cards.push(["At your stop", inr(plan.stop.net), tone(plan.stop.net)]);
+  showCards($("plan-cards"), cards);
+  $("plan-text").replaceChildren(...plan.text.map(text => make("p", text)));
+  $("plan-notes").replaceChildren(...plan.disclosures.map(text => make("p", text)));
+  $("plan-result").hidden = false;
+  setStatus("Done. Everything ran on this device.");
+}
+
+function showComparison(comparison) {
+  const box = $("comparison");
+  box.replaceChildren();
+  if (!comparison) return;
+  box.append(make("h3", "Same trades, other broker"), make("p", comparison.text),
+    table(["Broker", "Total charges", "Brokerage", "DP", "Taxes and other"], comparison.rows.map(row =>
+      [row.yours ? `${row.broker} (yours)` : row.broker, inr(row.total), inr(row.brokerage), inr(row.dp), inr(row.taxes)]),
+    "Charges by broker"),
+    make("p", "Estimates at current rates. Account fees, offers and service aren’t included.", "privacy"));
+}
+
 function tradeTable(trades) {
   return table(["Stock", "After charges", "Side", "Qty", "Opened", "Entry", "Closed", "Exit", "Charges"],
     trades.map(t => [t.symbol, { money: t.net }, t.side === "SHORT" ? "Short" : "Long", t.quantity, moment(t.entry_time),
@@ -266,7 +367,7 @@ function tradeTable(trades) {
 }
 
 function showResults(id, heading) {
-  for (const other of ["landing", "flow", "trades", "backtest"]) $(other).hidden = true;
+  for (const other of ["landing", "flow", "trades", "backtest", "plan"]) $(other).hidden = true;
   $(id).hidden = false;
   setStatus("Done. Everything ran on this device.");
   $(heading).focus();
@@ -292,6 +393,7 @@ function renderBacktest(files, name, sample) {
     return item;
   }));
   drawCurve($("backtest-curve"), result.curve);
+  setupShare($("backtest-share"), result.share, sample);
   $("backtest-slippage").replaceChildren(table(["Worse by, each side", "After charges"],
     result.slippage.map(row => [`${(row.rate * 100).toFixed(2)}%`, { money: row.net }]), "Result at worse prices"));
   $("backtest-trades").replaceChildren(tradeTable(result.trades));
@@ -320,6 +422,8 @@ function renderTrades(files, name, sample) {
     return item;
   }));
   drawCurve($("curve"), review.curve);
+  setupShare($("trade-share"), review.share, sample);
+  showComparison(review.comparison);
   $("breakdowns").replaceChildren(...Object.entries(review.groups).map(([title, rows], i) => {
     const box = document.createElement("details");
     box.open = i === 0;
@@ -339,7 +443,7 @@ function renderTrades(files, name, sample) {
   showResults("trade-results", "verdict");
 }
 
-// kind is "trades" (R23) or "backtest" (R24, with options).
+// kind is "trades" (R23), "backtest" (R24, with options) or "plan" (R25, options only).
 async function processFile(kind, bytes, options = {}) {
   let out;
   if (typeof processLocalFile === "function") out = await processLocalFile(kind, bytes, options);
@@ -348,8 +452,8 @@ async function processFile(kind, bytes, options = {}) {
     setStatus("Checking your trades…", true);
     let input, result;
     try {
-      input = py.toPy(bytes);
-      result = kind === "trades" ? mod.review_trades(input)
+      input = py.toPy(kind === "plan" ? options : bytes);
+      result = kind === "trades" ? mod.review_trades(input) : kind === "plan" ? mod.calculate_plan(input)
         : mod.check_backtest(input, options.versions, options.broker);
       out = result.toJs({ dict_converter: Object.fromEntries });
     } finally {
@@ -393,11 +497,13 @@ function clearResults() {
   $("lesson").replaceChildren();
   $("downloads").replaceChildren();
   $("source").textContent = "";
-  $("trade-results").hidden = $("backtest-results").hidden = true;
+  $("trade-results").hidden = $("backtest-results").hidden = $("plan-result").hidden = true;
+  setupShare($("trade-share"));
+  setupShare($("backtest-share"));
   for (const id of ["trade-source", "verdict", "trade-cards", "trade-warnings", "findings", "curve", "breakdowns",
     "trade-table", "trade-notes", "trade-downloads", "backtest-source", "backtest-verdict", "backtest-text", "backtest-cards",
     "backtest-warnings", "backtest-checks", "backtest-curve", "backtest-slippage", "backtest-trades", "backtest-notes",
-    "backtest-downloads"]) $(id).replaceChildren();
+    "backtest-downloads", "comparison", "plan-verdict", "plan-cards", "plan-text", "plan-notes"]) $(id).replaceChildren();
   for (const url of objectUrls) URL.revokeObjectURL(url);
   objectUrls = [];
 }
@@ -419,6 +525,7 @@ function navigate(next) {
   $("landing").hidden = next !== "landing";
   $("trades").hidden = next !== "trades";
   $("backtest").hidden = next !== "backtest";
+  $("plan").hidden = next !== "plan";
   $("flow").hidden = !steps.includes(next);
   $("example").hidden = next === "data";
   $("resume").hidden = !dirty;
@@ -462,6 +569,22 @@ $("review-orders").onclick = () => {
   perform(async () => renderTrades(await processFile("trades", await readInput($("orders"))), file.name, false));
 };
 $("my-backtest").onclick = $("backtest-back").onclick = () => navigate("backtest");
+$("my-plan").onclick = () => navigate("plan");
+$("plan-home").onclick = () => navigate("landing");
+$("run-plan").onclick = async () => {
+  const options = {};
+  for (const el of $("plan-form").querySelectorAll("input")) if (el.type !== "radio" || el.checked) options[el.name] = el.value;
+  await perform(async () => renderPlan(await processFile("plan", null, options)));
+  if (!$("plan-result").hidden) {
+    $("plan-result").scrollIntoView({ block: "start" });
+    $("plan-verdict").focus({ preventScroll: true });
+  }
+};
+$("plan-form").addEventListener("input", () => {
+  $("plan-result").hidden = true;
+  showError("");
+});
+$("plan-form").addEventListener("keydown", event => { if (event.key === "Enter") $("run-plan").click(); });
 $("backtest-home").onclick = () => navigate("landing");
 $("backtest-sample").onclick = $("backtest-example").onclick = sampleBacktest;
 $("run-backtest").onclick = () => {

@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "src" / "ai_trading_report_card"
 MARKER = ".trading-research-lab-build"
 PYTHON_FILES = ("__init__.py", "contracts.py", "numeric.py", "engine.py", "metrics.py", "report.py", "webapp.py",
-                "browser.py", "trades.py", "trust.py",
+                "browser.py", "trades.py", "trust.py", "plan.py",
                 "development-stage.json")
 WEB_FILES = ("index.html", "app.js", "icon.svg")
 EXAMPLE_FILES = ("decisions.jsonl", "candles.csv", "config.json")

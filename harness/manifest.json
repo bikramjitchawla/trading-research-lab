@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "active_stage": "backtest",
+  "active_stage": "share",
   "note": "Stage checks are cumulative. Later acceptance tests fail until implemented. Update packaged development-stage.json when advancing.",
   "stages": {
     "scaffold": {
@@ -70,6 +70,12 @@
         "test_trust.py"
       ],
       "description": "M15 backtest trust checks (R24)"
+    },
+    "share": {
+      "tests": [
+        "test_share.py"
+      ],
+      "description": "M16 calculator, broker comparison and share card (R25-R27)"
     }
   },
   "requirements": {
@@ -210,6 +216,30 @@
         "tests/test_trust.py",
         "src/ai_trading_report_card/trust.py",
         "examples/strategy/strategy-trades.csv",
+        "scripts/check_trades.cjs"
+      ]
+    },
+    "R25": {
+      "stage": "share",
+      "evidence": [
+        "tests/test_share.py",
+        "src/ai_trading_report_card/plan.py",
+        "scripts/check_trades.cjs"
+      ]
+    },
+    "R26": {
+      "stage": "share",
+      "evidence": [
+        "tests/test_share.py",
+        "src/ai_trading_report_card/trades.py",
+        "scripts/check_trades.cjs"
+      ]
+    },
+    "R27": {
+      "stage": "share",
+      "evidence": [
+        "tests/test_share.py",
+        "src/ai_trading_report_card/trust.py",
         "scripts/check_trades.cjs"
       ]
     }

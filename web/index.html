@@ -60,7 +60,14 @@ button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{o
 .downloads a{color:var(--pos)}
 iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 
-#trades,#trade-results,#backtest,#backtest-results{max-width:860px}
+#trades,#trade-results,#backtest,#backtest-results,#plan{max-width:860px}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;margin:18px 0}
+.duo .panel{margin:0}
+.duo h2{font-size:clamp(28px,2.6vw,34px)}
+.share canvas{display:block;width:min(100%,420px);height:auto;border:1px solid var(--line);border-radius:12px;margin:8px 0}
+.tick{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+#plan-result{border-top:1px solid var(--line);margin-top:24px;padding-top:16px}
+#plan-notes p{color:var(--muted);font-size:14px}
 #versions{max-width:160px}
 #trades li,#backtest li{margin:8px 0}
 #trades ol,#backtest ol,#backtest ul{padding-left:22px}
@@ -352,11 +359,18 @@ dialog .actions{justify-content:end}
 </svg>
 <figcaption>Fictional price history</figcaption>
 </figure></div>
+<div class="duo">
+<section class="panel" aria-labelledby="plan-title">
+<h2 id="plan-title">Will your next trade cover its charges?</h2>
+<p>See the price you need just to break even, before you place the order. No file needed.</p>
+<div class="actions"><button id="my-plan" class="primary">Open the calculator</button></div>
+</section>
 <section class="panel" aria-labelledby="trust-title">
 <h2 id="trust-title">Can you trust your backtest?</h2>
 <p>Upload the trades from any backtesting tool. Six checks show whether the result holds up after charges, or rests on a few lucky trades.</p>
 <div class="actions"><button id="my-backtest" class="primary">Check my backtest</button><button id="backtest-sample" class="secondary">Try a sample</button></div>
 </section>
+</div>
 <section class="case-study" aria-labelledby="case-title">
 <div><h2 id="case-title">Where did ₹4 go?</h2>
 <p>In this example, one trade made ₹2 and the other lost ₹2. That left ₹0 before fees.</p></div>
@@ -396,6 +410,27 @@ dialog .actions{justify-content:end}
 <p class="privacy">Never type your PAN or a broker password on this site. It never asks for them.</p>
 <div class="actions"><button type="button" class="secondary" id="trades-home">Back</button></div>
 </section>
+<section class="panel" id="plan" hidden>
+<h2 tabindex="-1">Will this trade cover its charges?</h2>
+<p>Enter a stock trade you’re planning. See the breakeven price and what you could win or lose after charges.</p>
+<div id="plan-form">
+<fieldset class="choice"><legend>First you</legend><label><input type="radio" name="side" value="BUY" checked> Buy</label><label><input type="radio" name="side" value="SHORT"> Sell short</label></fieldset>
+<fieldset class="choice"><legend>Closing it</legend><label><input type="radio" name="kind" value="intraday" checked> Same day</label><label><input type="radio" name="kind" value="delivery"> Another day</label></fieldset>
+<fieldset class="choice"><legend>Broker</legend><label><input type="radio" name="broker" value="groww" checked> Groww</label><label><input type="radio" name="broker" value="zerodha"> Zerodha</label></fieldset>
+<div class="grid">
+<label>Entry price (₹)<input type="number" name="entry" min="0" step="0.01" inputmode="decimal" placeholder="500"></label>
+<label>Quantity<input type="number" name="quantity" min="1" step="1" inputmode="numeric" placeholder="20"></label>
+<label>Stop price (₹, optional)<input type="number" name="stop" min="0" step="0.01" inputmode="decimal" placeholder="495"></label>
+<label>Target price (₹, optional)<input type="number" name="target" min="0" step="0.01" inputmode="decimal" placeholder="510"></label>
+</div></div>
+<div class="actions"><button type="button" class="primary" id="run-plan">Work it out</button><button type="button" class="secondary" id="plan-home">Back</button></div>
+<div id="plan-result" hidden>
+<h3 class="verdict" id="plan-verdict" tabindex="-1"></h3>
+<div class="summary cards" id="plan-cards"></div>
+<div id="plan-text"></div>
+<div id="plan-notes"></div>
+</div>
+</section>
 <section class="panel" id="backtest" hidden>
 <h2 tabindex="-1">Check your backtest</h2>
 <p>Choose the list of closed trades from your backtesting tool. Stocks only for now.</p>
@@ -430,6 +465,12 @@ dialog .actions{justify-content:end}
 <div id="backtest-warnings"></div>
 <div id="backtest-checks"></div>
 <figure class="curve" id="backtest-curve"></figure>
+<details class="share" id="backtest-share"><summary>Make a share card</summary>
+<canvas width="1080" height="1080" role="img"></canvas>
+<label class="tick"><input type="checkbox" class="amounts"> Show rupee amounts</label>
+<p class="privacy">The image is made on this device. It never shows stock names, prices or your details.</p>
+<div class="actions"><button type="button" class="primary save">Share or save image</button></div>
+</details>
 <details><summary>If your prices were slightly worse</summary><div id="backtest-slippage"></div></details>
 <details><summary>All trades after charges</summary><div id="backtest-trades"></div></details>
 <details><summary>How this was worked out</summary><div id="backtest-notes"></div></details>
@@ -442,6 +483,13 @@ dialog .actions{justify-content:end}
 <div id="trade-warnings"></div>
 <div id="findings"></div>
 <figure class="curve" id="curve"></figure>
+<details class="share" id="trade-share"><summary>Make a share card</summary>
+<canvas width="1080" height="1080" role="img"></canvas>
+<label class="tick"><input type="checkbox" class="amounts"> Show rupee amounts</label>
+<p class="privacy">The image is made on this device. It never shows stock names, prices or your details.</p>
+<div class="actions"><button type="button" class="primary save">Share or save image</button></div>
+</details>
+<div id="comparison"></div>
 <h3>Where it came from</h3>
 <div id="breakdowns"></div>
 <details id="all-trades"><summary>All closed trades</summary><div id="trade-table"></div></details>

@@ -407,6 +407,25 @@ def _group(pairs):
     return result
 
 
+def _compare(fills, pairs, unmatched, broker):
+    """R26: price the same pairs with every rate card, leaving `broker` charges in place."""
+    rows = []
+    for name in sorted(BROKERS, key=lambda b: b == broker):  # the file's own broker last
+        _charge_pairs(fills, pairs, unmatched, name)
+        costs = {part: sum((p["costs"][part] for p in pairs), ZERO) for part in ("brokerage", "dp", "taxes")}
+        rows.append({"broker": BROKERS[name], "yours": name == broker, **costs, "total": sum(costs.values())})
+    return rows[::-1]
+
+
+def _compare_text(rows):
+    mine, other = rows[0], rows[1]
+    gap = mine["total"] - other["total"]
+    if rupees(gap) == "₹0":
+        return f"These trades would have cost about the same at {other['broker']}."
+    return (f"These same trades would have cost {rupees(abs(gap))} {'less' if gap > 0 else 'more'} at {other['broker']}: "
+            f"{rupees(other['total'])} instead of {rupees(mine['total'])}.")
+
+
 # -- results ---------------------------------------------------------------------------
 
 def _stats(trades):
@@ -526,6 +545,32 @@ def _findings(trades, total, groups, reentry):
     return found
 
 
+def _share(total, groups, period):
+    """R27 card text. Never includes stock names, prices or quantities."""
+    net, gross, charges = total["net"], total["gross"], total["charges"]
+
+    def part(whole):
+        shown = _percent(charges / whole)
+        return "Under 1%" if shown == "0%" else "Almost all" if shown == "100%" and charges != whole else shown
+
+    if net > 0:
+        private, amounts = f"Charges took {part(gross).lower()} of my trading profit.", f"I made {rupees(net)} after charges."
+    elif gross > 0:
+        private = "Charges wiped out my trading profit."
+        amounts = f"I made {rupees(gross)} trading. Charges took {rupees(charges)}."
+    else:
+        private = f"{part(-net)} of my trading loss was charges."
+        amounts = f"I lost {rupees(-net)}, of which {rupees(charges)} was charges."
+    lines = [f"{_count(total['trades'], 'closed trade')}, {_percent(total['win_rate'])} winners"]
+    slots = [row for row in groups["Entry time"] if row["trades"] >= MIN_GROUP and row["net"] < 0]
+    if slots and len(groups["Entry time"]) > 1:
+        lines.append(f"Weakest entry time: {min(slots, key=lambda r: r['net'])['label']}")
+    day = lambda d: f"{d.day} {d:%b %Y}"
+    note = f"{day(period[0])} to {day(period[1])} · charges estimated"
+    return {"private": {"headline": private, "lines": lines, "note": note},
+            "amounts": {"headline": amounts, "lines": lines, "note": note}}
+
+
 def _plain(value):
     if isinstance(value, Decimal):
         return to_json(value)
@@ -551,7 +596,7 @@ def review_orders(data):
     """Validated, JSON-ready review of one order history file."""
     fills, skipped, identical, broker = read_orders(data)
     pairs, open_lots, unmatched = _pair(fills)
-    _charge_pairs(fills, pairs, unmatched, broker)
+    comparison = _compare(fills, pairs, unmatched, broker)
     trades = _group(pairs)
     warnings = []
     if identical:
@@ -590,6 +635,8 @@ def review_orders(data):
         "executed_rows": len(fills), "skipped_statuses": skipped, "warnings": list(dict.fromkeys(warnings)),
         "headline": _headline(total) if trades else "No closed trades in this file yet.",
         "total": total, "findings": _findings(trades, total, groups, reentry) if trades else [],
+        "comparison": {"rows": comparison, "text": _compare_text(comparison)} if trades else None,
+        "share": _share(total, groups, (fills[0]["time"], fills[-1]["time"])) if trades else None,
         "groups": groups, "reentry": reentry, "curve": curve, "trades": trades,
         "open": _holdings(open_lots), "unmatched_sales": _holdings(unmatched),
         "rates": rate_card(broker), "disclosures": [d.format(broker=BROKERS[broker]) for d in DISCLOSURES],
