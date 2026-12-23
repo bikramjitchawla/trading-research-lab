@@ -12,6 +12,7 @@ import tempfile
 
 from .contracts import InputError, load_bundle
 from .engine import evaluate_bundle
+from .ipo import review_ipo
 from .plan import plan_trade
 from .report import render_report
 from .trades import review_orders, trades_csv
@@ -44,6 +45,14 @@ def calculate_plan(form):
     """R25: arithmetic for one planned trade."""
     try:
         return {"ok": True, "files": {"trade-plan.json": _canonical(plan_trade(dict(form)))}}
+    except InputError as exc:
+        return {"ok": False, "error": str(exc)}
+
+
+def check_ipo(form):
+    """R28: organize one IPO's facts."""
+    try:
+        return {"ok": True, "files": {"ipo-notes.json": _canonical(review_ipo(dict(form)))}}
     except InputError as exc:
         return {"ok": False, "error": str(exc)}
 

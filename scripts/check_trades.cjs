@@ -1,4 +1,4 @@
-// Optional R23–R27 smoke test: node scripts/check_trades.cjs BUILD_DIR [PYODIDE_DIR] [SHOTS_DIR]
+// Optional R23–R28 smoke test: node scripts/check_trades.cjs BUILD_DIR [PYODIDE_DIR] [SHOTS_DIR]
 // Requires Playwright and Chrome. PYODIDE_DIR serves the pinned runtime from its npm package when the CDN is unavailable.
 // The page still checks the loader against its integrity hash.
 const { chromium } = require("playwright");
@@ -166,13 +166,53 @@ async function main() {
       await done("plan-result");
       assert.equal(await page.locator("#plan-verdict").innerText(), "Breakeven: ₹500.54");
       await page.click("#plan-home");
+      await page.click("#my-ipo");
+      await fits();
+      await shot("ipo-form");
+      await page.click("#run-ipo");
+      await page.waitForSelector("#error:visible");
+      assert.match(await page.locator("#error").innerText(), /Enter the issue price/);
+      for (const [name, value] of Object.entries({ price: "142", lot: "105", revenue: "500", revenue_before: "400", profit: "50",
+        profit_before: "30", cash: "20", net_worth: "250", roce: "18", debt: "300", issue: "600", ofs: "350", shares: "5",
+        peer_pe: "12", qib: "0.8", individual: "6.5" })) await page.fill(`#ipo-form [name=${name}]`, value);
+      await page.check("#ipo-form [name=funds]");
+      await page.click("#run-ipo");
+      await done("ipo-result");
+      assert.equal(await page.locator("#ipo-verdict").innerText(), "9 of 11 points covered. 6 to look into.");
+      assert.match(await page.locator("#ipo-chance").innerText(), /about 1 in 6\.5/);
+      assert.equal(await page.locator("#ipo-points .finding").count(), 11);
+      await fits();
+      await shot("ipo");
+      await page.uncheck("#ipo-form [name=funds]");
+      assert(await page.isHidden("#ipo-result"));
+      // A runtime file that does not match its hash must never run, and other sites are refused.
+      assert.match(await page.evaluate(() => fetch("https://cdn.jsdelivr.net/npm/other/x.js").catch(e => e.message)), /unverified/);
+      await page.click("#ipo-home");
       await page.click("#review");
       assert(await page.isVisible("#data"));
       assert(await page.isHidden("#trades"));
       assert.deepEqual(problems, []);
       await page.close();
     }
-    console.log("R23–R27 journeys passed at 1280 and 360 px, light and dark.");
+    if (runtime) {
+      for (const bad of ["pyodide.asm.js", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"]) {
+        const page = await browser.newPage();
+        await page.route("https://cdn.jsdelivr.net/**", route => {
+          const file = path.join(runtime, path.basename(new URL(route.request().url()).pathname));
+          if (!fs.existsSync(file)) return route.abort();
+          const body = fs.readFileSync(file);
+          return route.fulfill({ body: path.basename(file) === bad ? Buffer.concat([body, Buffer.from(" ")]) : body,
+            contentType: type(file), headers: { "Access-Control-Allow-Origin": "*" } });
+        });
+        await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
+        await page.click("#trades-sample");
+        await page.waitForSelector("#error:visible, #trade-results:visible", { timeout: 65000 });
+        assert(await page.isHidden("#trade-results"), `${bad} was altered but still ran`);
+        assert.match(await page.locator("#error").innerText(), /did not match its expected contents/);
+        await page.close();
+      }
+    }
+    console.log("R23–R28 journeys passed at 1280 and 360 px, light and dark.");
   } finally {
     await browser.close();
     server.close();

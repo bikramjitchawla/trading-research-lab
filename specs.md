@@ -12,6 +12,7 @@ Version 0.2 draft. Trading Research Lab helps people explore historical stock pr
 | M14 · R23 | Groww order-history review of actual fills | Cumulative `trades` gate and browser smoke test; not yet checked against a real Groww export |
 | M15 · R24 | Backtest trust checks on another tool's trade list | Cumulative `backtest` gate and browser smoke test |
 | M16 · R25–R27 | Charges calculator, broker comparison and share card | Cumulative `share` gate and browser smoke test |
+| M17 · R28 | IPO notes from the offer document, without grey market data | Cumulative `ipo` gate and browser smoke test |
 | Remaining M10–M13 · R19–R22 | Proposed research extensions | Separate data and calculation contracts required before implementation |
 
 The active stage is recorded in [the harness manifest](harness/manifest.json). Implementation status does not certify a passing checkout or a live deployment. [The implementation plan](docs/implementation-plan.md) covers M0–M7. The roadmap below specifies subsequent work.
@@ -181,9 +182,9 @@ In a source checkout the local landing page at `/` uses the R16 Simple/Pro inter
 - **Privacy.** Uploaded files are read by the browser and passed to Python in memory. They are never sent to any server. The only network requests are for the site's own files and the pinned Pyodide runtime (code, not user data). The page says so.
 - **Python boundary.** `browser.evaluate_texts(decisions, candles, config=None, form=None) -> dict` takes file contents as text (config from a file, or from form values via the R14 form rules) and returns `{"ok": true, "files": {name: text}, "summary": {...}}`, where `files` holds `report.html`, `ledger.json`, `summary.json`, `manifest.json`, `config.json`, `decisions.jsonl` and `candles.csv`. These are the same contents `evaluate` produces for the same inputs, and the manifest adds `candles_source: "upload"` and `runtime: "browser"`. On invalid input it returns `{"ok": false, "error": "<R02 error text>"}`. It writes only to a private temporary directory, which it removes.
 - **Build.** The site contains `index.html`, `app.js`, `py/manifest.json` (the shipped Python files and their SHA-256), exactly the modules the browser needs (`__init__`, `contracts`, `numeric`, `engine`, `metrics`, `report`, `webapp`, `browser`, `development-stage.json`) and the synthetic example inputs. It never ships `sources/` (Groww, network code), tests, `local-validation/` or `artifacts/`. The build is deterministic.
-- **Runtime.** Pyodide v0.29.0 is loaded from `https://cdn.jsdelivr.net/pyodide/v0.29.0/full/`, with a Subresource Integrity hash on `pyodide.js`. The `tzdata` package is loaded for time zones. Before importing, the page checks each Python file against its hash in `py/manifest.json`.
+- **Runtime.** Pyodide v0.29.0 is loaded from its versioned npm files at `https://cdn.jsdelivr.net/npm/pyodide@0.29.0/`. `pyodide.js`, `pyodide.asm.js`, the WebAssembly file, the standard library and the lock file must each match a pinned SHA-384 hash. Packages come from `https://cdn.jsdelivr.net/pyodide/v0.29.0/full/` and must match the hash in that lock file. The page refuses any other cross-site request. The `tzdata` package is loaded for time zones. Before importing, the page checks each Python file against its hash in `py/manifest.json`.
 - **Report display.** The report is shown in a sandboxed iframe (`sandbox` with no permissions, `srcdoc`). Downloads are Blob URLs. No user text is inserted as HTML outside the escaped report.
-- **Security headers (vercel.json).** `Content-Security-Policy: default-src 'none'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`, plus `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and a `Permissions-Policy` denying camera, microphone, geolocation and payment.
+- **Security headers (vercel.json).** `Content-Security-Policy: default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/pyodide@0.29.0/ 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net/npm/pyodide@0.29.0/ https://cdn.jsdelivr.net/pyodide/v0.29.0/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`, plus `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and a `Permissions-Policy` denying camera, microphone, geolocation and payment.
 - **Not in the hosted app.** Groww fetch (the CORS and token-exposure rule: create `candles.csv` with `fetch-groww` locally), accounts, server storage, analytics.
 - **Testing.** `evaluate_texts` and the build output are tested offline. The in-browser run is verified manually in a headless browser, because it needs the Pyodide download.
 
@@ -330,6 +331,20 @@ R23 results also price the same closed trades with each supported rate card, and
 ### R27 — M16 · Share card
 
 R23 and R24 results offer an image made on the device. Python supplies every word and number, and JavaScript only draws. Two versions: without rupee amounts (default) and with them, which the user turns on. Neither includes stock names, quantities, prices, order ids, the file name, name or client code. The card says that charges are estimated, shows the site address, and marks the bundled sample "Fictional sample". Nothing is uploaded. Sharing opens the device's share sheet after a tap, or saves a PNG where that is unavailable. Changing results removes the old card.
+
+### R28 — M17 · IPO notes from the offer document
+
+Help a person organize eleven points before an IPO: revenue growth, profit growth, operating cash flow, ROCE and ROE, debt, fresh issue against offer for sale, price against peers, institutional subscription, promoter background, use of funds and business risks. The person types figures from the offer document. Nothing is fetched, and no grey market premium is accepted, shown or linked. SEBI's advisories of 23 November and 16 December 2026 warn against relying on it. There is no score, rating or suggestion to apply.
+
+**Input.** Board (mainboard or SME), broker, issue price (upper end) and lot size are required. Optional company figures are in ₹ crore: revenue and profit for two years, operating cash flow, net worth, borrowings, total issue size and offer for sale. Also ROCE %, shares after the issue in crore, peer P/E, and institutional and individual subscription in times. Three reading points are ticked by the person. A blank stays "open". Never infer it.
+
+**Points** are `open`, `noted` or `look`. `Look` marks are stated rules of thumb: revenue or profit fell; a loss, or a move from loss to profit; profit growth more than double revenue growth and at least 25 points higher; operating cash negative or under half of profit; ROE or ROCE under 10%, or net worth not positive; borrowings above net worth; at least half of the issue is offer for sale; P/E more than 10% above the peer figure, or no profit; institutions under 1 time. ROE uses year-end net worth. P/E = shares after the issue × price / latest profit.
+
+**Application.** Mainboard: one lot, at most ₹2 lakh. SME: two lots, above ₹2 lakh. With final individual subscription of `x` times above 1, the chance is about 1 in `x`. On the mainboard it can be somewhat better, because some people bid for more than one lot.
+
+**Listing table.** Net result for the minimum application at −20%, −10%, 0%, +10% and +20% against the issue price, as examples only. Charges cover one delivery sale at R23 rates. An allotment has no buy order.
+
+**Acceptance** — 105 shares at ₹142 is ₹14,910. Selling at the same price costs ₹56.66 at Groww (brokerage 14.91, exchange, SEBI and IPFT 0.47, GST 2.77, STT 14.91, DP 23.60) and ₹30.81 at Zerodha.
 
 ## Platform release checks
 

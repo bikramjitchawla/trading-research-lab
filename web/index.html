@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/pyodide@0.29.0/ 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net/npm/pyodide@0.29.0/ https://cdn.jsdelivr.net/pyodide/v0.29.0/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="description" content="See what your Groww or Zerodha trades really earned after charges, and where the money went. Your files never leave your device.">
@@ -60,14 +60,17 @@ button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{o
 .downloads a{color:var(--pos)}
 iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 
-#trades,#trade-results,#backtest,#backtest-results,#plan{max-width:860px}
+#trades,#trade-results,#backtest,#backtest-results,#plan,#ipo{max-width:860px}
+#ipo details a{color:var(--accent)}
+#ipo .actions + .privacy{margin-top:14px}
+#ipo .tick{align-items:flex-start;padding:8px 0}
 .duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;margin:18px 0}
 .duo .panel{margin:0}
 .duo h2{font-size:clamp(28px,2.6vw,34px)}
 .share canvas{display:block;width:min(100%,420px);height:auto;border:1px solid var(--line);border-radius:12px;margin:8px 0}
 .tick{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
-#plan-result{border-top:1px solid var(--line);margin-top:24px;padding-top:16px}
-#plan-notes p{color:var(--muted);font-size:14px}
+.result{border-top:1px solid var(--line);margin-top:24px;padding-top:16px}
+.notes p{color:var(--muted);font-size:14px}
 #versions{max-width:160px}
 #trades li,#backtest li{margin:8px 0}
 #trades ol,#backtest ol,#backtest ul{padding-left:22px}
@@ -371,6 +374,11 @@ dialog .actions{justify-content:end}
 <div class="actions"><button id="my-backtest" class="primary">Check my backtest</button><button id="backtest-sample" class="secondary">Try a sample</button></div>
 </section>
 </div>
+<section class="panel" aria-labelledby="ipo-title">
+<h2 id="ipo-title">Researching an IPO?</h2>
+<p>Skip the grey market talk. Check 11 points from the offer document, your chance of getting shares, and what you’d keep after selling charges.</p>
+<div class="actions"><button id="my-ipo" class="primary">Start IPO notes</button></div>
+</section>
 <section class="case-study" aria-labelledby="case-title">
 <div><h2 id="case-title">Where did ₹4 go?</h2>
 <p>In this example, one trade made ₹2 and the other lost ₹2. That left ₹0 before fees.</p></div>
@@ -413,7 +421,7 @@ dialog .actions{justify-content:end}
 <section class="panel" id="plan" hidden>
 <h2 tabindex="-1">Will this trade cover its charges?</h2>
 <p>Enter a stock trade you’re planning. See the breakeven price and what you could win or lose after charges.</p>
-<div id="plan-form">
+<form id="plan-form" novalidate>
 <fieldset class="choice"><legend>First you</legend><label><input type="radio" name="side" value="BUY" checked> Buy</label><label><input type="radio" name="side" value="SHORT"> Sell short</label></fieldset>
 <fieldset class="choice"><legend>Closing it</legend><label><input type="radio" name="kind" value="intraday" checked> Same day</label><label><input type="radio" name="kind" value="delivery"> Another day</label></fieldset>
 <fieldset class="choice"><legend>Broker</legend><label><input type="radio" name="broker" value="groww" checked> Groww</label><label><input type="radio" name="broker" value="zerodha"> Zerodha</label></fieldset>
@@ -422,13 +430,42 @@ dialog .actions{justify-content:end}
 <label>Quantity<input type="number" name="quantity" min="1" step="1" inputmode="numeric" placeholder="20"></label>
 <label>Stop price (₹, optional)<input type="number" name="stop" min="0" step="0.01" inputmode="decimal" placeholder="495"></label>
 <label>Target price (₹, optional)<input type="number" name="target" min="0" step="0.01" inputmode="decimal" placeholder="510"></label>
-</div></div>
+</div></form>
 <div class="actions"><button type="button" class="primary" id="run-plan">Work it out</button><button type="button" class="secondary" id="plan-home">Back</button></div>
-<div id="plan-result" hidden>
+<div class="result" id="plan-result" hidden>
 <h3 class="verdict" id="plan-verdict" tabindex="-1"></h3>
 <div class="summary cards" id="plan-cards"></div>
 <div id="plan-text"></div>
-<div id="plan-notes"></div>
+<div class="notes" id="plan-notes"></div>
+</div>
+</section>
+<section class="panel" id="ipo" hidden>
+<h2 tabindex="-1">Research an IPO</h2>
+<p>Work through 11 points using the company’s offer document. Fill in what you have and leave the rest blank.</p>
+<details><summary>Where do I find the offer document?</summary>
+<p>Search the company’s name with “RHP” (red herring prospectus) on the <a href="https://www.sebi.gov.in/" target="_blank" rel="noopener noreferrer">SEBI</a>, <a href="https://www.nseindia.com/" target="_blank" rel="noopener noreferrer">NSE</a> or <a href="https://www.bseindia.com/" target="_blank" rel="noopener noreferrer">BSE</a> website. Your broker’s IPO page usually links to it too.</p>
+<p>Check the units. Many documents use ₹ lakh or ₹ million. ₹100 lakh is ₹1 crore, and ₹10 million is ₹1 crore.</p></details>
+<form id="ipo-form" novalidate>
+<fieldset class="choice"><legend>Type of IPO</legend><label><input type="radio" name="board" value="mainboard" checked> Mainboard</label><label><input type="radio" name="board" value="sme"> SME</label></fieldset>
+<fieldset class="choice"><legend>Broker, for selling charges</legend><label><input type="radio" name="broker" value="groww" checked> Groww</label><label><input type="radio" name="broker" value="zerodha"> Zerodha</label></fieldset>
+<h3>The offer</h3><div class="grid"><label>Issue price, upper end (₹)<input type="text" name="price" inputmode="decimal" autocomplete="off" placeholder="142"></label><label>Shares in one lot<input type="text" name="lot" inputmode="decimal" autocomplete="off" placeholder="105"></label><label>Total issue size (₹ crore)<input type="text" name="issue" inputmode="decimal" autocomplete="off"></label><label>Offer for sale part (₹ crore)<input type="text" name="ofs" inputmode="decimal" autocomplete="off"></label><label>Shares after the issue (crore)<input type="text" name="shares" inputmode="decimal" autocomplete="off"></label><label>Average P/E of similar companies<input type="text" name="peer_pe" inputmode="decimal" autocomplete="off"></label></div>
+<h3>The business, in ₹ crore</h3><div class="grid"><label>Revenue, latest year<input type="text" name="revenue" inputmode="decimal" autocomplete="off"></label><label>Revenue, year before<input type="text" name="revenue_before" inputmode="decimal" autocomplete="off"></label><label>Profit after tax, latest year<input type="text" name="profit" inputmode="decimal" autocomplete="off"></label><label>Profit after tax, year before<input type="text" name="profit_before" inputmode="decimal" autocomplete="off"></label><label>Operating cash flow, latest year<input type="text" name="cash" inputmode="decimal" autocomplete="off"></label><label>Net worth<input type="text" name="net_worth" inputmode="decimal" autocomplete="off"></label><label>Total borrowings<input type="text" name="debt" inputmode="decimal" autocomplete="off"></label><label>ROCE (%)<input type="text" name="roce" inputmode="decimal" autocomplete="off"></label></div>
+<h3>Bids so far, in times</h3><div class="grid"><label>Institutions (QIB)<input type="text" name="qib" inputmode="decimal" autocomplete="off"></label><label>Individuals (retail)<input type="text" name="individual" inputmode="decimal" autocomplete="off"></label></div>
+<h3>Tick after you read</h3>
+<label class="tick"><input type="checkbox" name="promoters"> <span><strong>Promoter background</strong><small>Past record, court cases, pledged shares and deals with their own companies</small></span></label>
+<label class="tick"><input type="checkbox" name="funds"> <span><strong>Use of funds</strong><small>Growth, repaying loans, or vague ‘general corporate purposes’</small></span></label>
+<label class="tick"><input type="checkbox" name="risks"> <span><strong>Business risks</strong><small>Few customers or suppliers, unpaid dues, anything that could stop the business</small></span></label>
+</form>
+<div class="actions"><button type="button" class="primary" id="run-ipo">See my notes</button><button type="button" class="secondary" id="ipo-home">Back</button></div>
+<p class="privacy">No grey market premium here. It’s unofficial, and SEBI has warned investors not to rely on it.</p>
+<div class="result" id="ipo-result" hidden>
+<h3 class="verdict" id="ipo-verdict" tabindex="-1"></h3>
+<div class="summary cards" id="ipo-cards"></div>
+<p id="ipo-chance"></p>
+<div id="ipo-points"></div>
+<h3>If you get shares and sell on listing day</h3>
+<div id="ipo-listing"></div>
+<div class="notes" id="ipo-notes"></div>
 </div>
 </section>
 <section class="panel" id="backtest" hidden>
@@ -627,7 +664,7 @@ dialog .actions{justify-content:end}
 <button id="discard" value="discard">Discard draft</button>
 </form>
 </dialog>
-<script src="https://cdn.jsdelivr.net/pyodide/v0.29.0/full/pyodide.js" integrity="sha384-l95tshxQlbjf4kdyWZf10uUL5Dw8/iN9q16SQ+ttOEWA8SN0cLG6BGDGY17GxToh" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/pyodide@0.29.0/pyodide.js" integrity="sha384-l95tshxQlbjf4kdyWZf10uUL5Dw8/iN9q16SQ+ttOEWA8SN0cLG6BGDGY17GxToh" crossorigin="anonymous"></script>
 <script src="app.js"></script>
 </body>
 </html>

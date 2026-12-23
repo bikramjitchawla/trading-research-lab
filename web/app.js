@@ -2,7 +2,41 @@
 // Trading Research Lab, hosted browser app (R15). Everything runs client-side:
 // uploaded files are handed to Python (Pyodide) in memory and never sent anywhere.
 
-const PYODIDE_INDEX = "https://cdn.jsdelivr.net/pyodide/v0.29.0/full/";
+const PYODIDE_INDEX = "https://cdn.jsdelivr.net/npm/pyodide@0.29.0/";
+const PYODIDE_PACKAGES = "https://cdn.jsdelivr.net/pyodide/v0.29.0/full/";
+// Every runtime file must match its hash. The lock file then carries the hash of each package.
+const RUNTIME_HASHES = {
+  "pyodide.asm.js": "sha384-1f96lrZKk67dKvd6QqPEidTMRyy9+sTf+QYg91tq5t5PDb1SpXr90OVGvzrKEzIT",
+  "pyodide.asm.wasm": "sha384-dNuP/qbAebACerkAy9ze2scAkjDyh4EdwW/M+Bg045JEGHo10nYCEMzy5Wy1kN/6",
+  "python_stdlib.zip": "sha384-oa6Q+KDuJ1rwWXBzkExpOcmJuBMQU4AVou2EyfOx9qlOfokyTAp8ODdvSkoFy8EV",
+  "pyodide-lock.json": "sha384-Z2TAKMhz+cbLtPAuDMu5/scZVWk2FUq5DAPt8hlFAqKbAKKkKpLMssrfltaIXx7o"
+};
+const RUNTIME_ERROR = "The Python runtime could not be loaded or did not match its expected contents. Check your connection and reload.";
+let runtimeFailed = () => {};
+const browserFetch = window.fetch.bind(window);
+window.fetch = (resource, options = {}) => {
+  const url = new URL(resource instanceof Request ? resource.url : resource, location.href);
+  if (url.origin === location.origin) return browserFetch(resource, options);
+  const integrity = url.href.startsWith(PYODIDE_INDEX) ? RUNTIME_HASHES[url.href.slice(PYODIDE_INDEX.length)]
+    : url.href.startsWith(PYODIDE_PACKAGES) ? options.integrity : undefined;
+  if (!integrity) return Promise.reject(new Error(`Refusing to load an unverified file: ${url.pathname}`));
+  // Pyodide can wait forever after a failed file, so report the failure ourselves.
+  return browserFetch(url.href, { ...options, integrity }).then(response => {
+    if (!response.ok) runtimeFailed(new Error(RUNTIME_ERROR));
+    return response;
+  }, error => { runtimeFailed(new Error(RUNTIME_ERROR)); throw error; });
+};
+function loadRuntimeScript() {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = `${PYODIDE_INDEX}pyodide.asm.js`;
+    script.integrity = RUNTIME_HASHES["pyodide.asm.js"];
+    script.crossOrigin = "anonymous";
+    script.onload = resolve;
+    script.onerror = () => { script.remove(); reject(new Error(RUNTIME_ERROR)); };
+    document.head.append(script);
+  });
+}
 const INPUT_DIR = "/tmp/trl-input";
 const FILE_ORDER = ["report.html", "ledger.json", "summary.json", "manifest.json", "config.json",
   "decisions.jsonl", "candles.csv"];
@@ -55,7 +89,10 @@ function getRuntime() {
         throw new Error("The Python runtime could not be loaded (blocked or offline). Check your connection and reload.");
       }
       setStatus("Loading the Python runtime (first time only, about 10 MB)…", true);
-      const py = await loadPyodide({ indexURL: PYODIDE_INDEX });
+      await loadRuntimeScript();
+      const failed = new Promise((_, reject) => { runtimeFailed = reject; });
+      const py = await Promise.race([loadPyodide({ indexURL: PYODIDE_INDEX, packageBaseUrl: PYODIDE_PACKAGES }), failed]);
+      runtimeFailed = () => {};
       await py.loadPackage("tzdata");
       setStatus("Loading the evaluator…", true);
       const response = await fetch("py/manifest.json", { cache: "no-cache" });
@@ -348,6 +385,55 @@ function renderPlan(files) {
   setStatus("Done. Everything ran on this device.");
 }
 
+function renderIpo(files) {
+  const notes = JSON.parse(files["ipo-notes.json"]);
+  $("ipo-verdict").textContent = notes.headline;
+  const cards = [["Smallest application", inr(notes.application.amount), ""],
+    ["Shares", `${notes.application.quantity.toLocaleString("en-IN")} (${notes.application.lots} ${notes.application.lots === 1 ? "lot" : "lots"})`, ""]];
+  if (notes.pe != null) cards.push(["P/E at this price", notes.pe.toFixed(1), ""]);
+  if (notes.company_value_crore != null) cards.push(["Company value", `${inr(notes.company_value_crore)} crore`, ""]);
+  showCards($("ipo-cards"), cards);
+  $("ipo-chance").textContent = notes.chance || "";
+  const words = { look: "Look into this", noted: "Noted", open: "Still to do" };
+  $("ipo-points").replaceChildren(...notes.points.map(point => {
+    const item = make("div", undefined, "finding");
+    item.append(make("small", words[point.status], point.status === "look" ? "neg" : ""), make("h3", point.title),
+      make("p", point.text), make("p", `Where: ${point.where}`, "privacy"));
+    return item;
+  }));
+  $("ipo-listing").replaceChildren(table(["If it lists at", "You keep", "Price", "Selling charges"], notes.listing.map(row =>
+    [row.move === 0 ? "Issue price" : `${Math.abs(row.move)}% ${row.move > 0 ? "above" : "below"}`, { money: row.net },
+      `₹${PRICE.format(row.price)}`, inr(row.charges)]), "Result after selling on listing day"));
+  $("ipo-notes").replaceChildren(...notes.disclosures.map(text => make("p", text)));
+  $("ipo-result").hidden = false;
+  setStatus("Done. Everything ran on this device.");
+}
+
+// A form whose answer appears below it (R25, R28).
+function setupForm(kind, render) {
+  const form = $(`${kind}-form`), result = $(`${kind}-result`);
+  $(`my-${kind}`).onclick = () => navigate(kind);
+  $(`${kind}-home`).onclick = () => navigate("landing");
+  $(`run-${kind}`).onclick = async () => {
+    const options = {};
+    for (const el of form.querySelectorAll("input")) {
+      if (!["radio", "checkbox"].includes(el.type) || el.checked) options[el.name] = el.value;
+    }
+    await perform(async () => render(await processFile(kind, null, options)));
+    if (!result.hidden) {
+      result.scrollIntoView({ block: "start" });
+      $(`${kind}-verdict`).focus({ preventScroll: true });
+    }
+  };
+  form.addEventListener("input", () => { result.hidden = true; showError(""); });
+  form.addEventListener("submit", event => event.preventDefault());
+  form.addEventListener("keydown", event => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    $(`run-${kind}`).click();
+  });
+}
+
 function showComparison(comparison) {
   const box = $("comparison");
   box.replaceChildren();
@@ -367,7 +453,7 @@ function tradeTable(trades) {
 }
 
 function showResults(id, heading) {
-  for (const other of ["landing", "flow", "trades", "backtest", "plan"]) $(other).hidden = true;
+  for (const other of ["landing", "flow", "trades", "backtest", "plan", "ipo"]) $(other).hidden = true;
   $(id).hidden = false;
   setStatus("Done. Everything ran on this device.");
   $(heading).focus();
@@ -443,7 +529,7 @@ function renderTrades(files, name, sample) {
   showResults("trade-results", "verdict");
 }
 
-// kind is "trades" (R23), "backtest" (R24, with options) or "plan" (R25, options only).
+// kind is "trades" (R23), "backtest" (R24, with options) or "plan" and "ipo" (R25, R28, options only).
 async function processFile(kind, bytes, options = {}) {
   let out;
   if (typeof processLocalFile === "function") out = await processLocalFile(kind, bytes, options);
@@ -452,8 +538,9 @@ async function processFile(kind, bytes, options = {}) {
     setStatus("Checking your trades…", true);
     let input, result;
     try {
-      input = py.toPy(kind === "plan" ? options : bytes);
+      input = py.toPy(bytes || options);
       result = kind === "trades" ? mod.review_trades(input) : kind === "plan" ? mod.calculate_plan(input)
+        : kind === "ipo" ? mod.check_ipo(input)
         : mod.check_backtest(input, options.versions, options.broker);
       out = result.toJs({ dict_converter: Object.fromEntries });
     } finally {
@@ -497,13 +584,14 @@ function clearResults() {
   $("lesson").replaceChildren();
   $("downloads").replaceChildren();
   $("source").textContent = "";
-  $("trade-results").hidden = $("backtest-results").hidden = $("plan-result").hidden = true;
+  $("trade-results").hidden = $("backtest-results").hidden = $("plan-result").hidden = $("ipo-result").hidden = true;
   setupShare($("trade-share"));
   setupShare($("backtest-share"));
   for (const id of ["trade-source", "verdict", "trade-cards", "trade-warnings", "findings", "curve", "breakdowns",
     "trade-table", "trade-notes", "trade-downloads", "backtest-source", "backtest-verdict", "backtest-text", "backtest-cards",
     "backtest-warnings", "backtest-checks", "backtest-curve", "backtest-slippage", "backtest-trades", "backtest-notes",
-    "backtest-downloads", "comparison", "plan-verdict", "plan-cards", "plan-text", "plan-notes"]) $(id).replaceChildren();
+    "backtest-downloads", "comparison", "plan-verdict", "plan-cards", "plan-text", "plan-notes",
+    "ipo-verdict", "ipo-cards", "ipo-chance", "ipo-points", "ipo-listing", "ipo-notes"]) $(id).replaceChildren();
   for (const url of objectUrls) URL.revokeObjectURL(url);
   objectUrls = [];
 }
@@ -526,6 +614,7 @@ function navigate(next) {
   $("trades").hidden = next !== "trades";
   $("backtest").hidden = next !== "backtest";
   $("plan").hidden = next !== "plan";
+  $("ipo").hidden = next !== "ipo";
   $("flow").hidden = !steps.includes(next);
   $("example").hidden = next === "data";
   $("resume").hidden = !dirty;
@@ -569,22 +658,8 @@ $("review-orders").onclick = () => {
   perform(async () => renderTrades(await processFile("trades", await readInput($("orders"))), file.name, false));
 };
 $("my-backtest").onclick = $("backtest-back").onclick = () => navigate("backtest");
-$("my-plan").onclick = () => navigate("plan");
-$("plan-home").onclick = () => navigate("landing");
-$("run-plan").onclick = async () => {
-  const options = {};
-  for (const el of $("plan-form").querySelectorAll("input")) if (el.type !== "radio" || el.checked) options[el.name] = el.value;
-  await perform(async () => renderPlan(await processFile("plan", null, options)));
-  if (!$("plan-result").hidden) {
-    $("plan-result").scrollIntoView({ block: "start" });
-    $("plan-verdict").focus({ preventScroll: true });
-  }
-};
-$("plan-form").addEventListener("input", () => {
-  $("plan-result").hidden = true;
-  showError("");
-});
-$("plan-form").addEventListener("keydown", event => { if (event.key === "Enter") $("run-plan").click(); });
+setupForm("plan", renderPlan);
+setupForm("ipo", renderIpo);
 $("backtest-home").onclick = () => navigate("landing");
 $("backtest-sample").onclick = $("backtest-example").onclick = sampleBacktest;
 $("run-backtest").onclick = () => {

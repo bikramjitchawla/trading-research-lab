@@ -85,3 +85,7 @@ Add `trust.py` for six checks on a closed-trade list, sharing the R23 rate card.
 ## M16 — Calculator, broker comparison and share card (R25–R27, complete 2026-12-23)
 
 Add `plan.py` on the R23 rate card, price R23 pairs with each broker's card, and supply share-card text from Python for a canvas to draw. Gate with `python3 scripts/check.py --stage share` and `scripts/check_trades.cjs`.
+
+## M17 — IPO notes and security fixes (R28, R13, R15, R23, complete 2026-12-23)
+
+Add `ipo.py` for eleven points typed from an offer document. Gate with `python3 scripts/check.py --stage ipo` and `scripts/check_trades.cjs`, which also alters each runtime file and expects a refusal.

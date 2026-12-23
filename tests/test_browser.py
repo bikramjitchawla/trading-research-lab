@@ -17,11 +17,11 @@ from ai_trading_report_card.browser import evaluate_paths, evaluate_texts
 from ai_trading_report_card.webapp import FORM_DEFAULTS
 from support import EXAMPLES, ROOT
 
-SPEC_CSP = ("default-src 'none'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; "
-            "connect-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+SPEC_CSP = ("default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/pyodide@0.29.0/ 'wasm-unsafe-eval'; "
+            "connect-src 'self' https://cdn.jsdelivr.net/npm/pyodide@0.29.0/ https://cdn.jsdelivr.net/pyodide/v0.29.0/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
             "frame-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 SHIPPED_PY = {'__init__.py', 'contracts.py', 'numeric.py', 'engine.py', 'metrics.py', 'report.py', 'webapp.py',
-              'browser.py', 'trades.py', 'trust.py', 'plan.py', 'development-stage.json'}
+              'browser.py', 'trades.py', 'trust.py', 'plan.py', 'ipo.py', 'development-stage.json'}
 
 
 def example(name):
@@ -164,12 +164,16 @@ class BuildTests(unittest.TestCase):
         app = (self.out / 'app.js').read_text()
         scripts = re.findall(r'<script\b[^>]*>', page)
         self.assertEqual(len(scripts), 2)
-        self.assertRegex(scripts[0], r'src="https://cdn\.jsdelivr\.net/pyodide/v0\.29\.0/full/pyodide\.js"')
+        self.assertRegex(scripts[0], r'src="https://cdn\.jsdelivr\.net/npm/pyodide@0\.29\.0/pyodide\.js"')
         self.assertRegex(scripts[0], r'integrity="sha384-[A-Za-z0-9+/=]{64}"')
         self.assertIn('crossorigin="anonymous"', scripts[0])
         self.assertIn('src="app.js"', scripts[1])
         self.assertNotRegex(page, r'<script>\s*\S')  # no inline script
-        self.assertIn('https://cdn.jsdelivr.net/pyodide/v0.29.0/full/', app)
+        self.assertIn('https://cdn.jsdelivr.net/npm/pyodide@0.29.0/', app)
+        # Every runtime file is pinned, and anything else from another site is refused.
+        self.assertEqual(set(re.findall(r'"(py[\w.-]+)": "sha384-[A-Za-z0-9+/]{64}"', app)),
+                         {'pyodide.asm.js', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json'})
+        self.assertIn('Refusing to load an unverified file', app)
         meta_csp = re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', page).group(1)
         self.assertEqual(meta_csp + "; frame-ancestors 'none'", SPEC_CSP)  # meta cannot carry frame-ancestors
         self.assertIn('sandbox', re.search(r'<iframe[^>]*>', page).group(0))
