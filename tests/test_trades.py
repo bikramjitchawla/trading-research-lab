@@ -52,6 +52,12 @@ def as_xlsx(rows, *, shared=True, first_sheet=None):
 
 DAY = [row('BUY', 10, 15000, '02-11-2026 09:20 AM', 'A1'), row('SELL', 10, 15100, '02-11-2026 10:05 AM', 'A2')]
 
+ZERODHA = '''symbol,isin,trade_date,exchange,segment,series,trade_type,auction,quantity,price,trade_id,order_id,order_execution_time
+INFY,INE009A01021,2026-11-02,NSE,EQ,EQ,buy,false,7,1500,101,9001,2026-11-02T09:20:00
+INFY,INE009A01021,2026-11-02,NSE,EQ,EQ,buy,false,3,1500,102,9001,2026-11-02T09:20:01
+INFY,INE009A01021,2026-11-02,NSE,EQ,EQ,sell,false,10,1510,103,9002,2026-11-02T10:05:00
+'''
+
 
 class TradeReviewTests(unittest.TestCase):
     def test_same_day_trade_by_hand(self):
@@ -159,8 +165,10 @@ class TradeReviewTests(unittest.TestCase):
             'No order table': b'a,b\n1,2\n',
             'No executed orders': as_csv([]),
             'Could not read this Excel': b'PK\x03\x04broken',
-            'UTF-8': b'\xff\xfe\x00',
-            'Choose your Groww': b' ',
+            '.xlsx or .csv file from your broker': b'\xff\xfe\x00',
+            'Choose your Groww or Zerodha': b' ',
+            'locked with a password': b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1' + b'\x00' * 64,
+            'shortened by a spreadsheet': as_csv([row('BUY', 1, 100, '02-11-2026 09:20 AM', '1.1E+15')]),
         }
         for message, data in cases.items():
             with self.subTest(message):
@@ -168,6 +176,27 @@ class TradeReviewTests(unittest.TestCase):
         hostile = as_xlsx(DAY, first_sheet='<!DOCTYPE x [<!ENTITY a "b">]><worksheet/>')
         with self.assertRaises(InputError):
             review_orders(hostile)
+
+    def test_zerodha_tradebook_by_hand(self):
+        """Brokerage 0.03% of 30,100 = 9.03. Exchange+SEBI+IPFT 0.95417. GST 18% of 9.98417 = 1.7971506.
+        STT 3.775. Stamp 0.45. Total 16.0063206."""
+        review = review_orders(ZERODHA.encode())
+        trade, = review['trades']
+        self.assertEqual((review['source'], trade['gross'], trade['charges']), ('Zerodha', 100, 16.0063206))
+        self.assertIn('Zerodha rates', review['disclosures'][0])
+        self.assertIn('Groww rates', review_orders(as_csv(DAY))['disclosures'][0])
+        spaced = ZERODHA.replace('trade_type', 'Trade Type').replace('order_execution_time', 'Order Execution Time')
+        self.assertEqual(review_orders(('Client ID,AB1234\n\n' + spaced).encode())['trades'], review['trades'])
+
+    def test_zerodha_delivery_by_hand(self):
+        """No brokerage. Value 1,000 + 1,200: venue 0.0000317 x 2200 = 0.06974, GST 0.0125532, STT 2.2, stamp 0.15,
+        DP 13 + 18% = 15.34. Total 17.7722932."""
+        rows = ZERODHA.replace('7,1500,', '7,100,').replace('3,1500,', '3,100,').replace('10,1510,', '10,120,')
+        trade, = review_orders(rows.replace('2026-11-02T10:05', '2026-11-04T10:05').encode())['trades']
+        self.assertEqual((trade['kind'], trade['costs']['brokerage'], trade['charges']), ('delivery', 0, 17.7722932))
+
+    def test_zerodha_futures_and_options_are_refused(self):
+        self.assertIn('not an equity trade', review_trades(ZERODHA.replace(',EQ,EQ,buy', ',FO,,buy', 1).encode())['error'])
 
     def test_repeated_rows_and_possible_split_warn(self):
         self.assertIn('repeat', review_orders(as_csv(DAY + DAY[:1]))['warnings'][0])

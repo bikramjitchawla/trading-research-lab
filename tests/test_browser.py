@@ -21,7 +21,7 @@ SPEC_CSP = ("default-src 'none'; script-src 'self' https://cdn.jsdelivr.net 'was
             "connect-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
             "frame-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 SHIPPED_PY = {'__init__.py', 'contracts.py', 'numeric.py', 'engine.py', 'metrics.py', 'report.py', 'webapp.py',
-              'browser.py', 'trades.py', 'development-stage.json'}
+              'browser.py', 'trades.py', 'trust.py', 'development-stage.json'}
 
 
 def example(name):
@@ -128,7 +128,8 @@ class BuildTests(unittest.TestCase):
         files = set(self.tree(self.out))
         expected = {'index.html', 'app.js', 'icon.svg', 'py/manifest.json', self.build.MARKER}
         expected |= {f'py/ai_trading_report_card/{n}' for n in SHIPPED_PY}
-        expected |= {f'examples/{n}' for n in ('decisions.jsonl', 'candles.csv', 'config.json', 'order-history.csv')}
+        expected |= {f'examples/{n}' for n in ('decisions.jsonl', 'candles.csv', 'config.json', 'order-history.csv',
+                                               'strategy-trades.csv')}
         self.assertEqual(files, expected)
         self.assertFalse(any('sources' in f or 'groww' in f.lower() or 'test' in f for f in files))
 

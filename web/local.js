@@ -1,9 +1,10 @@
 "use strict";
-async function processLocalTrades(orders) {
+async function processLocalFile(kind, file, options) {
   const body = new FormData();
   body.append("form_token", document.querySelector('meta[name="form-token"]').content);
-  body.append("orders", new Blob([orders]), "orders");
-  const response = await fetch("/guided/trades", { method: "POST", mode: "same-origin", body });
+  body.append("orders", new Blob([file]), "orders");
+  for (const [name, value] of Object.entries(options)) body.append(name, value);
+  const response = await fetch(`/guided/${kind}`, { method: "POST", mode: "same-origin", body });
   if (!response.ok) throw new Error(await response.text());
   return response.json();
 }

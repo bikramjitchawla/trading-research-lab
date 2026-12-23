@@ -14,6 +14,7 @@ from .contracts import InputError, load_bundle
 from .engine import evaluate_bundle
 from .report import render_report
 from .trades import review_orders, trades_csv
+from .trust import check_trades
 from .webapp import config_from_form
 
 FILE_ORDER = ("report.html", "ledger.json", "summary.json", "manifest.json", "config.json", "decisions.jsonl",
@@ -27,6 +28,15 @@ def review_trades(data):
     except InputError as exc:
         return {"ok": False, "error": str(exc)}
     return {"ok": True, "files": {"trade-review.json": _canonical(review), "trades.csv": trades_csv(review)}}
+
+
+def check_backtest(data, versions=1, broker="groww"):
+    """R24: check a backtest's trade list. Same result shape as review_trades."""
+    try:
+        result = check_trades(_bytes(data, "trade list"), versions, broker)
+    except InputError as exc:
+        return {"ok": False, "error": str(exc)}
+    return {"ok": True, "files": {"backtest-check.json": _canonical(result), "trades.csv": trades_csv(result)}}
 
 
 def _bytes(value, label):

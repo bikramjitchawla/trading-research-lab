@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<meta name="description" content="See what your Groww trades really earned after charges, and where the money went. Your files never leave your device.">
+<meta name="description" content="See what your Groww or Zerodha trades really earned after charges, and where the money went. Your files never leave your device.">
 <title>Trading Research Lab — what your trades earned after charges</title>
 <style>
 :root{color-scheme:light dark;scrollbar-gutter:stable;--bg:#fff;--fg:#171824;--display:Georgia,"Times New Roman",serif;--tint:#f4f1ff;--tint-line:#dcd4fc;--fall:#b24737;--muted:#606479;--line:#dedee6;--field:#79798d;--panel:white;--input:#fdfdff;--pos:#087452;--neg:#b03628;--accent:#5639c6;--on-accent:white;}
@@ -60,18 +60,22 @@ button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{o
 .downloads a{color:var(--pos)}
 iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 
-#trades,#trade-results{max-width:860px}
+#trades,#trade-results,#backtest,#backtest-results{max-width:860px}
+#versions{max-width:160px}
+#trades li,#backtest li{margin:8px 0}
+#trades ol,#backtest ol,#backtest ul{padding-left:22px}
+#trades details a,#backtest details a{color:var(--accent)}
 .verdict{font:400 clamp(28px,4.4vw,42px)/1.14 var(--display);letter-spacing:-.03em;margin:4px 0 6px}
 .finding{border-top:1px solid var(--line);padding:16px 0}
 .finding h3{margin:0 0 4px}
 .finding p{margin:0;max-width:65ch}
 .finding small{font-weight:600}
-#curve{margin:20px 0}
-#trade-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));margin-bottom:0;border-bottom:0}
-#trade-cards .card{min-width:0}
-#curve svg{width:100%;height:auto;display:block}
-#curve .line{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke}
-#curve .zero{stroke:var(--field);stroke-dasharray:3 4;vector-effect:non-scaling-stroke}
+.curve{margin:20px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));margin-bottom:0;border-bottom:0}
+.cards .card{min-width:0}
+.curve svg{width:100%;height:auto;display:block}
+.curve .line{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.curve .zero{stroke:var(--field);stroke-dasharray:3 4;vector-effect:non-scaling-stroke}
 .table{overflow-x:auto;margin:8px 0 18px}
 .table table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
 .table th,.table td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -288,7 +292,7 @@ dialog .actions{justify-content:end}
 <div id="landing">
 <div class="hero"><div>
 <h1 tabindex="-1">What did your trades earn after costs?</h1>
-<p>Add your Groww order history. See your real result, how much went to charges and which trades cost you most.</p>
+<p>Add your order file from Groww or Zerodha. See your real result, how much went to charges and which trades cost you most.</p>
 <div class="actions">
 <button id="my-trades" class="primary">Review my trades</button>
 <button id="trades-sample" class="secondary">Try a sample</button>
@@ -348,6 +352,11 @@ dialog .actions{justify-content:end}
 </svg>
 <figcaption>Fictional price history</figcaption>
 </figure></div>
+<section class="panel" aria-labelledby="trust-title">
+<h2 id="trust-title">Can you trust your backtest?</h2>
+<p>Upload the trades from any backtesting tool. Six checks show whether the result holds up after charges, or rests on a few lucky trades.</p>
+<div class="actions"><button id="my-backtest" class="primary">Check my backtest</button><button id="backtest-sample" class="secondary">Try a sample</button></div>
+</section>
 <section class="case-study" aria-labelledby="case-title">
 <div><h2 id="case-title">Where did ₹4 go?</h2>
 <p>In this example, one trade made ₹2 and the other lost ₹2. That left ₹0 before fees.</p></div>
@@ -362,25 +371,77 @@ dialog .actions{justify-content:end}
 </section>
 </div>
 <section class="panel" id="trades" hidden>
-<h2 tabindex="-1">Review your Groww trades</h2>
-<p>Choose your stocks order history. You’ll see what you earned after charges and where the money went. No stop prices or price files needed.</p>
-<label>Groww order history · .xlsx or .csv<input type="file" id="orders" accept=".xlsx,.csv" aria-describedby="orders-privacy"></label>
+<h2 tabindex="-1">Review your trades</h2>
+<p>Check whether your calls made money. Add your order file from Groww or Zerodha to see what you earned after charges, and which trades cost you.</p>
+<label>Groww or Zerodha file · .xlsx or .csv<input type="file" id="orders" accept=".xlsx,.csv" aria-describedby="orders-privacy"></label>
 <p class="privacy" id="orders-privacy">Your file stays on this device. Your name and client code are skipped.</p>
 <div class="actions"><button type="button" class="primary" id="review-orders">Review my trades</button><button type="button" class="secondary" id="orders-example">Try a sample</button></div>
-<details><summary>How do I get this file from Groww?</summary>
-<ol><li>In Groww, tap your profile picture, then <strong>Reports</strong>.</li>
-<li>Under <strong>Stocks</strong>, choose <strong>Order history</strong>. Don’t use the P&amp;L or holdings report.</li>
-<li>Pick your dates and download. If you hold shares, start from your first purchase so sales match the right buys.</li>
-<li>Choose that file here without editing it.</li></ol></details>
+<h3>How to get your file</h3>
+<details open><summary>From Groww</summary>
+<ol><li>Open your profile, then <strong>Reports</strong>.</li>
+<li>Under <strong>Transactions</strong>, choose <strong>Stocks order history</strong>.</li>
+<li>Pick your dates and download the Excel file.</li>
+<li>If it asks for a password, Groww says it is your PAN in capital letters. Open the file on your device, save a copy without the password, and choose that copy here.</li></ol>
+</details>
+<details><summary>From Zerodha</summary>
+<ol><li>Log in to <a href="https://console.zerodha.com/reports/tradebook" target="_blank" rel="noopener noreferrer">Zerodha Console ↗</a>, not the Kite trading screen.</li>
+<li>Open <strong>Reports</strong>, then <strong>Tradebook</strong>.</li>
+<li>Set the segment to <strong>Equity</strong>, pick your dates and click the arrow.</li>
+<li>Download it as CSV or XLSX and choose it here without editing it.</li></ol>
+</details>
+<details><summary>Which dates, and which report?</summary>
+<p>Pick a period where you both bought and sold. If you hold shares, start from your first purchase so sales match the right buys.</p>
+<p>Don’t use the P&amp;L, tax or holdings reports. They leave out order times. Options and futures aren’t supported yet.</p>
+</details>
+<p class="privacy">Never type your PAN or a broker password on this site. It never asks for them.</p>
 <div class="actions"><button type="button" class="secondary" id="trades-home">Back</button></div>
+</section>
+<section class="panel" id="backtest" hidden>
+<h2 tabindex="-1">Check your backtest</h2>
+<p>Choose the list of closed trades from your backtesting tool. Stocks only for now.</p>
+<label>Backtest trades · .csv or .xlsx<input type="file" id="backtest-file" accept=".xlsx,.csv" aria-describedby="backtest-privacy"></label>
+<p class="privacy" id="backtest-privacy">Your file stays on this device.</p>
+<fieldset class="choice"><legend>Whose charges should we use?</legend>
+<label><input type="radio" name="backtest_broker" value="groww" checked> Groww</label>
+<label><input type="radio" name="backtest_broker" value="zerodha"> Zerodha</label></fieldset>
+<label for="versions">How many versions of this strategy did you try?</label>
+<input type="number" id="versions" value="1" min="1" max="10000" step="1" inputmode="numeric" aria-describedby="versions-help">
+<p class="privacy" id="versions-help">Count every change to a rule or number. The more you try, the easier it is to find a good result by luck.</p>
+<div class="actions"><button type="button" class="primary" id="run-backtest">Check my backtest</button><button type="button" class="secondary" id="backtest-example">Try a sample</button></div>
+<h3>How to get your file</h3>
+<details open><summary>What the file needs</summary>
+<p>One row per closed trade, with these columns:</p>
+<p><code>Symbol, Side, Quantity, Entry time, Entry price, Exit time, Exit price</code></p>
+<ul><li><strong>Side</strong> is BUY if you bought first, or SHORT if you sold first.</li>
+<li><strong>Times</strong> look like 2026-11-02 09:45. A date alone also works.</li>
+<li><strong>Prices</strong> are per share, before charges.</li></ul>
+<p><a href="examples/strategy-trades.csv" download="backtest-template.csv">Download the template (.csv)</a> and replace its fictional rows.</p></details>
+<details><summary>Getting it from your backtesting tool</summary>
+<ol><li>Open the backtest result and find its trade list or trade log.</li>
+<li>Export it as CSV or Excel.</li>
+<li>Copy the matching columns into the template. If a tool lists the entry and exit on separate rows, join them into one row.</li></ol></details>
+<div class="actions"><button type="button" class="secondary" id="backtest-home">Back</button></div>
+</section>
+<section class="panel" id="backtest-results" hidden>
+<div class="row"><p id="backtest-source" class="privacy"></p><button type="button" class="secondary" id="backtest-back">Back</button></div>
+<h2 class="verdict" id="backtest-verdict" tabindex="-1"></h2>
+<p id="backtest-text"></p>
+<div class="summary cards" id="backtest-cards"></div>
+<div id="backtest-warnings"></div>
+<div id="backtest-checks"></div>
+<figure class="curve" id="backtest-curve"></figure>
+<details><summary>If your prices were slightly worse</summary><div id="backtest-slippage"></div></details>
+<details><summary>All trades after charges</summary><div id="backtest-trades"></div></details>
+<details><summary>How this was worked out</summary><div id="backtest-notes"></div></details>
+<details><summary>Download results</summary><div class="downloads" id="backtest-downloads"></div></details>
 </section>
 <section class="panel" id="trade-results" hidden>
 <div class="row"><p id="trade-source" class="privacy"></p><button type="button" class="secondary" id="trades-back">Back</button></div>
 <h2 class="verdict" id="verdict" tabindex="-1"></h2>
-<div class="summary" id="trade-cards"></div>
+<div class="summary cards" id="trade-cards"></div>
 <div id="trade-warnings"></div>
 <div id="findings"></div>
-<figure id="curve"></figure>
+<figure class="curve" id="curve"></figure>
 <h3>Where it came from</h3>
 <div id="breakdowns"></div>
 <details id="all-trades"><summary>All closed trades</summary><div id="trade-table"></div></details>

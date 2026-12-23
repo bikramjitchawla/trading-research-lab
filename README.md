@@ -41,11 +41,18 @@ An agent can explain every trade convincingly and still lose money. Losses hide 
 | **Groww data fetch** | Optional, read-only download of real intraday candles |
 | **Zero dependencies** | Python 3.11+ standard library only |
 
-## Review your Groww trades
+## Review your trades (Groww or Zerodha)
 
-Open the app, choose **Review my trades** and add your Groww **Order history** file (Profile → Reports → Stocks → Order history, `.xlsx`). You see your result before and after estimated charges, trades that charges turned into losses, and your weakest and strongest times, stocks and sides. No stop prices, price file or account needed. The file stays on your device, and your name and client code are skipped. Try the fictional sample first.
+Choose **Review my trades** and add your order file. You see your result before and after estimated charges, trades that charges turned into losses, and your weakest and strongest times, stocks and sides. No stop prices, price file or account needed. The file stays on your device, and your name and client code are skipped.
 
-Same-day buys and sells count as intraday because the file doesn't name the product. Charges are estimates. The import hasn't been checked against a real export yet. Rules: R23 in [specs.md](specs.md).
+- **Groww:** Profile → Reports → Transactions → Stocks order history. If the file is locked, save a copy without the password.
+- **Zerodha:** [Console](https://console.zerodha.com/reports/tradebook) → Reports → Tradebook → Equity.
+
+Same-day buys and sells count as intraday because the files don't name the product. Neither import has been checked against a real export yet. Rules: R23 in [specs.md](specs.md).
+
+## Check a backtest
+
+Choose **Check my backtest** and add one row per closed trade: `Symbol, Side, Quantity, Entry time, Entry price, Exit time, Exit price`. Six checks cover the number of trades, charges, dependence on the best trades, slightly worse prices, the later half and luck. Stocks only. It cannot prove that a strategy works. Rules: R24 in [specs.md](specs.md).
 
 ## Quick start
 
