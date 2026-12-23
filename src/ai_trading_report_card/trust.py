@@ -234,6 +234,29 @@ def _verdict(checks, total):
     return "pass", "Passed these checks.", "Now test it on new data that the strategy has never seen."
 
 
+WEAKNESSES = {
+    "sample": "Too few trades to judge", "charges": "Loses money after charges",
+    "concentration": "Falls apart without its best trades", "slippage": "Breaks if prices are slightly worse",
+    "time": "Loses money in the later half", "luck": "Could easily be luck",
+}
+
+
+def _share(checks, total, verdict, without_best, broker):
+    """R27 card text. Never includes stock names, prices or quantities."""
+    failed = [WEAKNESSES[c["id"]] for c in checks if c["status"] == "fail"]
+    headline = f"{total['wins']} of {_count(total['trades'], 'backtest trade')} won. Verdict: {verdict.rstrip('.').lower()}."
+    if verdict.startswith("This backtest"):
+        headline = f"{total['wins']} of {_count(total['trades'], 'backtest trade')} won. It still loses money after charges."
+        failed = [f for f in failed if f != WEAKNESSES["charges"]]
+    lines = failed[:3] or ["No check failed. It still needs new data."]
+    note = f"Six checks · {BROKERS[broker]} charges estimated"
+    removed = without_best["removed"]
+    money = (f"{rupees(total['net'])} after charges, {rupees(without_best['net'])} without the best "
+             f"{'trade' if removed == 1 else f'{removed} trades'}")
+    return {"private": {"headline": headline, "lines": lines, "note": note},
+            "amounts": {"headline": headline, "lines": [money, *lines[:2]], "note": note}}
+
+
 def check_trades(data, versions=1, broker="groww"):
     """Validated, JSON-ready verdict on one backtest trade list."""
     versions = _versions(versions)
@@ -260,6 +283,7 @@ def check_trades(data, versions=1, broker="groww"):
         "schema_version": 1, "currency": "INR", "broker": BROKERS[broker], "versions_tried": versions,
         "period": {"from": min(t["entry_time"] for t in trades), "to": trades[-1]["exit_time"]},
         "verdict": {"level": level, "title": title, "text": text}, "checks": checks, "total": total,
+        "share": _share(checks, total, title, without_best, broker),
         "slippage": slippage, "luck": round(chance, 8), "without_best": without_best, "warnings": warnings,
         "curve": curve, "trades": trades, "rates": rate_card(broker),
         "disclosures": [d.format(broker=BROKERS[broker]) for d in DISCLOSURES],

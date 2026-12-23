@@ -1,4 +1,4 @@
-// Optional R23 and R24 smoke test: node scripts/check_trades.cjs BUILD_DIR [PYODIDE_DIR] [SHOTS_DIR]
+// Optional R23–R27 smoke test: node scripts/check_trades.cjs BUILD_DIR [PYODIDE_DIR] [SHOTS_DIR]
 // Requires Playwright and Chrome. PYODIDE_DIR serves the pinned runtime from its npm package when the CDN is unavailable.
 // The page still checks the loader against its integrity hash.
 const { chromium } = require("playwright");
@@ -60,9 +60,33 @@ async function main() {
       await fits();
       await shot("result");
       const headline = await page.locator("#verdict").innerText();
+      assert.match(await page.locator("#comparison").innerText(), /same trades would have cost ₹[\d,]+ less at Zerodha/);
+      await page.click("#trade-share summary");
+      const cardText = () => page.getAttribute("#trade-share canvas", "aria-label");
+      assert.match(await cardText(), /^Fictional sample\. \d+% of my trading loss was charges/);
+      assert.doesNotMatch(await cardText(), /₹/);
+      const pixels = () => page.evaluate(() => document.querySelector("#trade-share canvas").toDataURL());
+      const hiddenAmounts = await pixels();
+      if (shots) fs.writeFileSync(path.join(shots, "card-private.png"), Buffer.from(hiddenAmounts.split(",")[1], "base64"));
+      await page.check("#trade-share .amounts");
+      assert.match(await cardText(), /₹963 was charges/);
+      assert.notEqual(await pixels(), hiddenAmounts);
+      await page.evaluate(() => Object.defineProperty(navigator, "canShare", { value: () => false, configurable: true }));
+      const image = page.waitForEvent("download");
+      await page.click("#trade-share .save");
+      assert.equal(fs.readFileSync(await (await image).path()).subarray(1, 4).toString(), "PNG");
+      await page.evaluate(() => {
+        Object.defineProperty(navigator, "canShare", { value: () => true, configurable: true });
+        Object.defineProperty(navigator, "share", { value: async data => { window.shared = data.files[0].type; }, configurable: true });
+      });
+      await page.click("#trade-share .save");
+      await page.waitForFunction(() => window.shared === "image/png");
+      await fits();
+      await shot("result-card");
       await page.click("#trades-back");
       assert(await page.isHidden("#trade-results"));
       assert.equal(await page.locator("#verdict").textContent(), "");
+      assert.equal(await cardText(), null);
 
       await page.setInputFiles("#orders", path.join(root, "examples", "order-history.csv"));
       await page.click("#review-orders");
@@ -104,6 +128,10 @@ async function main() {
       await fits();
       await shot("backtest-result");
       assert.equal(await page.locator("#backtest-verdict").innerText(), "Fragile.");
+      if (shots) {
+        const url = await page.evaluate(() => document.querySelector("#backtest-share canvas").toDataURL());
+        fs.writeFileSync(path.join(shots, "card-backtest.png"), Buffer.from(url.split(",")[1], "base64"));
+      }
       const luck = () => page.locator("#backtest-checks .finding").last().innerText();
       const once = await luck();
       await page.click("#backtest-back");
@@ -119,13 +147,32 @@ async function main() {
       await fits();
       await page.click("#home");
       assert(await page.isHidden("#backtest-results"));
+      await page.click("#my-plan");
+      await page.click("#run-plan");
+      await page.waitForSelector("#error:visible");
+      assert.match(await page.locator("#error").innerText(), /Entry price must be/);
+      for (const [name, value] of [["entry", "500"], ["quantity", "20"], ["stop", "495"], ["target", "510"]]) {
+        await page.fill(`#plan-form [name=${name}]`, value);
+      }
+      await page.press("#plan-form [name=target]", "Enter");
+      await done("plan-result");
+      assert.equal(await page.locator("#plan-verdict").innerText(), "Breakeven: ₹501.36");
+      assert.match(await page.locator("#plan-text").innerText(), /more than 42% of trades/);
+      await fits();
+      await shot("plan");
+      await page.check("#plan-form [value=zerodha]");
+      assert(await page.isHidden("#plan-result"));
+      await page.click("#run-plan");
+      await done("plan-result");
+      assert.equal(await page.locator("#plan-verdict").innerText(), "Breakeven: ₹500.54");
+      await page.click("#plan-home");
       await page.click("#review");
       assert(await page.isVisible("#data"));
       assert(await page.isHidden("#trades"));
       assert.deepEqual(problems, []);
       await page.close();
     }
-    console.log("R23 and R24 journeys passed at 1280 and 360 px, light and dark.");
+    console.log("R23–R27 journeys passed at 1280 and 360 px, light and dark.");
   } finally {
     await browser.close();
     server.close();

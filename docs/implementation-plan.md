@@ -81,3 +81,7 @@ Add `trades.py`: read the order history, pair fills, estimate charges and descri
 ## M15 — Backtest trust checks and Zerodha import (R24, R23, complete 2026-12-23 except real exports)
 
 Add `trust.py` for six checks on a closed-trade list, sharing the R23 rate card. Extend R23 to the Zerodha equity tradebook and show the export steps for both brokers. Gate with `python3 scripts/check.py --stage backtest` and `scripts/check_trades.cjs`. Options need their own charges and lot rules before they are accepted.
+
+## M16 — Calculator, broker comparison and share card (R25–R27, complete 2026-12-23)
+
+Add `plan.py` on the R23 rate card, price R23 pairs with each broker's card, and supply share-card text from Python for a canvas to draw. Gate with `python3 scripts/check.py --stage share` and `scripts/check_trades.cjs`.

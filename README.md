@@ -50,6 +50,12 @@ Choose **Review my trades** and add your order file. You see your result before 
 
 Same-day buys and sells count as intraday because the files don't name the product. Neither import has been checked against a real export yet. Rules: R23 in [specs.md](specs.md).
 
+Results also show what the same trades would have cost at the other broker (R26), and can make a share image on your device. Rupee amounts are hidden unless you turn them on, and stock names never appear (R27).
+
+## Will a trade cover its charges?
+
+**Open the calculator** and enter price, quantity, side and broker. It shows the breakeven price and, with a stop and target, the result after charges and the win rate you would need. It is arithmetic, not advice. Rules: R25 in [specs.md](specs.md).
+
 ## Check a backtest
 
 Choose **Check my backtest** and add one row per closed trade: `Symbol, Side, Quantity, Entry time, Entry price, Exit time, Exit price`. Six checks cover the number of trades, charges, dependence on the best trades, slightly worse prices, the later half and luck. Stocks only. It cannot prove that a strategy works. Rules: R24 in [specs.md](specs.md).

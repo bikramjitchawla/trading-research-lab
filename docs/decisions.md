@@ -108,3 +108,7 @@ The owner chose a Groww order-history review as the first trader-facing feature.
 Check another tool's trade list instead of running strategies, which would need licensed price data. The luck estimate flips the sign of each result because it needs no return model and handles one huge trade honestly. It is exact up to 15 trades and approximate above that. Limits such as 30 and 100 trades are rules of thumb and the app says so. Options are refused rather than priced with stock charges.
 
 Groww's help page says report files open with the PAN. The app explains how to save an unlocked copy and never accepts the password. Zerodha columns and both rate cards come from public descriptions, not a real export or contract note.
+
+## 2026-12-23 — Calculator, comparison and share card (R25–R27)
+
+The calculator runs in Python like everything else, so its first use also downloads the runtime. That keeps one set of charge formulas. Breakeven searches in whole paise because brokerage minimums and caps rule out a single formula. The comparison states a cost difference without recommending a broker. Share cards default to no rupee amounts and exclude stock names, since the images are meant for public groups. No telemetry was added.

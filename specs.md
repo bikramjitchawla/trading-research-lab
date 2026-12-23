@@ -11,6 +11,7 @@ Version 0.2 draft. Trading Research Lab helps people explore historical stock pr
 | M10 increment · R19a | Local daily NSE explorer | Cumulative `explore` gate and live smoke check |
 | M14 · R23 | Groww order-history review of actual fills | Cumulative `trades` gate and browser smoke test; not yet checked against a real Groww export |
 | M15 · R24 | Backtest trust checks on another tool's trade list | Cumulative `backtest` gate and browser smoke test |
+| M16 · R25–R27 | Charges calculator, broker comparison and share card | Cumulative `share` gate and browser smoke test |
 | Remaining M10–M13 · R19–R22 | Proposed research extensions | Separate data and calculation contracts required before implementation |
 
 The active stage is recorded in [the harness manifest](harness/manifest.json). Implementation status does not certify a passing checkout or a live deployment. [The implementation plan](docs/implementation-plan.md) covers M0–M7. The roadmap below specifies subsequent work.
@@ -313,6 +314,22 @@ Answer "how much should I believe this backtest?" from the closed trades another
 **Verdict**, first match: net at or below 0 "loses money after charges"; under 30 trades "Not enough evidence"; any fail "Fragile"; any warning "Promising, with gaps"; otherwise "Passed these checks". Even a pass says to test new data the strategy has not seen. No recommendation to trade.
 
 **Acceptance** — Five trades netting 2, 3, −6, 1 and 10 (total 10) have a 9 in 32 chance: a pattern counts when its negative amounts add up to 6 or less, which is none, 1, 2, 3, 6, 1+2, 1+3, 2+3 and 1+2+3. Luck is 28.1%. Three versions make it 62.9%. A file with one option contract is refused.
+
+### R25 — M16 · Charges calculator for a planned trade
+
+Answer "what must this trade do to cover its charges?" Inputs: entry price (whole paise), whole quantity, buy or short, same day or overnight, broker, and an optional stop and target. No market price is fetched and no view on the trade is given. Trade value is ₹100 to ₹100 crore. Refuse an overnight short, a stop on the winning side and a target on the losing side.
+
+Use the R23 rate card with one order each way on NSE. Breakeven is the first exit price, moving one paisa at a time in the trade's favour, with net at or above zero. With a stop and a target that is profitable after charges, the win rate needed is `loss / (win + loss)` from those two net results. If the target does not cover charges, say so and give no win rate.
+
+**Acceptance** — Buy 20 at ₹500, same day, stop ₹495, target ₹510. Groww: breakeven ₹501.36, net −₹127.00 at the stop, ₹172.56 at the target, 42.4% needed. Zerodha: ₹500.54, −₹110.56, ₹189.24, 36.9%.
+
+### R26 — M16 · Same trades at the other broker
+
+R23 results also price the same closed trades with each supported rate card, and show brokerage, DP, taxes and other charges, and the total. Nothing else changes: same fills and pairing. State the difference as a fact without recommending a broker. Say that account fees, offers and service are not included. The uploaded file's own broker must equal the R23 charges exactly.
+
+### R27 — M16 · Share card
+
+R23 and R24 results offer an image made on the device. Python supplies every word and number, and JavaScript only draws. Two versions: without rupee amounts (default) and with them, which the user turns on. Neither includes stock names, quantities, prices, order ids, the file name, name or client code. The card says that charges are estimated, shows the site address, and marks the bundled sample "Fictional sample". Nothing is uploaded. Sharing opens the device's share sheet after a tap, or saves a PNG where that is unavailable. Changing results removes the old card.
 
 ## Platform release checks
 

@@ -2,7 +2,7 @@
 async function processLocalFile(kind, file, options) {
   const body = new FormData();
   body.append("form_token", document.querySelector('meta[name="form-token"]').content);
-  body.append("orders", new Blob([file]), "orders");
+  if (file) body.append("orders", new Blob([file]), "orders");
   for (const [name, value] of Object.entries(options)) body.append(name, value);
   const response = await fetch(`/guided/${kind}`, { method: "POST", mode: "same-origin", body });
   if (!response.ok) throw new Error(await response.text());

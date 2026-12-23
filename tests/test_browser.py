@@ -21,7 +21,7 @@ SPEC_CSP = ("default-src 'none'; script-src 'self' https://cdn.jsdelivr.net 'was
             "connect-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
             "frame-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 SHIPPED_PY = {'__init__.py', 'contracts.py', 'numeric.py', 'engine.py', 'metrics.py', 'report.py', 'webapp.py',
-              'browser.py', 'trades.py', 'trust.py', 'development-stage.json'}
+              'browser.py', 'trades.py', 'trust.py', 'plan.py', 'development-stage.json'}
 
 
 def example(name):
