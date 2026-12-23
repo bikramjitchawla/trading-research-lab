@@ -11,7 +11,7 @@ Verified locally with Python 3.14.2, including invocation from outside the proje
 
 All Python files parse under Python 3.11 grammar. Python 3.11/3.12 runtime checks are configured in CI; those interpreters were not run locally. Supplied fixture/example structures were checked against the declared contract shapes. The CLI status reports scaffold / evaluation unavailable; its evaluate placeholder exits 2 and creates no output directory.
 
-The harness includes 19 independently specified synthetic replay scenarios. No historical performance was measured. No private bot runtime, broker API, model service, deployment or publication was used. Re-run the gates after implementation; this note only records the initial scaffold.
+The harness includes 19 independently specified synthetic replay scenarios. No historical performance was measured. No broker API, model service, deployment or publication was used. Re-run the gates after implementation; this note only records the initial scaffold.
 
 ## M1 validation — 2026-12-01
 

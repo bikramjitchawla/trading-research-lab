@@ -7,8 +7,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<meta name="description" content="Replay saved trading decisions against price bars in your browser and get an honest report card after slippage and fees. Your files never leave your computer.">
-<title>Trading Research Lab — honest report card for trading decisions</title>
+<meta name="description" content="See what your Groww trades really earned after charges, and where the money went. Your files never leave your device.">
+<title>Trading Research Lab — what your trades earned after charges</title>
 <style>
 :root{color-scheme:light dark;scrollbar-gutter:stable;--bg:#fff;--fg:#171824;--display:Georgia,"Times New Roman",serif;--tint:#f4f1ff;--tint-line:#dcd4fc;--fall:#b24737;--muted:#606479;--line:#dedee6;--field:#79798d;--panel:white;--input:#fdfdff;--pos:#087452;--neg:#b03628;--accent:#5639c6;--on-accent:white;}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-wrap:anywhere}
@@ -60,6 +60,25 @@ button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{o
 .downloads a{color:var(--pos)}
 iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 
+#trades,#trade-results{max-width:860px}
+.verdict{font:400 clamp(28px,4.4vw,42px)/1.14 var(--display);letter-spacing:-.03em;margin:4px 0 6px}
+.finding{border-top:1px solid var(--line);padding:16px 0}
+.finding h3{margin:0 0 4px}
+.finding p{margin:0;max-width:65ch}
+.finding small{font-weight:600}
+#curve{margin:20px 0}
+#trade-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));margin-bottom:0;border-bottom:0}
+#trade-cards .card{min-width:0}
+#curve svg{width:100%;height:auto;display:block}
+#curve .line{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#curve .zero{stroke:var(--field);stroke-dasharray:3 4;vector-effect:non-scaling-stroke}
+.table{overflow-x:auto;margin:8px 0 18px}
+.table table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+.table th,.table td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.table th:first-child,.table td:first-child{text-align:left;padding-left:0}
+.table th{color:var(--muted);font-weight:600}
+.table td small{font-size:12px}
+.privacy{color:var(--muted);font-size:14px}
 [hidden],body:not(.pro) .expert,.pro .simple{display:none!important}
 main,.bar{max-width:1192px;margin:auto;padding:0 28px}
 header{background:var(--panel);border-bottom:1px solid var(--line)}
@@ -269,10 +288,10 @@ dialog .actions{justify-content:end}
 <div id="landing">
 <div class="hero"><div>
 <h1 tabindex="-1">What did your trades earn after costs?</h1>
-<p>Replay your decisions against historical prices. See how fees, slippage and two different exit rules change the result.</p>
+<p>Add your Groww order history. See your real result, how much went to charges and which trades cost you most.</p>
 <div class="actions">
-<button id="review" class="primary">Review my trades</button>
-<button id="strategy" class="secondary">Test a strategy</button>
+<button id="my-trades" class="primary">Review my trades</button>
+<button id="trades-sample" class="secondary">Try a sample</button>
 </div>
 <button id="resume" class="secondary" hidden>Resume draft</button>
 </div>
@@ -335,7 +354,39 @@ dialog .actions{justify-content:end}
 <dl><div><dt>Before fees</dt><dd>₹0</dd></div><div><dt>Fees</dt><dd>₹4</dd></div><div><dt>After fees</dt><dd>−₹4</dd></div></dl>
 <button id="example-top"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg>Run the example</button>
 </section>
+<section class="panel replay">
+<h2>Already record your signals?</h2>
+<p>Replay saved decisions against historical prices to compare exit rules. You need a decisions file with stop prices and a price CSV.</p>
+<div class="actions"><button id="review" class="secondary">Replay saved decisions</button>
+<button id="strategy" class="secondary">Compare exit rules</button></div>
+</section>
 </div>
+<section class="panel" id="trades" hidden>
+<h2 tabindex="-1">Review your Groww trades</h2>
+<p>Choose your stocks order history. You’ll see what you earned after charges and where the money went. No stop prices or price files needed.</p>
+<label>Groww order history · .xlsx or .csv<input type="file" id="orders" accept=".xlsx,.csv" aria-describedby="orders-privacy"></label>
+<p class="privacy" id="orders-privacy">Your file stays on this device. Your name and client code are skipped.</p>
+<div class="actions"><button type="button" class="primary" id="review-orders">Review my trades</button><button type="button" class="secondary" id="orders-example">Try a sample</button></div>
+<details><summary>How do I get this file from Groww?</summary>
+<ol><li>In Groww, tap your profile picture, then <strong>Reports</strong>.</li>
+<li>Under <strong>Stocks</strong>, choose <strong>Order history</strong>. Don’t use the P&amp;L or holdings report.</li>
+<li>Pick your dates and download. If you hold shares, start from your first purchase so sales match the right buys.</li>
+<li>Choose that file here without editing it.</li></ol></details>
+<div class="actions"><button type="button" class="secondary" id="trades-home">Back</button></div>
+</section>
+<section class="panel" id="trade-results" hidden>
+<div class="row"><p id="trade-source" class="privacy"></p><button type="button" class="secondary" id="trades-back">Back</button></div>
+<h2 class="verdict" id="verdict" tabindex="-1"></h2>
+<div class="summary" id="trade-cards"></div>
+<div id="trade-warnings"></div>
+<div id="findings"></div>
+<figure id="curve"></figure>
+<h3>Where it came from</h3>
+<div id="breakdowns"></div>
+<details id="all-trades"><summary>All closed trades</summary><div id="trade-table"></div></details>
+<details><summary>Not counted, and how this was worked out</summary><div id="trade-notes"></div></details>
+<details><summary>Download results</summary><div class="downloads" id="trade-downloads"></div></details>
+</section>
 <div id="flow" hidden>
 <div class="row"><span id="progress"></span><button class="secondary" id="reset" aria-haspopup="dialog">Start over</button></div>
 <div class="track" aria-hidden="true"></div>

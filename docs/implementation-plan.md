@@ -73,3 +73,7 @@ Start with data sourcing guidance, matched templates and a no-file example besid
 ## M10 first increment — Daily stock explorer (R19a, complete 2026-12-13)
 
 Prioritize no-file stock exploration independently of unfinished R17–R18. Add a local-only read-only NSE client, protected search and selection forms, calendar-spaced daily candles and equivalent table. Gate with `python3 scripts/check.py --stage explore` and a separate local smoke check. The remaining R19 work stays proposed.
+
+## M14 — Groww order-history review (R23, complete 2026-12-23 except a real export)
+
+Add `trades.py`: read the order history, pair fills, estimate charges and describe the result. Keep it separate from replay. Gate with `python3 scripts/check.py --stage trades` and the optional `scripts/check_trades.cjs` browser journey. Check one real Groww export before claiming support for it.

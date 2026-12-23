@@ -35,7 +35,7 @@ function setStatus(text, busy = false) {
 
 function showError(text) {
   const box = $("error");
-  box.textContent = text ? `Could not evaluate.\n${text}` : "";
+  box.textContent = text ? `Could not continue.\n${text}` : "";
   box.hidden = !text;
   if (text) {
     box.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "center" });
@@ -159,7 +159,14 @@ function render(out) {
   const downloads = $("downloads");
   downloads.replaceChildren();
   $("exports").open = false;
-  for (const name of FILE_ORDER) {
+  addDownloads(downloads, files, FILE_ORDER);
+
+  $("report").srcdoc = files["report.html"];
+  $("results").hidden = false;
+}
+
+function addDownloads(downloads, files, order) {
+  for (const name of order) {
     if (!(name in files)) continue;
     const type = name.endsWith(".html") ? "text/html" : name.endsWith(".csv") ? "text/csv" : "application/json";
     const url = URL.createObjectURL(new Blob([files[name]], { type: `${type};charset=utf-8` }));
@@ -170,9 +177,6 @@ function render(out) {
     a.textContent = name;
     downloads.append(a);
   }
-
-  $("report").srcdoc = files["report.html"];
-  $("results").hidden = false;
 }
 
 function syncConfigSource() {
@@ -181,6 +185,148 @@ function syncConfigSource() {
   $("session").textContent = `${f.currency} · ${f.timezone} · ${f.session_open}–${f.session_close} · ${f.bar_minutes} min bars`;
   $("config-form").hidden = upload;
   $("config-upload").hidden = !upload;
+}
+
+// R23. Every figure and sentence below comes from Python. This code only lays them out.
+const make = (tag, text, className) => {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+};
+const INR = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
+const inr = value => value == null ? "–" : INR.format(Math.round(value) || 0).replace("-", "−\u2060");
+const PRICE = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const share = value => value == null ? "–" : `${Math.round(value * 100)}%`;
+const tone = value => value > 0 ? "pos" : value < 0 ? "neg" : "";
+const day = text => new Date(text).toLocaleDateString("en-IN",
+  { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+const moment = text => new Date(text).toLocaleString("en-IN",
+  { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" });
+
+function table(headers, rows, label) {
+  const box = make("div", undefined, "table");
+  box.tabIndex = 0;
+  box.setAttribute("role", "region");
+  box.setAttribute("aria-label", label);
+  const grid = document.createElement("table");
+  const head = document.createElement("tr");
+  for (const text of headers) { const th = make("th", text); th.scope = "col"; head.append(th); }
+  const top = document.createElement("thead");
+  top.append(head);
+  const body = document.createElement("tbody");
+  for (const cells of rows) {
+    const row = document.createElement("tr");
+    for (const cell of cells) {
+      row.append(cell !== null && typeof cell === "object" ? make("td", inr(cell.money), tone(cell.money)) : make("td", cell));
+    }
+    body.append(row);
+  }
+  grid.append(top, body);
+  box.append(grid);
+  return box;
+}
+
+function drawCurve(points) {
+  const figure = $("curve");
+  figure.replaceChildren();
+  if (points.length < 2) return;
+  const values = [0, ...points.map(point => point.net)];
+  const low = Math.min(...values), high = Math.max(...values);
+  const x = i => 4 + i * 592 / (values.length - 1);
+  const y = value => 8 + (high - value) * 144 / ((high - low) || 1);
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 600 160");
+  svg.setAttribute("aria-hidden", "true");
+  const path = (d, name) => {
+    const node = document.createElementNS(ns, "path");
+    node.setAttribute("d", d);
+    node.setAttribute("class", name);
+    svg.append(node);
+  };
+  path(`M4 ${y(0)}H596`, "zero");
+  path(values.map((value, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(value).toFixed(1)}`).join(""), "line");
+  figure.append(make("h3", "Running total after charges"), svg,
+    make("figcaption", `Trade by trade, from ₹0 to ${inr(values.at(-1))}. Highest ${inr(high)}, lowest ${inr(low)}.`, "privacy"));
+}
+
+function renderTrades(files, name, sample) {
+  const review = JSON.parse(files["trade-review.json"]);
+  const total = review.total;
+  $("trade-source").textContent = `${sample ? "Fictional sample" : name} · ${day(review.period.from)} to ${day(review.period.to)}`;
+  $("verdict").textContent = review.headline;
+  const cards = total.trades ? [
+    ["Before charges", inr(total.gross), tone(total.gross)], ["Charges (estimate)", inr(total.charges), ""],
+    ["After charges", inr(total.net), tone(total.net)],
+    ["Winning trades", `${total.wins} of ${total.trades}`, ""]] : [];
+  $("trade-cards").hidden = !cards.length;
+  $("trade-cards").replaceChildren(...cards.map(([label, value, color]) => {
+    const card = make("div", undefined, "card");
+    card.append(make("div", label, "k"), make("div", value, `v ${color}`));
+    return card;
+  }));
+  $("trade-warnings").replaceChildren(...review.warnings.map(text => make("p", text, "error")));
+  const labels = { bad: "Costing you", good: "Working", note: "Keep in mind" };
+  $("findings").replaceChildren(...review.findings.map(finding => {
+    const item = make("div", undefined, "finding");
+    item.append(make("small", labels[finding.tone], finding.tone === "bad" ? "neg" : finding.tone === "good" ? "pos" : ""),
+      make("h3", finding.title), make("p", finding.text));
+    return item;
+  }));
+  drawCurve(review.curve);
+  $("breakdowns").replaceChildren(...Object.entries(review.groups).map(([title, rows], i) => {
+    const box = document.createElement("details");
+    box.open = i === 0;
+    box.append(make("summary", title), table([title, "After charges", "Trades", "Winners", "Charges"],
+      rows.map(row => [row.label, { money: row.net }, row.trades, share(row.win_rate), inr(row.charges)]), title));
+    return box;
+  }));
+  $("breakdowns").previousElementSibling.hidden = $("breakdowns").hidden = $("all-trades").hidden = !total.trades;
+  $("trade-table").replaceChildren(table(["Stock", "After charges", "Side", "Qty", "Opened", "Entry", "Closed", "Exit", "Charges"],
+    review.trades.map(t => [t.symbol, { money: t.net }, t.side === "SHORT" ? "Short" : "Long", t.quantity, moment(t.entry_time),
+      PRICE.format(t.entry_price), moment(t.exit_time), PRICE.format(t.exit_price), inr(t.charges)]),
+    "All closed trades"));
+  const notes = [];
+  const list = rows => rows.map(row => `${row.symbol} × ${row.quantity}`).join(", ");
+  if (review.open.length) notes.push(`Still open: ${list(review.open)}.`);
+  if (review.unmatched_sales.length) notes.push(`Sold, but the purchase isn’t in this file: ${list(review.unmatched_sales)}.`);
+  for (const [status, count] of Object.entries(review.skipped_statuses)) notes.push(`${status} orders skipped: ${count}.`);
+  $("trade-notes").replaceChildren(...[...notes, ...review.disclosures].map(text => make("p", text)));
+  addDownloads($("trade-downloads"), files, ["trades.csv", "trade-review.json"]);
+  $("landing").hidden = $("flow").hidden = $("trades").hidden = true;
+  $("trade-results").hidden = false;
+  setStatus("Done. Everything ran on this device.");
+  $("verdict").focus();
+  window.scrollTo(0, 0);
+}
+
+async function reviewTrades(bytes, name, sample) {
+  let out;
+  if (typeof processLocalTrades === "function") out = await processLocalTrades(bytes);
+  else {
+    const { py, mod } = await getRuntime();
+    setStatus("Reviewing your trades…", true);
+    let input, result;
+    try {
+      input = py.toPy(bytes);
+      result = mod.review_trades(input);
+      out = result.toJs({ dict_converter: Object.fromEntries });
+    } finally {
+      result?.destroy();
+      input?.destroy();
+    }
+  }
+  if (!out.ok) throw new Error(out.error);
+  renderTrades(out.files, name, sample);
+}
+
+function sampleTrades() {
+  perform(async () => {
+    const res = await fetch(`examples/order-history.csv`, { cache: "no-cache" });
+    if (!res.ok) throw new Error(`Could not load the sample (HTTP ${res.status}).`);
+    await reviewTrades(new Uint8Array(await res.arrayBuffer()), "", true);
+  });
 }
 
 // One draft lives in the form. Preview and run use the same captured bytes.
@@ -200,6 +346,9 @@ function clearResults() {
   $("lesson").replaceChildren();
   $("downloads").replaceChildren();
   $("source").textContent = "";
+  $("trade-results").hidden = true;
+  for (const id of ["trade-source", "verdict", "trade-cards", "trade-warnings", "findings", "curve", "breakdowns",
+    "trade-table", "trade-notes", "trade-downloads"]) $(id).replaceChildren();
   for (const url of objectUrls) URL.revokeObjectURL(url);
   objectUrls = [];
 }
@@ -219,6 +368,7 @@ function navigate(next) {
   setStatus("");
   step = next;
   $("landing").hidden = next !== "landing";
+  $("trades").hidden = next !== "trades";
   $("flow").hidden = !steps.includes(next);
   $("example").hidden = next === "data";
   $("resume").hidden = !dirty;
@@ -253,6 +403,15 @@ for (const field of $("config-form").querySelectorAll("input")) {
   field.parentElement.append(name);
 }
 $("mode").addEventListener("change", syncMode);
+$("my-trades").onclick = $("trades-back").onclick = () => navigate("trades");
+$("trades-home").onclick = () => navigate("landing");
+$("trades-sample").onclick = $("orders-example").onclick = sampleTrades;
+$("review-orders").onclick = () => {
+  const file = $("orders").files[0];
+  if (!file) return showError("Choose your Groww order history file first.");
+  perform(async () => reviewTrades(await readInput($("orders")), file.name, false));
+};
+$("orders").addEventListener("change", () => showError(""));
 $("review").onclick = () => start(false);
 $("strategy").onclick = () => start(true);
 $("resume").onclick = () => navigate(draftStep);

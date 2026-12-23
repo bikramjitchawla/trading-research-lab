@@ -11,6 +11,7 @@ ASSETS = {
     "/icon.svg": (WEB / "icon.svg", "image/svg+xml"),
     "/examples/candles.csv": (EXAMPLES / "candles.csv", "text/csv"),
     "/examples/decisions.jsonl": (EXAMPLES / "decisions.jsonl", "application/x-ndjson"),
+    "/examples/order-history.csv": (ROOT / "examples" / "groww" / "order-history.csv", "text/csv"),
     "/examples/config.json": (EXAMPLES / "config.json", "application/json"),
 }
 CSP = ("default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; "
