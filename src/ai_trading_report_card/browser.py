@@ -13,10 +13,20 @@ import tempfile
 from .contracts import InputError, load_bundle
 from .engine import evaluate_bundle
 from .report import render_report
+from .trades import review_orders, trades_csv
 from .webapp import config_from_form
 
 FILE_ORDER = ("report.html", "ledger.json", "summary.json", "manifest.json", "config.json", "decisions.jsonl",
               "candles.csv")
+
+
+def review_trades(data):
+    """R23: review an order history. Returns {"ok": True, "files"} with JSON and CSV text, or an error."""
+    try:
+        review = review_orders(_bytes(data, "order history"))
+    except InputError as exc:
+        return {"ok": False, "error": str(exc)}
+    return {"ok": True, "files": {"trade-review.json": _canonical(review), "trades.csv": trades_csv(review)}}
 
 
 def _bytes(value, label):

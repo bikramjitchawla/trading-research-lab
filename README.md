@@ -41,6 +41,12 @@ An agent can explain every trade convincingly and still lose money. Losses hide 
 | **Groww data fetch** | Optional, read-only download of real intraday candles |
 | **Zero dependencies** | Python 3.11+ standard library only |
 
+## Review your Groww trades
+
+Open the app, choose **Review my trades** and add your Groww **Order history** file (Profile → Reports → Stocks → Order history, `.xlsx`). You see your result before and after estimated charges, trades that charges turned into losses, and your weakest and strongest times, stocks and sides. No stop prices, price file or account needed. The file stays on your device, and your name and client code are skipped. Try the fictional sample first.
+
+Same-day buys and sells count as intraday because the file doesn't name the product. Charges are estimates. The import hasn't been checked against a real export yet. Rules: R23 in [specs.md](specs.md).
+
 ## Quick start
 
 ### Option A: the web app (easiest)
@@ -55,7 +61,7 @@ Your browser opens at `http://127.0.0.1:8765`.
 
 **Explore a stock without files** — Open [the local stock explorer](http://127.0.0.1:8765/explore), search for a ticker such as INFY, choose one to three months and select a match. View daily candles and a price table. Try the fictional example offline. Search and selection contact the [official NSE Bhavcopy MCP](https://www.nse.in/nse-mcp) for personal educational use. No API key, broker login or decision file is needed. Check the last observed date. These prices may have gaps and cannot be used as intraday replay inputs. This feature is local only.
 
-**Replay saved decisions** — In a source checkout the Simple/Pro homepage opens by default. Use **Review my trades** or **Learn with an example**. Local guided runs use the Python process on this computer, without a runtime download. The hosted version continues to run entirely in the browser.
+**Replay saved decisions** — In a source checkout the Simple/Pro homepage opens by default. Use **Replay saved decisions** or **Learn with an example**. Local guided runs use the Python process on this computer, without a runtime download. The hosted version continues to run entirely in the browser.
 
 **Groww import and classic form** — Open [the script-free form](http://127.0.0.1:8765/classic) for the optional read-only fetch and local run history. Installations without the frontend assets open this form by default. Upload a decisions file, pick candles (upload a CSV or fetch from Groww), set your costs and exit rules, and click **Evaluate**. The report card opens with download links for every result file. The app runs only on your computer: it listens on `127.0.0.1`, has no scripts and refuses cross-site requests. Stop it with Ctrl+C.
 
@@ -63,7 +69,7 @@ To try it straight away, upload the three files in `examples/synthetic/`.
 
 ### Option A2: guided browser analysis (Simple and Pro)
 
-Choose **Learn with an example** for a fictional simulation. For your own data, choose **Review my trades** or **Test a strategy**. Select decisions JSONL and a price CSV, review the files, set costs and exit rules or upload a configuration, then check and confirm the assumptions. Switch to **Pro** for exact field names and expanded market settings. Your draft stays in memory while you switch views or run the example. Download results before leaving the page.
+Choose **Learn with an example** for a fictional simulation. For your own data, choose **Replay saved decisions** or **Compare exit rules**. Select decisions JSONL and a price CSV, review the files, set costs and exit rules or upload a configuration, then check and confirm the assumptions. Switch to **Pro** for exact field names and expanded market settings. Your draft stays in memory while you switch views or run the example. Download results before leaving the page.
 
 
 ```bash

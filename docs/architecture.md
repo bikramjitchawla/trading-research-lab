@@ -32,7 +32,7 @@ Keep one pure replay function with no file writes or network imports. Policies s
 
 ## Report boundary
 
-Only the CLI writes files, under its explicit output directory, after validation. Hash original input bytes for provenance. Sort outputs for stable diffs. The report renderer returns a string and escapes text; it does not fetch resources or write into the private bot's dashboard.
+Only the CLI writes files, under its explicit output directory, after validation. Hash original input bytes for provenance. Sort outputs for stable diffs. The report renderer returns a string and escapes text; it does not fetch resources or write files.
 
 ## Later extension points
 

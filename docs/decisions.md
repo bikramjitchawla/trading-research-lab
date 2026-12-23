@@ -70,13 +70,12 @@ Each item is covered by a hand-calculated case or test. G20–G27 were appended 
 
 - **License:** MIT, chosen by the user ([LICENSE](../LICENSE)).
 - **Name:** Trading Research Lab everywhere (repo and distribution `trading-research-lab`); the report is its "report card". The import package stays `ai_trading_report_card`.
-- **Privacy review:** design notes were rewritten without the private trading project's name or file paths (now [design-lessons.md](design-lessons.md)). The public repository starts from a single fresh commit authored with the owner's GitHub noreply address, so earlier private-era history and the personal email are not published.
 - **Data:** every bundled instrument, price and decision is fabricated. Fetched market data stays in the gitignored `local-validation/`.
 - Package publication (e.g. PyPI) has not been requested and is not done.
 
 ## How to change a decision
 
-Record date, affected requirement IDs, the ambiguity/problem, chosen semantics and alternatives, with the corresponding test change. Keep empirical trading findings separate from software contract decisions. Do not silently infer behavior from the private bot when its implementation conflicts with the written contract here.
+Record date, affected requirement IDs, the ambiguity/problem, chosen semantics and alternatives, with the corresponding test change. Keep empirical trading findings separate from software contract decisions. Do not infer behavior from another implementation when it conflicts with the written contract here.
 
 ## 2026-12-01 — Project name
 
@@ -99,3 +98,7 @@ Headless Chrome sent Origin null on an ordinary loopback form submission under n
 ## 2026-12-13 — Restore the guided homepage (R14, R16, R19a)
 
 The source checkout serves the existing Simple/Pro layout at / and keeps the script-free R14 form at /classic. The local shell uses same-origin JavaScript and the existing protected loopback processor. Hosted builds exclude local.js and retain Pyodide. The header links to the separate NSE lookup. No financial rules changed.
+
+## 2026-12-23 — Review actual fills (R23)
+
+The owner chose a Groww order-history review as the first trader-facing feature. It uses actual fills, so it needs no stop and does not touch R02–R09. The file omits the product, so same-day quantity pairs first as intraday and the rest closes the oldest lots. Charges use one dated rate card instead of guessing historical tariffs. The homepage leads with this review, and the replay buttons are renamed to say what they do. Column names come from public descriptions of the export, not a real file.

@@ -121,7 +121,7 @@ class App:
         if route in local_ui.ASSETS and local_ui.available():
             asset, mime = local_ui.ASSETS[route]
             return self._only(method, "GET") or (200, {"Content-Type": mime, **SECURITY_HEADERS}, asset.read_bytes())
-        if route in ("/guided/preview", "/guided/run"):
+        if route in ("/guided/preview", "/guided/run", "/guided/trades"):
             return self._only(method, "POST") or self._submit(headers, body, guided=route)
         if route in ("/", "/classic"):
             return self._only(method, "GET") or self._form_response(200, self._form_page())
@@ -167,9 +167,12 @@ class App:
         if not secrets.compare_digest(fields.get("form_token", ""), self.form_token):
             return self._text(403, "Forbidden: missing or stale form token. Reload the page and try again.")
         if guided:
-            from .browser import _process
-            result = _process(files.get("decisions"), files.get("candles"), files.get("config"), fields,
-                              preview=guided == "/guided/preview", runtime="local")
+            from .browser import _process, review_trades
+            if guided == "/guided/trades":
+                result = review_trades(files.get("orders", b""))
+            else:
+                result = _process(files.get("decisions"), files.get("candles"), files.get("config"), fields,
+                                  preview=guided == "/guided/preview", runtime="local")
             return 200, {"Content-Type": "application/json", **SECURITY_HEADERS}, json.dumps(result).encode()
         if explore:
             if files:

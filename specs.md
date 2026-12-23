@@ -9,6 +9,7 @@ Version 0.2 draft. Trading Research Lab helps people explore historical stock pr
 | M7 · R16 | Implemented guided browser workflow | Cumulative `guided` gate and browser smoke test |
 | M8–M9 · R17–R18 | Planned import and reporting improvements | Acceptance scenarios below |
 | M10 increment · R19a | Local daily NSE explorer | Cumulative `explore` gate and live smoke check |
+| M14 · R23 | Groww order-history review of actual fills | Cumulative `trades` gate and browser smoke test; not yet checked against a real Groww export |
 | Remaining M10–M13 · R19–R22 | Proposed research extensions | Separate data and calculation contracts required before implementation |
 
 The active stage is recorded in [the harness manifest](harness/manifest.json). Implementation status does not certify a passing checkout or a live deployment. [The implementation plan](docs/implementation-plan.md) covers M0–M7. The roadmap below specifies subsequent work.
@@ -21,7 +22,7 @@ The active stage is recorded in [the harness manifest](harness/manifest.json). I
 | Self-directed trader | Enter a decision or map a spreadsheet and supply historical prices | Trace a simulated entry and exit, correct data errors and compare policies |
 | Broker or research analyst | Load normalized files and an explicit configuration | Inspect assumptions, exclusions and individual fills, then reproduce the comparison offline |
 
-Organize the experience around **Review my trades**, **Test a strategy** and, once R19 exists, **Explore a stock**. Offer **Learn with an example** from the first screen. Show only working actions. Explain that replay uses hypothetical fills even when the input decisions are real. Actual brokerage statement reconciliation, personalized recommendations, accounts, order placement and live quotes are outside this roadmap.
+Organize the experience around **Review my trades**, **Test a strategy** and, once R19 exists, **Explore a stock**. Offer **Learn with an example** from the first screen. Show only working actions. Explain that replay uses hypothetical fills even when the input decisions are real. Contract-note reconciliation beyond the R23 order-history review, personalized recommendations, accounts, order placement and live quotes are outside this roadmap.
 
 ## Original replay use case
 
@@ -37,13 +38,13 @@ The MVP serves a developer with normalized decision JSONL, OHLCV CSV and an expl
 - Calculate per-policy results, annual/side/confidence groups, concentration and the no-trade baseline.
 - Export a reproducible manifest, ledger, summary JSON and a self-contained HTML report.
 
-Deferred: live trading, model/API calls, automatic fetching, broker-specific importers, historical news reconstruction, order-book simulation, portfolio allocation/margin, tax advice, statistical significance claims, learned filters and optimization. Frozen breakout-entry queues and a candidate-selection/random baseline require separate later specs; do not pretend immediate-entry replay implements the private bot's trigger rules.
+Deferred: live trading, model/API calls, automatic fetching, broker-specific importers, historical news reconstruction, order-book simulation, portfolio allocation/margin, tax advice, statistical significance claims, learned filters and optimization. Frozen breakout-entry queues and a candidate-selection/random baseline require separate later specs; do not present immediate-entry replay as a trigger rule.
 
 ## Requirements and contracts
 
 ### R01 — Standalone and offline
 
-The package runs without the private bot, secrets or network access. It only consumes explicit local inputs. Standard-library tests and the example evaluation must work offline after Python is installed. No telemetry, external assets or broker/model SDKs are required.
+The package runs without any other project, secrets or network access. It only consumes explicit local inputs. Standard-library tests and the example evaluation must work offline after Python is installed. No telemetry, external assets or broker/model SDKs are required.
 
 The exceptions include the explicit local NSE lookup (R19a) and the optional, separately invoked data-fetch command of R13, the loopback-only local web app of R14 and the hosted browser app of R15. That app runs this same Python code inside the visitor's browser. `evaluate`, the loader, replay, metrics and report never open a network connection. Fetching writes local files, and evaluation reads only those files.
 
@@ -141,7 +142,7 @@ CI runs the active gate on Python 3.11 and 3.12. A tagged release must also pass
 
 ### R12 — Provenance and public boundary
 
-All included examples use fabricated instruments and prices. This project has no dependency on the private bot or its runtime. Design lessons are documented in [docs/design-lessons.md](docs/design-lessons.md). The project is released under the MIT license ([LICENSE](LICENSE)). Package publication still requires a separate user request.
+All included examples use fabricated instruments and prices. This project has no dependency on any other project. Design lessons are documented in [docs/design-lessons.md](docs/design-lessons.md). The project is released under the MIT license ([LICENSE](LICENSE)). Package publication still requires a separate user request.
 
 ### R13 — Optional read-only Groww candle fetch
 
@@ -263,6 +264,25 @@ Provide a separate simulator and output schema for shared cash, position sizing,
 Show sourced financial statements, historical trends, valuation measures and peer comparisons with period, currency, units, publication time and revision history. Specify ratio definitions and comparability rules. Historical analysis must use the version available at the selected time.
 
 **Acceptance** — A statement published after the selected date stays unavailable. A later restatement cannot alter an earlier view. Missing inputs or an undefined denominator produce an explanation instead of a zero or infinite ratio.
+
+### R23 — M14 · Review actual trades from a Groww order history
+
+Answer "what did my trades earn after charges, and where did the money go?" from the stocks order history a user downloads from Groww (Profile, Reports, Stocks, Order history). This reads **actual fills**. It never runs the R03–R08 replay, needs no stop, price file or settings, and does not change replay results.
+
+**Input.** One `.xlsx` or UTF-8 `.csv` of at most 16 MiB (64 MiB unpacked). Rows above the header are ignored and never returned, because they hold the client's name and code. Headers match case-insensitively: `Type`, `Quantity`, `Value`, `Execution date and time`, `Order status` and at least one of `Symbol`, `ISIN`, `Stock name` are required. `Exchange` and `Exchange Order Id` are optional. `Value` is the total for the row, so fill price = Value / Quantity. Times without an offset are India time, day first. A time of day is required.
+
+- Only `Executed`, `Complete` or `Completed` rows count. Report every other status with its row count. A malformed executed row stops the import and names the row and field. Never repair or drop it silently. Keep identical rows, because an order can have equal partial fills, and show a warning.
+- **Same-day trades.** For one instrument and date, buys and sells pair first in, first out up to the smaller total. These are `intraday`. When the sell came first the trade is a `SHORT`. At the same minute a buy sorts first. The file does not state the product (MIS or CNC), so selling a holding and buying it back the same day also appears as intraday.
+- **Delivery.** Remaining sells close the oldest remaining buys from earlier dates. A sell without an earlier buy in the file is `unmatched` and a buy without a later sell is `open`. Show both and leave them out of P&L. Never guess a cost.
+- Pairings that share an order form one trade within the same instrument, type and side. Entry and exit are quantity-weighted averages.
+
+**Charges** are estimates at one stated rate card, not a contract note. Per executed order: brokerage 0.1% of value, at least ₹5 and at most ₹20. STT 0.025% on intraday sells and 0.1% on both delivery sides. Stamp duty on buys 0.003% intraday and 0.015% delivery. Exchange 0.00297% NSE and 0.00375% BSE (unknown exchange uses NSE). SEBI 0.0001%. IPFT 0.0001% on NSE only. GST 18% of brokerage, exchange, SEBI and IPFT. DP ₹20 plus 18% GST per instrument and day of delivery sales worth ₹100 or more. Split per-order and per-day amounts by quantity. Rows without an order id are separate orders. Apply the same rates to older trades and say so.
+
+**Results.** Gross, charges, net, win rate (net above zero), average win and loss, profit factor, the win rate needed to break even at those averages, trades that charges turned from a gain into a loss, net without the three best trades, and cumulative net by exit time. Group by entry time, stock, side, type and weekday. Compare trades opened within 30 minutes after a losing exit on the same day with the rest. Findings are deterministic text from these values. A group finding needs at least 5 trades and at most 80% of all trades. Under 20 trades, say the sample is too small to judge. State that separating bad entries from bad exits needs price history, which this review does not use. No recommendation to trade any security.
+
+Flag a delivery trade whose exit is at most 60% of its entry as a possible split or bonus. Unadjusted quantities can make P&L wrong.
+
+**Acceptance** — INFY buy 10 for ₹15,000 at 09:20 and sell 10 for ₹15,100 at 10:05 on NSE gives ₹100 gross. Charges are ₹40.87 rounded (brokerage 30.10, exchange, SEBI and IPFT 0.95, GST 5.59, STT 3.78, stamp duty 0.45), so net is ₹59.13. A sell with no earlier buy stays unmatched. Name and client code above the header never appear in any output. CSV and XLSX of the same rows give the same trades.
 
 ## Platform release checks
 
