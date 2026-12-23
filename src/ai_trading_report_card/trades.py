@@ -21,6 +21,8 @@ IST = timezone(timedelta(hours=5, minutes=30))
 MAX_FILE = 16 * 1024 * 1024
 MAX_UNPACKED = 64 * 1024 * 1024
 MAX_ERRORS = 10
+MAX_COLUMNS = 256
+MAX_CELLS = 2_000_000
 MIN_GROUP = 5
 MIN_SAMPLE = 20
 REENTRY = timedelta(minutes=30)
@@ -83,7 +85,8 @@ def _tag(element):
 
 def _xml(archive, name):
     data = archive.read(name)
-    if b"<!DOCTYPE" in data or b"<!ENTITY" in data:
+    # Real Excel files use UTF-8. Another encoding could hide a declaration from this check.
+    if b"\x00" in data[:256] or data[:2] in (b"\xff\xfe", b"\xfe\xff") or b"<!DOCTYPE" in data or b"<!ENTITY" in data:
         raise InputError("This Excel file contains unsupported content. Download it again from Groww.")
     return ElementTree.fromstring(data)
 
@@ -111,14 +114,16 @@ def _xlsx_sheets(data):
             shared = []
             if "xl/sharedStrings.xml" in names:
                 shared = [_text(item) for item in _xml(archive, "xl/sharedStrings.xml") if _tag(item) == "si"]
+            total = 0
             for name in sorted(n for n in names if re.fullmatch(r"xl/worksheets/[^/]+\.xml", n)):
                 rows = []
                 for row in (e for e in _xml(archive, name).iter() if _tag(e) == "row"):
                     values = []
                     for cell in (e for e in row if _tag(e) == "c"):
                         index = _column(cell.get("r", "")) if cell.get("r") else len(values)
-                        if not 0 <= index < 16384:
-                            raise InputError("This Excel file has an unreadable cell reference.")
+                        if not 0 <= index < MAX_COLUMNS:
+                            raise InputError("This Excel file has cells far outside a normal table. Download it again from "
+                                             "your broker.")
                         raw = next((e.text or "" for e in cell if _tag(e) == "v"), "")
                         kind = cell.get("t")
                         if kind == "s":
@@ -127,6 +132,9 @@ def _xlsx_sheets(data):
                             raw = _text(cell)
                         values += [""] * (index + 1 - len(values))
                         values[index] = raw
+                    total += len(values)
+                    if total > MAX_CELLS:
+                        raise InputError("This Excel file has too many cells. Export a shorter date range.")
                     rows.append((int(row.get("r") or len(rows) + 1), values))
                 yield rows
     except (zipfile.BadZipFile, ElementTree.ParseError, RuntimeError, ValueError, IndexError, KeyError,
@@ -350,8 +358,8 @@ def _charge_pairs(fills, pairs, unmatched, broker):
         return {"brokerage": brokerage, "taxes": tax + venue + (brokerage + venue) * R["gst"], "dp": ZERO}
 
     for pair in pairs:
-        buy, sell = (leg(pair[side], pair["quantity"], pair["kind"]) for side in ("buy", "sell"))
-        costs = {name: buy[name] + sell[name] for name in buy}
+        legs = [leg(pair[side], pair["quantity"], pair["kind"]) for side in ("buy", "sell") if side in pair]  # an IPO sale has no buy order
+        costs = {name: sum((part[name] for part in legs), ZERO) for name in ("brokerage", "taxes", "dp")}
         if pair["kind"] == "delivery":
             quantity, value = sold[pair["sell"]["key"], pair["sell"]["time"].date()]
             if value >= R["dp_minimum_value"]:

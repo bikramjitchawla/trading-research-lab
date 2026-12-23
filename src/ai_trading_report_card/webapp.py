@@ -122,7 +122,7 @@ class App:
             asset, mime = local_ui.ASSETS[route]
             return self._only(method, "GET") or (200, {"Content-Type": mime, **SECURITY_HEADERS}, asset.read_bytes())
         if route in ("/guided/preview", "/guided/run", "/guided/trades", "/guided/backtest",
-                     "/guided/plan"):
+                     "/guided/plan", "/guided/ipo"):
             return self._only(method, "POST") or self._submit(headers, body, guided=route)
         if route in ("/", "/classic"):
             return self._only(method, "GET") or self._form_response(200, self._form_page())
@@ -168,11 +168,13 @@ class App:
         if not secrets.compare_digest(fields.get("form_token", ""), self.form_token):
             return self._text(403, "Forbidden: missing or stale form token. Reload the page and try again.")
         if guided:
-            from .browser import _process, calculate_plan, check_backtest, review_trades
+            from .browser import _process, calculate_plan, check_backtest, check_ipo, review_trades
             if guided == "/guided/trades":
                 result = review_trades(files.get("orders", b""))
             elif guided == "/guided/plan":
                 result = calculate_plan(fields)
+            elif guided == "/guided/ipo":
+                result = check_ipo(fields)
             elif guided == "/guided/backtest":
                 result = check_backtest(files.get("orders", b""), fields.get("versions", 1), fields.get("broker", "groww"))
             else:

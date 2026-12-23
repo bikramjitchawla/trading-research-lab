@@ -15,7 +15,7 @@ import re
 import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 from zoneinfo import ZoneInfo
 
 BASE_URL = "https://api.groww.in"
@@ -33,6 +33,7 @@ EXCHANGES = ("NSE", "BSE")
 MIN_REQUEST_SPACING = 0.25  # seconds; the docs state no limit for historical data
 MAX_RETRIES = 3
 TIMEOUT = 30
+MAX_RESPONSE = 32 * 1024 * 1024
 TRANSIENT_STATUS = {429, 500, 502, 503, 504}
 SYMBOL_RE = re.compile(r"^[A-Z0-9][A-Z0-9&_.-]*$")
 
@@ -50,12 +51,22 @@ class GrowwError(RuntimeError):
     """A Groww request or response problem. Messages never contain the access token."""
 
 
+class _NoRedirect(HTTPRedirectHandler):
+    """urllib would resend the Authorization header to the new address, so a redirect is an error."""
+
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
 def default_transport(method, url, headers, timeout):
     """Perform one HTTP request; return (status, body bytes)."""
     request = Request(url, headers=headers, method=method)
     try:
-        with urlopen(request, timeout=timeout) as response:
-            return response.status, response.read()
+        with build_opener(_NoRedirect).open(request, timeout=timeout) as response:
+            body = response.read(MAX_RESPONSE + 1)
+            if len(body) > MAX_RESPONSE:
+                raise GrowwError("Groww's response was larger than expected; nothing was written")
+            return response.status, body
     except HTTPError as exc:
         return exc.code, exc.read() or b""
     except URLError as exc:

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "active_stage": "share",
+  "active_stage": "ipo",
   "note": "Stage checks are cumulative. Later acceptance tests fail until implemented. Update packaged development-stage.json when advancing.",
   "stages": {
     "scaffold": {
@@ -76,6 +76,12 @@
         "test_share.py"
       ],
       "description": "M16 calculator, broker comparison and share card (R25-R27)"
+    },
+    "ipo": {
+      "tests": [
+        "test_ipo.py"
+      ],
+      "description": "M17 IPO notes (R28) and security fixes to R13, R15 and R23"
     }
   },
   "requirements": {
@@ -240,6 +246,14 @@
       "evidence": [
         "tests/test_share.py",
         "src/ai_trading_report_card/trust.py",
+        "scripts/check_trades.cjs"
+      ]
+    },
+    "R28": {
+      "stage": "ipo",
+      "evidence": [
+        "tests/test_ipo.py",
+        "src/ai_trading_report_card/ipo.py",
         "scripts/check_trades.cjs"
       ]
     }

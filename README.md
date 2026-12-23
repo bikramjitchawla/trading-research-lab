@@ -56,6 +56,10 @@ Results also show what the same trades would have cost at the other broker (R26)
 
 **Open the calculator** and enter price, quantity, side and broker. It shows the breakeven price and, with a stop and target, the result after charges and the win rate you would need. It is arithmetic, not advice. Rules: R25 in [specs.md](specs.md).
 
+## Research an IPO
+
+**Start IPO notes** walks through 11 points from the offer document, such as growth, cash flow, debt, who gets the money and price against similar companies. You type the figures. It marks what to look into, estimates your chance of getting shares and shows what you would keep after selling charges. It gives no rating and leaves out grey market premium. Rules: R28 in [specs.md](specs.md).
+
 ## Check a backtest
 
 Choose **Check my backtest** and add one row per closed trade: `Symbol, Side, Quantity, Entry time, Entry price, Exit time, Exit price`. Six checks cover the number of trades, charges, dependence on the best trades, slightly worse prices, the later half and luck. Stocks only. It cannot prove that a strategy works. Rules: R24 in [specs.md](specs.md).

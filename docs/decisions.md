@@ -59,7 +59,7 @@ Each item is covered by a hand-calculated case or test. G20–G27 were appended 
 ## M6 hosted browser app — 2026-12-09 (R15)
 
 - **Static site, Python in the browser.** Pyodide (pinned v0.29.0) runs the unchanged engine client-side, so the host serves files only. There is no backend, no upload, no storage and nothing to scale or secure server-side. This keeps R01's "evaluation never opens a network connection" true for the user's data.
-- **Runtime integrity.** The Pyodide loader is pinned by version and Subresource Integrity hash. The project's own Python modules are SHA-256-checked against `py/manifest.json` before they run, and a mismatch stops the app.
+- **Runtime integrity.** Every Pyodide core file is pinned by version and SHA-384 hash, and packages by the hashes in the pinned lock file (extended 2026-12-23; earlier only the loader was checked). The project's own Python modules are SHA-256-checked against `py/manifest.json` before they run, and a mismatch stops the app.
 - **No Groww in the hosted app.** A broker token must never be typed into a public web page, and the browser cannot call the Groww API (CORS) anyway. Users create the candles CSV locally with `fetch-groww`; the page says so.
 - **Report isolation.** The report renders in a fully sandboxed `iframe` via `srcdoc`, so even a mis-escaped string could not run script or reach the page. `app.js` never writes HTML (no `innerHTML`, `eval` or `new Function`), and this is tested.
 - **Headers.** `vercel.json` sets the CSP (`default-src 'none'`, scripts only from the site and jsDelivr, `frame-ancestors 'none'`), `nosniff`, `no-referrer`, a restrictive Permissions-Policy and COOP. The page repeats the CSP in a meta tag so a host that drops the headers still gets it.
@@ -112,3 +112,14 @@ Groww's help page says report files open with the PAN. The app explains how to s
 ## 2026-12-23 — Calculator, comparison and share card (R25–R27)
 
 The calculator runs in Python like everything else, so its first use also downloads the runtime. That keeps one set of charge formulas. Breakeven searches in whole paise because brokerage minimums and caps rule out a single formula. The comparison states a cost difference without recommending a broker. Share cards default to no rupee amounts and exclude stock names, since the images are meant for public groups. No telemetry was added.
+
+## 2026-12-23 — IPO notes (R28)
+
+The person types the figures because the site has no licensed IPO feed and stays offline. Points say "look into", never "apply" or "avoid", so the page organizes research without giving a rating. SEBI's December advisory addresses regulated entities. Grey market premium is still left out, because it is unofficial and unverifiable.
+
+## 2026-12-23 — Security review fixes (R13, R15, R23)
+
+- Deployment secrets are set per step, so CLI installation and setup actions cannot read them. Actions are pinned to commits, and only `main` can deploy.
+- All Pyodide core files must match pinned hashes, the page refuses other cross-site requests, and the CSP names the exact runtime paths. A mismatch shows an error.
+- The Groww client treats a redirect as an error, because `urllib` would resend the access token to the new address. Responses are size-limited.
+- Spreadsheets are limited to 256 columns and two million cells, and non-UTF-8 XML is refused.
