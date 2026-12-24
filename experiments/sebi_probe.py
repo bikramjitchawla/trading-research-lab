@@ -1,112 +1,76 @@
-"""One-off probe, step 2: find each recent RHP's abridged prospectus and try to read the figures. Blank when unsure."""
-import io
-import json
+"""One-off check: run the draft reader over recent Abridged Prospectuses. PDFs are cached, so SEBI is asked once."""
+import hashlib
+from pathlib import Path
 import re
+import sys
 import time
-from collections import Counter
 from urllib.error import HTTPError
-from urllib.parse import urljoin, quote
+from urllib.parse import quote, urljoin
 from urllib.request import Request, urlopen
 from urllib.robotparser import RobotFileParser
-from pypdf import PdfReader
+
+sys.path.insert(0, "src")
+from ai_trading_report_card.contracts import InputError
+from ai_trading_report_card.ipo_pdf import _pages, _clean, read_pages
 
 HOST = "https://www.sebi.gov.in"
 AGENT = "TradingResearchLab-access-test/0.1 (+https://github.com/bikramjitchawla/trading-research-lab)"
 LISTING = HOST + "/sebiweb/home/HomeAction.do?doListing=yes&sid=3&ssid=15&smid=11"
-NUM = r"\(?-?\d[\d,]*\.\d+\)?%?|\bN\.?A\.?\d?\b|\bNil\b"
-LABELS = {
-    "revenue": r"^(total )?revenue from operations?", "profit": r"^(restated )?(net )?(profit|\(?loss).{0,45}(tax|year|period)(?!.*before)",
-    "net_worth": r"^net ?worth", "debt": r"^total borrowings?", "cash": r"operating activities", "roce": r"^(return on capital employed|roce)",
-    "eps": r"^(basic )?(earnings? per|eps)"}
+CACHE = Path("pdf-cache")
 
 
-def get(url):
-    if not rules.can_fetch(AGENT, url):
-        return 0, "disallowed", b""
-    time.sleep(3)
-    try:
-        with urlopen(Request(url, headers={"User-Agent": AGENT}), timeout=60) as r:
-            return r.status, r.headers.get("Content-Type"), r.read(40_000_000)
-    except HTTPError as e:
-        if e.code in (401, 403, 429):
-            raise SystemExit(f"STOP: refused with {e.code}")
-        return e.code, "", b""
-    except Exception as e:
-        return None, type(e).__name__, b""
-
-
-def number(t):
-    t = t.replace(",", "").replace("%", "")
-    if not re.search(r"\d\.", t) or t[0] in "Nn":
-        return None
-    return (-1 if t.startswith("(") else 1) * float(t.strip("()"))
-
-
-def read(pdf):
-    pages = [(p.extract_text() or "") for p in PdfReader(io.BytesIO(pdf)).pages]
-    text = "\n".join(pages)
-    units = Counter(re.findall(r"(?:₹|rs\.?|inr|rupees)\s*\.?(?:in|\()?\s*(million|lakh|crore)", text.lower()))
-    found = {k: [] for k in LABELS}
-    for page, body in enumerate(pages, 1):
-        lines = [re.sub(r"\s+", " ", l).strip() for l in body.splitlines()]
-        for i, line in enumerate(lines):
-            clean = re.sub(r"^\d+\.? (?=[A-Za-z])", "", line)
-            for key, pattern in LABELS.items():
-                if not re.search(pattern, clean, re.I) or "before tax" in clean.lower() or "margin" in clean.lower():
-                    continue
-                joined = ""
-                for extra in lines[i:i + 4]:
-                    joined += " " + extra
-                    values = re.findall(NUM, re.sub(r"[⁰¹²³⁴⁵⁶⁷⁸⁹⁽⁾#*^@$]", "", joined))
-                    if len(values) in (3, 4):
-                        found[key].append((page, [number(v) for v in values]))
-                    if len(values) >= 3:
-                        break
-    heads = re.findall(r"(?:fiscal|fy|march 31,?|31 march,?)\s*'?(20\d\d)", text.lower())
-    return len(pages), units, found, heads[:8]
-
-
-status, kind, body = 0, "", b""
-with urlopen(Request(HOST + "/robots.txt", headers={"User-Agent": AGENT}), timeout=40) as r:
+def fetch():
+    def get(url):
+        if rules and not rules.can_fetch(AGENT, url):
+            return b""
+        time.sleep(3)
+        try:
+            with urlopen(Request(url, headers={"User-Agent": AGENT}), timeout=60) as r:
+                return r.read(40_000_000)
+        except HTTPError as e:
+            if e.code in (401, 403, 429):
+                raise SystemExit(f"STOP: refused with {e.code}")
+            return b""
+    rules = None
+    text = get(HOST + "/robots.txt").decode()
     rules = RobotFileParser()
-    rules.parse(r.read().decode().splitlines())
-_, _, body = get(LISTING)
-seen = []
-for link in re.findall(r"href=['\"]([^'\"]*filings/public-issues/[^'\"]*)['\"]", body.decode("utf-8", "replace")):
-    if link not in seen and not re.search(r"addendum|corrigendum", link) and "prospectus_" not in link.replace("red-herring-prospectus_", ""):
-        seen.append(link)
-print("documents", len(seen))
-DONE = ("shriram", "sagar", "krishna", "supreet", "ujin", "gujarat", "mehta")
-for link in seen[:22]:
-    if any(word in link for word in DONE):
-        continue
-    name = link.rsplit("/", 1)[1].rsplit("_", 1)[0]
-    status, kind, page = get(urljoin(HOST, link))
-    html = page.decode("utf-8", "replace")
-    pdfs = list(dict.fromkeys(re.findall(r"[^'\"=\s>]*(?:sebi_data|commondocs|attachdocs)[^'\"<>]*?\.pdf", html, re.I)))
-    print(f"\n## {name} | page {status} | pdf links {len(pdfs)}")
-    for p in pdfs[:4]:
-        print("   ", p[:200])
-    small = [p for p in pdfs if "commondocs" in p]
-    if not small:
-        print("   no abridged link recognised")
-        continue
-    url = urljoin(HOST, small[0])
-    status, kind, pdf = get(quote(url, safe=":/%?=&"))
-    if pdf[:4] != b"%PDF":
-        print("   download", status, kind)
-        continue
+    rules.parse(text.splitlines())
+    links = re.findall(r"href=['\"]([^'\"]*filings/public-issues/[^'\"]*)['\"]", get(LISTING).decode("utf-8", "replace"))
+    CACHE.mkdir(exist_ok=True)
+    for link in list(dict.fromkeys(links))[:25]:
+        if re.search("addendum|corrigendum", link):
+            continue
+        name = link.rsplit("/", 1)[1].rsplit("_", 1)[0]
+        html = get(urljoin(HOST, link)).decode("utf-8", "replace")
+        pdfs = [p for p in re.findall(r"[^'\"=\s>]*commondocs[^'\"<>]*?\.pdf", html, re.I)]
+        if pdfs:
+            data = get(quote(urljoin(HOST, pdfs[0]), safe=":/%?=&"))
+            if data[:4] == b"%PDF":
+                (CACHE / f"{name}.pdf").write_bytes(data)
+
+
+if not any(CACHE.glob("*.pdf")):
+    fetch()
+files = sorted(CACHE.glob("*.pdf"))
+print("documents", len(files))
+for path in files:
     try:
-        pages, units, found, heads = read(pdf)
-    except Exception as e:
-        print("   unreadable", type(e).__name__, e)
-        continue
-    if sum(bool(v) for v in found.values()) < 4:
-        for n, pg in enumerate(PdfReader(io.BytesIO(pdf)).pages, 1):
-            ls = (pg.extract_text() or "").splitlines()
-            for i, l in enumerate(ls):
-                if re.search(r"net ?worth|from operat|total borrowings|disbursement|total income", l, re.I):
-                    print("   >", n, " / ".join(x.strip() for x in ls[i:i + 5])[:240])
-    print("   pages", pages, "units", dict(units), "years", heads)
-    for key, rows in found.items():
-        print(f"   {key:10}", json.dumps(rows[:3]) if rows else "-- not found")
+        pages = _pages(path.read_bytes())
+        out = read_pages(pages)
+    except InputError as e:
+        print(f"\n## {path.stem}\n  REFUSED {e}")
+        out = {"missing": {"net_worth": "x", "debt": "x", "revenue": "x"}, "figures": {}}
+    else:
+        print(f"\n## {path.stem} | pages {len(pages)} width {out['width']} unit {out['unit']} FY{out['year']} ratio-check {out['checked']}")
+        print("  ", "; ".join(f"{k}={v['value'].quantize(__import__('decimal').Decimal('0.001'))}@{v['page']}" for k, v in out["figures"].items()))
+        print("   missing", out["missing"])
+    words = {"cash": "operating", "roce": "capital employed|roce", "net_worth": "net ?worth", "debt": "total borrowing", "revenue": "from operations", "profit": "profit.*(tax|year)"}
+    for key in out["missing"]:
+        shown = 0
+        for n, page in enumerate(pages, 1):
+            lines = [l for l in map(_clean, page.splitlines()) if l]
+            for i, line in enumerate(lines):
+                near = " / ".join(lines[i:i + 6])
+                if shown < 3 and re.match(r"\W*(?:\w+\W+){0,4}(?:" + words[key] + ")", line, re.I) and len(re.findall(r"\d\.\d", near)) >= 3 and len(line) < 130:
+                    print(f"   > {key} p{n}: {near[:230]}")
+                    shown += 1

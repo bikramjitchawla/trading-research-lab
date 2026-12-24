@@ -14,5 +14,8 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
-      - run: pip install --quiet pypdf==5.1.0
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: pdf-cache
+          key: abridged-2026-12-24
       - run: python experiments/sebi_probe.py
