@@ -46,7 +46,9 @@ def _pypdf():
         if hashlib.sha256(wheel.read_bytes()).hexdigest() != WHEEL_SHA256:
             raise InputError("The PDF reader file has been changed, so it was not used. Reload the page.")
         sys.path.insert(0, str(wheel))
+    import logging
     import pypdf
+    logging.getLogger("pypdf").setLevel(logging.CRITICAL)  # problems are reported to the person instead
     return pypdf
 
 
@@ -228,4 +230,18 @@ def read_pages(pages):
 
 
 def read_prospectus(data):
-    return read_pages(_pages(data))
+    """JSON-ready figures for the IPO form, in rupees crore, each with its page in the PDF."""
+    read = read_pages(_pages(data))
+    order = ("revenue", "revenue_before", "profit", "profit_before", "cash", "net_worth", "debt", "roce")
+    titles = {**NAMES, "revenue_before": "Revenue, year before", "profit_before": "Profit, year before", "roce": "ROCE (%)"}
+    figures = [{"name": name, "label": titles[name], "value": f"{read['figures'][name]['value'].normalize():f}",
+                "page": read["figures"][name]["page"]} for name in order if name in read["figures"]]
+    if not figures:
+        raise InputError("No figure in this PDF was clear enough to use. Type them below.")
+    year = read["year"]
+    notes = [f"Latest full year: ended March {year}." if year else
+             "The year was not clear. Check that these are for the latest full year.",
+             "A computer read these. Compare each one with its page before you rely on it."]
+    if read["missing"]:
+        notes.append("Left blank: " + "; ".join(f"{NAMES[k]} ({reason})" for k, reason in read["missing"].items()) + ".")
+    return {"schema_version": 1, "unit": "INR crore", "year": year, "figures": figures, "notes": notes}
