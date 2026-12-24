@@ -22,21 +22,21 @@ MAX_TEXT = 60_000
 PER_CRORE = {"million": Decimal(10), "lakh": Decimal(100), "crore": Decimal(1)}
 
 VALUE = r"\(\s?-?₹?\s?\d[\d,]*\.\d+\s?%?\s?\)\s?%?|-?₹?\s?\d[\d,]*\.\d+\s?%?|(?<![\w.])(?:N\.?\s?A\.?|Nil|NA)(?![\w])|(?<=\s)[-–](?=\s|$)"
-NOTE = r"\s*(?:[\[(]\s?(?:\d{1,2}|[a-z*#^@]{1,3})\s?[\])]|[*#^@$]|[⁰¹²³⁴⁵⁶⁷⁸⁹⁽⁾])"
+NOTE = r"\s*(?:[\[(]\s?(?:\d{1,2}|[a-z*#^@]{1,3})\s?[\])]|\([A-Z]\s?=\s?[A-Z+ ()-]+\)|[*#^@$]|[⁰¹²³⁴⁵⁶⁷⁸⁹⁽⁾])"
 UNIT = r"(?:₹|`|rs\.?|inr|rupees)\s*\.?\s*\(?(?:in\s+)?(million|lakh|crore)s?|\bin\s+(million|lakh|crore)s?\b"
 NAMES = {"revenue": "Revenue", "profit": "Profit", "cash": "Operating cash flow", "net_worth": "Net worth",
          "debt": "Borrowings", "roce": "ROCE"}
 LABELS = {
     "revenue": r"(?:total )?revenues? from operations?",
-    "profit": r"(?:restated )?(?:net )?(?:\(?(?:profit|loss)\)?\s?[/ ]?\s?(?:\(?(?:profit|loss)\)?)?)\s?(?:after tax(?:es|ation)?|for the (?:financial )?(?:year|period))"
-              r"(?:[ ,/()&-]|for|the|of|and|from|continuing|operations|financial|year|period|pat|after|tax|restated)*",
+    "profit": r"(?:restated )?(?:net )?\(?(?:profit|loss)\)?(?:\s?[/ ]\s?\(?(?:profit|loss)\)?)?\s?(?:after tax(?:ation|es)?|for the (?:financial )?(?:year|period))"
+              r"(?:[ ,/&-]|\(pat\)|for|the|financial|year|period)*",
     "net_worth": r"net ?worth",
-    "debt": r"total borrowings?(?: and lease liabilities| \(including lease liabilities\))?",
-    "cash": r"(?:net )?cash (?:flows? )?(?:\(?(?:generated|used|inflow|outflow|provided|flow)\)?[ /()-]*)*(?:from|in|by|used|generated|[ /()-])*operat(?:ing activities|ions)",
-    "roce": r"(?:return on (?:average )?capital employed|roce)(?: \(?roce\)?)?",
+    "debt": r"(?:total )?borrowings?(?: and lease liabilities| \(including lease liabilities\))?",
+    "cash": r"(?:net )?cash (?:in|out)?-?(?:flows?|generated|used|inflows?|outflows?|provided)?[a-z ,/()-]{0,60}?operating activities|operating cash flows?",
+    "roce": r"(?:return on (?:average )?capital employed|roce)(?: ?/? ?\(?roce\)?)?",
     "ronw": r"(?:return on (?:average )?net ?worth|ronw)(?: \(?ronw\)?)?",
 }
-TAIL = r"(?:[ ,/:()\-–&*#^]|₹|`|rs\.?|inr|in|million|lakhs?|crores?|%|per ?cent|used|generated|from|roce|ronw|pat|as restated|restated)*"
+TAIL = r"(?:[ ,/:–&*#^-]|\((?:[^()\d]{0,24})\)|₹|`|rs\.?|inr|in|million|lakhs?|crores?|%|per ?cent|as restated|restated)*"
 
 
 def _pypdf():
@@ -89,44 +89,43 @@ def _clean(line):
 
 
 def _row(lines, start, pattern, limit):
-    """(values, had a percent sign) for the labelled row starting at a line, or None."""
+    """The values in a labelled row that starts at this line, or None. A label can wrap over four lines."""
     label = ""
     for index in range(start, min(start + 4, len(lines))):
         label = f"{label} {lines[index]}".strip()
         bare = re.sub(NOTE, " ", label)
-        bare = re.sub(r"^\(?\d{1,2}[.)]\s*(?=[A-Za-z])", "", re.sub(r"\s+", " ", bare)).strip()
+        bare = re.sub(r"^\(?\d{1,2}[.)]?\s*(?=[A-Za-z])", "", re.sub(r"\s+", " ", bare)).strip()
         found = re.match(rf"(?:{pattern}){TAIL}(?=$|{VALUE})", bare, re.I)
         if not found:
             if re.search(VALUE, bare):
                 return None
             continue
         rest, values, used = bare[found.end():], [], index
+        if not rest.strip() and index + 1 < len(lines) and not re.match(VALUE, lines[index + 1]):
+            continue  # the label runs on to the next line
         while True:
             tokens = re.findall(VALUE, f" {rest} ")
             if re.sub(VALUE, " ", f" {rest} ").strip(" |*#^₹`"):
-                return (values, None) if len(values) >= 3 else None  # words after the numbers: the next row, or a sentence
+                return values if len(values) >= 3 else None  # words after the numbers: the next row, or a sentence
             values += tokens
             used += 1
             if len(values) >= limit or used >= len(lines) or used > index + 14:
                 break
             rest = re.sub(NOTE, " ", lines[used]) if not re.fullmatch(VALUE, lines[used]) else lines[used]
-        return values, None
+        return values
     return None
 
 
-def _unit(lines, index):
-    for line in reversed(lines[:index + 2]):
-        found = re.search(UNIT, line, re.I)
-        if found:
-            return (found.group(1) or found.group(2)).lower()
-    return None
+def _units(text):
+    return [(a or b).lower() for a, b in re.findall(UNIT, text, re.I)]
 
 
 def _years(lines, index):
-    """Financial years named above a row, newest reading order kept."""
+    """The last three financial years named above a row, in printed order."""
     text = " ".join(lines[max(0, index - 40):index])
-    found = re.findall(r"(?:march 31,?|31(?:st)? march,?|fiscals?(?: year)?|fy|financial years?(?: ended)?(?: march 31,?)?)\s*'?(20\d\d)", text, re.I)
-    return list(dict.fromkeys(int(year) for year in found))
+    found = re.findall(r"(?:march 31,?|31(?:st)? march,?|fiscals?(?: year)?|fy|financial years?(?: ended)?(?: march 31,?)?)\s*'?(20\d\d)",
+                       text, re.I)
+    return list(reversed(list(dict.fromkeys(int(year) for year in reversed(found)))[:3]))
 
 
 def _near(a, b, slack=Decimal("0.006")):
@@ -137,18 +136,22 @@ def read_pages(pages):
     """{"figures": {name: {"value", "page"}}, "year", "missing": {name: reason}} from page texts."""
     rows = {key: [] for key in LABELS}
     stub = False
+    named = Counter(unit for text in pages for unit in _units(" ".join(text.split())))
+    common = named.most_common(1)[0][0] if named and named.most_common(1)[0][1] >= 0.8 * sum(named.values()) else None
     for number, text in enumerate(pages, 1):
         lines = [line for line in map(_clean, text.splitlines()) if line]
         stub = stub or bool(re.search(r"(?:three|six|nine)[- ]months?|(?:june|september|december) 30|(?:june|september|december) 31", " ".join(lines), re.I))
         for index in range(len(lines)):
             for key, pattern in LABELS.items():
                 row = _row(lines, index, pattern, 5)
-                if row and 3 <= len(row[0]) <= 5:
-                    tokens = row[0]
+                if key == "debt" and index and re.search(r"(?:current|term|-|and|of)$", lines[index - 1], re.I) and lines[index][:5].lower() != "total":
+                    continue
+                if row and len(row) <= 5:
+                    tokens = row
                     percent = sum("%" in token for token in tokens)
                     if percent and key not in ("roce", "ronw"):
                         continue
-                    rows[key].append({"page": number, "values": [_number(t) for t in tokens], "unit": _unit(lines, index),
+                    rows[key].append({"page": number, "values": [_number(t) for t in tokens], "unit": (_units(" ".join(lines[index:index + 2])) or [None])[0] if common is None else common,
                                       "years": _years(lines, index)})
     # The summary table is the page holding most of the labels. Its width is the number of periods.
     pages_seen = Counter(row["page"] for key in ("net_worth", "debt", "revenue", "profit", "cash") for row in rows[key][:9])
@@ -176,11 +179,11 @@ def read_pages(pages):
         now, before = lead["values"][first], lead["values"][first + 1]
         if now is None:
             return None, "not given"
-        scale = 1 if key in ("roce", "ronw") else PER_CRORE.get(lead["unit"] or main["unit"])
+        scale = 1 if key in ("roce", "ronw") else PER_CRORE.get(lead["unit"])
         if scale is None:
             return None, "unit not clear"
         for other in fit:
-            factor = 1 if key in ("roce", "ronw") else PER_CRORE.get(other["unit"] or main["unit"])
+            factor = 1 if key in ("roce", "ronw") else PER_CRORE.get(other["unit"])
             value = other["values"][first]
             if value is not None and factor and not _near(value / factor, now / scale):
                 return None, "shown with different values"
