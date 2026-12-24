@@ -13,6 +13,7 @@ Version 0.2 draft. Trading Research Lab helps people explore historical stock pr
 | M15 · R24 | Backtest trust checks on another tool's trade list | Cumulative `backtest` gate and browser smoke test |
 | M16 · R25–R27 | Charges calculator, broker comparison and share card | Cumulative `share` gate and browser smoke test |
 | M17 · R28 | IPO notes from the offer document, without grey market data | Cumulative `ipo` gate and browser smoke test |
+| M18 · R29 | Fill IPO financials from the person’s own Abridged Prospectus PDF | Cumulative `ipopdf` gate and browser smoke test |
 | Remaining M10–M13 · R19–R22 | Proposed research extensions | Separate data and calculation contracts required before implementation |
 
 The active stage is recorded in [the harness manifest](harness/manifest.json). Implementation status does not certify a passing checkout or a live deployment. [The implementation plan](docs/implementation-plan.md) covers M0–M7. The roadmap below specifies subsequent work.
@@ -345,6 +346,22 @@ Help a person organize eleven points before an IPO: revenue growth, profit growt
 **Listing table.** Net result for the minimum application at −20%, −10%, 0%, +10% and +20% against the issue price, as examples only. Charges cover one delivery sale at R23 rates. An allotment has no buy order.
 
 **Acceptance** — 105 shares at ₹142 is ₹14,910. Selling at the same price costs ₹56.66 at Groww (brokerage 14.91, exchange, SEBI and IPFT 0.47, GST 2.77, STT 14.91, DP 23.60) and ₹30.81 at Zerodha.
+
+### R29 — M18 · Figures from the person's own prospectus PDF
+
+Fill the R28 financials from an Abridged Prospectus the person downloads and chooses. Reading happens on their device. The app fetches nothing from SEBI and ships no company's figures.
+
+**Figures.** Revenue and profit for the latest full year and the year before. Operating cash flow, net worth, borrowings and ROCE for the latest full year. Convert ₹ million, lakh and crore to ₹ crore exactly. Each figure keeps its page in the PDF.
+
+**Rules for using a figure.** Find the summary table by net worth or borrowings. It has 3 to 5 columns, with part-year columns first and then three full years, newest first. Use a row only when it has one value for each column. Leave a figure blank, with a reason, when it is missing, its unit is unclear, or the document shows it with different values. When the document gives return on net worth, profit and net worth must agree with it on closing or average net worth. Otherwise leave both blank. Refuse a file whose years run oldest first, or whose table is not found. Never guess.
+
+**Limits.** One PDF of up to 20 MB and 80 pages. The full RHP, a locked or damaged file and a file that is not a PDF each get a plain message. Price, lot size, offer split, shares, peers and bids are typed.
+
+**In the notes.** A point shows the PDF page only while every figure behind it is the one read. Tell the person that a computer read the figures and ask them to compare.
+
+**Dependency.** pypdf 7.4.2 (BSD) ships as one pinned wheel. It is checked by SHA-256 before use and loads only when a PDF is chosen.
+
+**Acceptance** — A made-up table in ₹ million with a part-year column first shows revenue 1,200.00 and 900.00, profit 150.00, net worth 750.00 and operating cash (45.00). The form gets 120, 90, 15, 75 and −4.5. If the table's return on net worth says 35% instead of 20%, profit and net worth stay blank.
 
 ## Platform release checks
 

@@ -89,3 +89,7 @@ Add `plan.py` on the R23 rate card, price R23 pairs with each broker's card, and
 ## M17 — IPO notes and security fixes (R28, R13, R15, R23, complete 2026-12-23)
 
 Add `ipo.py` for eleven points typed from an offer document. Gate with `python3 scripts/check.py --stage ipo` and `scripts/check_trades.cjs`, which also alters each runtime file and expects a refusal.
+
+## M18 — IPO figures from a PDF (R29, complete 2026-12-24)
+
+Add `ipo_pdf.py` and a file box on the IPO form. Gate with `python3 scripts/check.py --stage ipopdf` and `scripts/check_trades.cjs`. A pick-list of IPOs waits for SEBI's permission to reproduce its documents.

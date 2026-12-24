@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "active_stage": "ipo",
+  "active_stage": "ipopdf",
   "note": "Stage checks are cumulative. Later acceptance tests fail until implemented. Update packaged development-stage.json when advancing.",
   "stages": {
     "scaffold": {
@@ -82,6 +82,12 @@
         "test_ipo.py"
       ],
       "description": "M17 IPO notes (R28) and security fixes to R13, R15 and R23"
+    },
+    "ipopdf": {
+      "tests": [
+        "test_ipo_pdf.py"
+      ],
+      "description": "M18 figures from the person's own prospectus PDF (R29)"
     }
   },
   "requirements": {
@@ -254,6 +260,14 @@
       "evidence": [
         "tests/test_ipo.py",
         "src/ai_trading_report_card/ipo.py",
+        "scripts/check_trades.cjs"
+      ]
+    },
+    "R29": {
+      "stage": "ipopdf",
+      "evidence": [
+        "tests/test_ipo_pdf.py",
+        "src/ai_trading_report_card/ipo_pdf.py",
         "scripts/check_trades.cjs"
       ]
     }

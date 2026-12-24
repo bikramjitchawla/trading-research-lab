@@ -21,7 +21,8 @@ SPEC_CSP = ("default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/
             "connect-src 'self' https://cdn.jsdelivr.net/npm/pyodide@0.29.0/ https://cdn.jsdelivr.net/pyodide/v0.29.0/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
             "frame-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 SHIPPED_PY = {'__init__.py', 'contracts.py', 'numeric.py', 'engine.py', 'metrics.py', 'report.py', 'webapp.py',
-              'browser.py', 'trades.py', 'trust.py', 'plan.py', 'ipo.py', 'development-stage.json'}
+              'browser.py', 'trades.py', 'trust.py', 'plan.py', 'ipo.py', 'ipo_pdf.py',
+              'vendor/pypdf-7.4.2-py3-none-any.whl', 'development-stage.json'}
 
 
 def example(name):
@@ -136,7 +137,7 @@ class BuildTests(unittest.TestCase):
     def test_manifest_hashes_match_shipped_files(self):
         self.run_build()
         manifest = json.loads((self.out / 'py/manifest.json').read_text())
-        self.assertEqual({Path(f['path']).name for f in manifest['files']}, SHIPPED_PY)
+        self.assertEqual({f['path'].removeprefix('ai_trading_report_card/') for f in manifest['files']}, SHIPPED_PY)
         for entry in manifest['files']:
             data = (self.out / 'py' / entry['path']).read_bytes()
             self.assertEqual(entry['sha256'], hashlib.sha256(data).hexdigest(), entry['path'])

@@ -123,3 +123,11 @@ The person types the figures because the site has no licensed IPO feed and stays
 - All Pyodide core files must match pinned hashes, the page refuses other cross-site requests, and the CSP names the exact runtime paths. A mismatch shows an error.
 - The Groww client treats a redirect as an error, because `urllib` would resend the access token to the new address. Responses are size-limited.
 - Spreadsheets are limited to 256 columns and two million cells, and non-UTF-8 XML is refused.
+
+## 2026-12-24 — Read the person's PDF instead of publishing figures (R29)
+
+SEBI's website policy asks for permission before its material is reproduced, so the site ships no figures from it. The person downloads the document and it is read on their device.
+
+Reading PDF text needs a parser, and the standard library has none. pypdf is pure Python, so one file works in the browser and in the local app. It is pinned, checked by hash and shipped with the site, so no new host is contacted.
+
+The reader was tried on the 20 Abridged Prospectuses on SEBI's list on 24 December 2026. It filled 110 of 120 figures. Those documents are not kept in the repository. The tests use made-up companies.

@@ -409,6 +409,37 @@ function renderIpo(files) {
   setStatus("Done. Everything ran on this device.");
 }
 
+// R29: read the person's own PDF on this device. Python picks the figures; this only puts them in the boxes.
+function setupIpoPdf() {
+  const form = $("ipo-form"), input = $("ipo-pdf"), box = $("ipo-read");
+  const names = ["revenue", "revenue_before", "profit", "profit_before", "cash", "net_worth", "debt", "roce"];
+  const clear = () => {
+    box.hidden = true;
+    if (!form.elements.pdf_figures.value) return;
+    for (const name of names) form.elements[name].value = "";
+    form.elements.pdf_figures.value = "";
+  };
+  input.onchange = async () => {
+    const file = input.files[0];
+    clear();
+    if (!file) return;
+    let read;
+    await perform(async () => { read = JSON.parse((await processFile("ipo-pdf", await readInput(input)))["ipo-pdf.json"]); });
+    if (!read) return;
+    for (const name of names) form.elements[name].value = "";
+    for (const { name, value } of read.figures) form.elements[name].value = value;
+    form.elements.pdf_figures.value = JSON.stringify(read.figures.map(({ name, value, page }) => ({ name, value, page })));
+    box.replaceChildren(make("h3", `Read from ${file.name}`), ...read.notes.map(text => make("p", text)),
+      table(["Figure", "₹ crore", "PDF page"], read.figures.map(item => [item.label, item.value, String(item.page)]),
+        "Figures read from your PDF"),
+      make("p", "Now add the issue price and lot size below."));
+    box.hidden = false;
+    setStatus("Your PDF was read on this device.");
+    box.scrollIntoView({ block: "start" });
+    box.focus({ preventScroll: true });
+  };
+}
+
 // A form whose answer appears below it (R25, R28).
 function setupForm(kind, render) {
   const form = $(`${kind}-form`), result = $(`${kind}-result`);
@@ -417,7 +448,7 @@ function setupForm(kind, render) {
   $(`run-${kind}`).onclick = async () => {
     const options = {};
     for (const el of form.querySelectorAll("input")) {
-      if (!["radio", "checkbox"].includes(el.type) || el.checked) options[el.name] = el.value;
+      if (el.name && (!["radio", "checkbox"].includes(el.type) || el.checked)) options[el.name] = el.value;
     }
     await perform(async () => render(await processFile(kind, null, options)));
     if (!result.hidden) {
@@ -535,12 +566,13 @@ async function processFile(kind, bytes, options = {}) {
   if (typeof processLocalFile === "function") out = await processLocalFile(kind, bytes, options);
   else {
     const { py, mod } = await getRuntime();
-    setStatus("Checking your trades…", true);
+    setStatus(kind === "ipo-pdf" ? "Reading your PDF…" : "Checking your trades…", true);
     let input, result;
     try {
       input = py.toPy(bytes || options);
       result = kind === "trades" ? mod.review_trades(input) : kind === "plan" ? mod.calculate_plan(input)
         : kind === "ipo" ? mod.check_ipo(input)
+        : kind === "ipo-pdf" ? mod.read_ipo_pdf(input)
         : mod.check_backtest(input, options.versions, options.broker);
       out = result.toJs({ dict_converter: Object.fromEntries });
     } finally {
@@ -660,6 +692,7 @@ $("review-orders").onclick = () => {
 $("my-backtest").onclick = $("backtest-back").onclick = () => navigate("backtest");
 setupForm("plan", renderPlan);
 setupForm("ipo", renderIpo);
+setupIpoPdf();
 $("backtest-home").onclick = () => navigate("landing");
 $("backtest-sample").onclick = $("backtest-example").onclick = sampleBacktest;
 $("run-backtest").onclick = () => {

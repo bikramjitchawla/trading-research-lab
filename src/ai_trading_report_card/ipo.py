@@ -1,7 +1,11 @@
-"""Organize a person's own reading of an IPO offer document (R28). No prices, grey market data, rating or network."""
+"""Organize a person's own reading of an IPO offer document (R28). No prices, grey market data, rating or network.
+
+Figures can be typed, or read from the person's own PDF by ipo_pdf (R29).
+"""
 
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
+import json
 import re
 
 from .contracts import InputError
@@ -28,6 +32,30 @@ READING = {
     "risks": ("Business risks", "Risk Factors",
               "Check dependence on a few customers or suppliers, unpaid dues and anything that could stop the business."),
 }
+
+SOURCES = {  # point: the figures its sentence rests on
+    "revenue": ("revenue", "revenue_before"), "profit": ("profit", "profit_before"), "cash": ("cash", "profit"),
+    "returns": ("profit", "net_worth", "roce"), "debt": ("debt", "net_worth"),
+}
+
+
+def _cite(points, values, form):
+    """Show the PDF page for a point while all its figures are still the ones read from the file."""
+    text = _choice(form, "pdf_figures")
+    if not text:
+        return False
+    try:
+        read = {item["name"]: (Decimal(item["value"]), int(item["page"])) for item in json.loads(text[:5000])}
+    except (ValueError, TypeError, KeyError, InvalidOperation):
+        raise InputError("The figures from the PDF could not be used. Choose the PDF again.") from None
+    used = False
+    for point in points:
+        used_here = [name for name in SOURCES.get(point["id"], ()) if values[name] is not None]
+        if point["status"] != "open" and used_here and all(name in read and read[name][0] == values[name] for name in used_here):
+            pages = sorted({read[name][1] for name in used_here})
+            point["where"] = f"your PDF, page{'s' if len(pages) > 1 else ''} {' and '.join(map(str, pages))}"
+            used = True
+    return used
 
 
 def _choice(form, key):
@@ -206,6 +234,7 @@ def review_ipo(form):
     if not sme and amount > SME_MINIMUM:
         raise InputError("One mainboard lot can't cost more than ₹2 lakh. Check the price and lot size.")
     points, pe, value = _points(v, form)
+    from_pdf = _cite(points, v, form)
     counts = {status: sum(p["status"] == status for p in points) for status in ("look", "noted", "open")}
     done = len(points) - counts["open"]
     headline = f"{done} of {len(points)} points covered."
@@ -217,6 +246,7 @@ def review_ipo(form):
         "chance": _chance(v["individual"], sme), "pe": pe, "company_value_crore": value,
         "listing": _listing(v["price"], quantity, broker), "rates": rate_card(broker),
         "disclosures": [
+            *(["Some figures were read from your PDF by a computer. Compare them with the pages shown."] if from_pdf else []),
             "This organizes numbers you entered. It is not a rating or advice to apply or stay away.",
             "'Look into' marks use simple rules of thumb. Banks, lenders and young companies often need different ones.",
             "Listing prices shown are examples, not predictions. Shares can list below the issue price.",

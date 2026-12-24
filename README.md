@@ -58,7 +58,7 @@ Results also show what the same trades would have cost at the other broker (R26)
 
 ## Research an IPO
 
-**Start IPO notes** walks through 11 points from the offer document, such as growth, cash flow, debt, who gets the money and price against similar companies. You type the figures. It marks what to look into, estimates your chance of getting shares and shows what you would keep after selling charges. It gives no rating and leaves out grey market premium. Rules: R28 in [specs.md](specs.md).
+**Start IPO notes** walks through 11 points from the offer document, such as growth, cash flow, debt, who gets the money and price against similar companies. Choose the company’s Abridged Prospectus PDF to fill in the financials, or type them. It marks what to look into, estimates your chance of getting shares and shows what you would keep after selling charges. It gives no rating and leaves out grey market premium. The PDF is read on your device, and unclear figures stay blank. Rules: R28 and R29 in [specs.md](specs.md).
 
 ## Check a backtest
 
