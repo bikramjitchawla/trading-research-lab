@@ -15,6 +15,7 @@ Build Trading Research Lab for beginners, self-directed traders and professional
 | M15 | R24 | Trust checks on a backtest trade list, with no strategy runs |
 | M16 | R25–R27 | Charges calculator, broker comparison and on-device share card |
 | M17 | R28 | IPO notes from the offer document. No grey market data, rating or live feed |
+| M18 | R29 | IPO financials read from the person’s own PDF, on device. Blank when unsure |
 | Remaining M10–M13 | R19–R22 | Proposed research extensions |
 
 Read the active stage from the manifest each time. For a request to implement the next milestone after M7, start with R17. A roadmap entry alone does not authorize implementation. For review or documentation requests, stay within that scope.
@@ -41,7 +42,7 @@ This is a standalone implementation project. Requested milestone implementation 
 
 ## Harness rules
 
-- `python3 scripts/check.py` runs the active cumulative stage. Use `python3 scripts/check.py --stage NAME` for a specific gate. Existing stages are `scaffold`, `inputs`, `replay`, `mvp`, `connectors`, `webapp`, `hosted`, `guided`, `explore`, `trades`, `backtest`, `share` and `ipo`. The manifest is authoritative.
+- `python3 scripts/check.py` runs the active cumulative stage. Use `python3 scripts/check.py --stage NAME` for a specific gate. Existing stages are `scaffold`, `inputs`, `replay`, `mvp`, `connectors`, `webapp`, `hosted`, `guided`, `explore`, `trades`, `backtest`, `share`, `ipo` and `ipopdf`. The manifest is authoritative.
 - Keep all acceptance tests enabled in their stage. Do not use blanket skips, expected failures, swallowed exceptions, weakened assertions or a fake result to make the MVP appear implemented.
 - Keep `harness/cases.json` independent of the evaluator. Expected values are hand-calculated; never regenerate them from the engine under test. Document and justify any correction before editing an expected outcome.
 - Requirements, executable cases and implementation must agree. Add contract coverage alongside a new financial behavior; a source-text assertion is not a replay test.
@@ -59,7 +60,7 @@ This is a standalone implementation project. Requested milestone implementation 
 
 ## Engineering conventions
 
-Use Python 3.11+, `src/ai_trading_report_card/`, standard-library tests under `tests/`, and JSON/CSV fixtures under `examples/` and `harness/`. Keep the Python core standard-library only. Preserve the pinned browser runtime under R15. Record any justified dependency addition in `docs/decisions.md` and `pyproject.toml`.
+Use Python 3.11+, `src/ai_trading_report_card/`, standard-library tests under `tests/`, and JSON/CSV fixtures under `examples/` and `harness/`. Keep the Python core standard-library only, except the pinned pypdf wheel for R29. Preserve the pinned browser runtime under R15. Record any justified dependency addition in `docs/decisions.md` and `pyproject.toml`.
 
 `schemas/` are machine-readable input/output contracts. The MVP CLI and Python APIs are specified in `specs.md`; keep their actual interfaces in sync. Reports must be self-contained HTML with escaped user-provided strings and no remote scripts, fonts or telemetry.
 

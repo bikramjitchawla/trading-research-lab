@@ -18,4 +18,4 @@ trade-report = "ai_trading_report_card.__main__:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-ai_trading_report_card = ["development-stage.json"]
+ai_trading_report_card = ["development-stage.json", "vendor/*.whl"]

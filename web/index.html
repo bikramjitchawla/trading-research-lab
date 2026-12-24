@@ -62,6 +62,7 @@ iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:12px;ba
 
 #trades,#trade-results,#backtest,#backtest-results,#plan,#ipo{max-width:860px}
 #ipo details a{color:var(--accent)}
+#ipo-read{margin:18px 0;scroll-margin-top:12px}
 #ipo .actions + .privacy{margin-top:14px}
 #ipo .tick{align-items:flex-start;padding:8px 0}
 .duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;margin:18px 0}
@@ -376,7 +377,7 @@ dialog .actions{justify-content:end}
 </div>
 <section class="panel" aria-labelledby="ipo-title">
 <h2 id="ipo-title">Researching an IPO?</h2>
-<p>Skip the grey market talk. Check 11 points from the offer document, your chance of getting shares, and what you’d keep after selling charges.</p>
+<p>Skip the grey market talk. Drop in the offer document’s short PDF and check 11 points, your chance of getting shares, and what you’d keep after selling charges.</p>
 <div class="actions"><button id="my-ipo" class="primary">Start IPO notes</button></div>
 </section>
 <section class="case-study" aria-labelledby="case-title">
@@ -441,11 +442,19 @@ dialog .actions{justify-content:end}
 </section>
 <section class="panel" id="ipo" hidden>
 <h2 tabindex="-1">Research an IPO</h2>
-<p>Work through 11 points using the company’s offer document. Fill in what you have and leave the rest blank.</p>
-<details><summary>Where do I find the offer document?</summary>
-<p>Search the company’s name with “RHP” (red herring prospectus) on the <a href="https://www.sebi.gov.in/" target="_blank" rel="noopener noreferrer">SEBI</a>, <a href="https://www.nseindia.com/" target="_blank" rel="noopener noreferrer">NSE</a> or <a href="https://www.bseindia.com/" target="_blank" rel="noopener noreferrer">BSE</a> website. Your broker’s IPO page usually links to it too.</p>
+<p>Work through 11 points using the company’s offer document. Drop in its short PDF to fill in the financials, or type what you have.</p>
+<details><summary>Where is the full document (RHP)?</summary>
+<p>Search the company’s name with “RHP” (red herring prospectus) on the <a href="https://www.sebi.gov.in/" target="_blank" rel="noopener noreferrer">SEBI</a>, NSE or <a href="https://www.bseindia.com/" target="_blank" rel="noopener noreferrer">BSE</a> website. Your broker’s IPO page usually links to it too.</p>
 <p>Check the units. Many documents use ₹ lakh or ₹ million. ₹100 lakh is ₹1 crore, and ₹10 million is ₹1 crore.</p></details>
 <form id="ipo-form" novalidate>
+<label>Abridged Prospectus · PDF<input type="file" id="ipo-pdf" accept=".pdf,application/pdf" aria-describedby="ipo-pdf-hint"></label>
+<p class="privacy" id="ipo-pdf-hint">This is the short version of the offer document, about 10 to 20 pages. It’s read on this device.</p>
+<details><summary>Where do I get this PDF?</summary>
+<ol><li>Open <a href="https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&amp;sid=3&amp;ssid=15&amp;smid=11" target="_blank" rel="noopener noreferrer">SEBI’s list of offer documents</a>.</li><li>Find the company and open the link that says “Abridged Prospectus”.</li><li>Save the PDF, then choose it here.</li></ol>
+<p>If the list also shows a Corrigendum or Addendum for the company, read it. It may change the figures.</p>
+<p>SEBI lists mainboard IPOs. SME documents are on the exchange websites and may not be readable here.</p></details>
+<input type="hidden" name="pdf_figures">
+<div class="notes" id="ipo-read" tabindex="-1" hidden></div>
 <fieldset class="choice"><legend>Type of IPO</legend><label><input type="radio" name="board" value="mainboard" checked> Mainboard</label><label><input type="radio" name="board" value="sme"> SME</label></fieldset>
 <fieldset class="choice"><legend>Broker, for selling charges</legend><label><input type="radio" name="broker" value="groww" checked> Groww</label><label><input type="radio" name="broker" value="zerodha"> Zerodha</label></fieldset>
 <h3>The offer</h3><div class="grid"><label>Issue price, upper end (₹)<input type="text" name="price" inputmode="decimal" autocomplete="off" placeholder="142"></label><label>Shares in one lot<input type="text" name="lot" inputmode="decimal" autocomplete="off" placeholder="105"></label><label>Total issue size (₹ crore)<input type="text" name="issue" inputmode="decimal" autocomplete="off"></label><label>Offer for sale part (₹ crore)<input type="text" name="ofs" inputmode="decimal" autocomplete="off"></label><label>Shares after the issue (crore)<input type="text" name="shares" inputmode="decimal" autocomplete="off"></label><label>Average P/E of similar companies<input type="text" name="peer_pe" inputmode="decimal" autocomplete="off"></label></div>

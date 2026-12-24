@@ -1,4 +1,4 @@
-// Optional R23–R28 smoke test: node scripts/check_trades.cjs BUILD_DIR [PYODIDE_DIR] [SHOTS_DIR]
+// Optional R23–R29 smoke test: node scripts/check_trades.cjs BUILD_DIR [PYODIDE_DIR] [SHOTS_DIR]
 // Requires Playwright and Chrome. PYODIDE_DIR serves the pinned runtime from its npm package when the CDN is unavailable.
 // The page still checks the loader against its integrity hash.
 const { chromium } = require("playwright");
@@ -6,6 +6,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
+const PDF = require("node:child_process").execFileSync("python3", ["-c", "import sys; sys.path[:0] = ['src', 'tests']; "
+  + "import test_ipo_pdf as t; sys.stdout.buffer.write(t.pdf([t.PLAIN]))"], { cwd: require("node:path").join(__dirname, "..") });
 
 const [root, runtime, shots] = process.argv.slice(2).map(p => path.resolve(p));
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".svg": "image/svg+xml",
@@ -187,6 +189,21 @@ async function main() {
       assert(await page.isHidden("#ipo-result"));
       // A runtime file that does not match its hash must never run, and other sites are refused.
       assert.match(await page.evaluate(() => fetch("https://cdn.jsdelivr.net/npm/other/x.js").catch(e => e.message)), /unverified/);
+      // R29: a made-up prospectus, read on the device.
+      await page.setInputFiles("#ipo-pdf", { name: "example.pdf", mimeType: "application/pdf", buffer: PDF });
+      await page.waitForSelector("#ipo-read:visible", { timeout: 120000 });
+      assert.equal(await page.inputValue("#ipo-form [name=revenue]"), "120");
+      assert.equal(await page.inputValue("#ipo-form [name=cash]"), "-4.5");
+      assert.match(await page.locator("#ipo-read").innerText(), /ended March 2026/);
+      await fits();
+      await shot("ipo-pdf");
+      await page.click("#run-ipo");
+      await done("ipo-result");
+      assert.match(await page.locator("#ipo-points").innerText(), /Where: your PDF, page 1/);
+      await page.setInputFiles("#ipo-pdf", { name: "wrong.pdf", mimeType: "application/pdf", buffer: Buffer.from("hello") });
+      await page.waitForFunction(() => /not a PDF/.test(document.body.innerText));
+      assert.equal(await page.inputValue("#ipo-form [name=revenue]"), "");
+      assert(await page.isHidden("#ipo-read"));
       await page.click("#ipo-home");
       await page.click("#review");
       assert(await page.isVisible("#data"));
@@ -212,7 +229,7 @@ async function main() {
         await page.close();
       }
     }
-    console.log("R23–R28 journeys passed at 1280 and 360 px, light and dark.");
+    console.log("R23–R29 journeys passed at 1280 and 360 px, light and dark.");
   } finally {
     await browser.close();
     server.close();

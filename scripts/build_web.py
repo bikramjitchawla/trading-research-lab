@@ -19,8 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "src" / "ai_trading_report_card"
 MARKER = ".trading-research-lab-build"
 PYTHON_FILES = ("__init__.py", "contracts.py", "numeric.py", "engine.py", "metrics.py", "report.py", "webapp.py",
-                "browser.py", "trades.py", "trust.py", "plan.py", "ipo.py",
-                "development-stage.json")
+                "browser.py", "trades.py", "trust.py", "plan.py", "ipo.py", "ipo_pdf.py",
+                "vendor/pypdf-7.4.2-py3-none-any.whl", "development-stage.json")
 WEB_FILES = ("index.html", "app.js", "icon.svg")
 EXAMPLE_FILES = ("decisions.jsonl", "candles.csv", "config.json")
 
@@ -35,7 +35,7 @@ def build(out):
         if any(out.iterdir()) and not (out / MARKER).exists():
             raise SystemExit(f"refusing to replace {out}: it is not empty and was not created by this script")
         shutil.rmtree(out)
-    (out / "py" / "ai_trading_report_card").mkdir(parents=True)
+    (out / "py" / "ai_trading_report_card" / "vendor").mkdir(parents=True)
     (out / "examples").mkdir()
 
     for name in WEB_FILES:
