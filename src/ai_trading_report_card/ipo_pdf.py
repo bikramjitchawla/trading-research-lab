@@ -121,11 +121,16 @@ def _units(text):
 
 
 def _years(lines, index):
-    """The last three financial years named above a row, in printed order."""
+    """The nearest three financial years printed in sequence above a row, or an empty list."""
     text = " ".join(lines[max(0, index - 40):index])
     found = re.findall(r"(?:march 31,?|31(?:st)? march,?|fiscals?(?: year)?|fy|financial years?(?: ended)?(?: march 31,?)?)\s*'?(20\d\d)",
                        text, re.I)
-    return list(reversed(list(dict.fromkeys(int(year) for year in reversed(found)))[:3]))
+    found = [int(year) for year in found]
+    for end in range(len(found), 2, -1):
+        a, b, c = found[end - 3:end]
+        if a - b == b - c and abs(a - b) == 1:
+            return [a, b, c]
+    return []
 
 
 def _near(a, b, slack=Decimal("0.006")):
