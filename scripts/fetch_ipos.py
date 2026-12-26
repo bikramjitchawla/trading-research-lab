@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""Write the open-IPO list that ships with the hosted site (R30). Runs only in the deploy job, never in the app.
+
+The key comes from IPOALERTS_KEY and is never printed or written. The plan allows 25 requests a day and one IPO per
+request, so only the two scheduled runs fetch. Other deploys carry the live list forward. A problem here never stops
+a deploy: the previous list is kept, or the page shows no list.
+"""
+
+import argparse
+from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import time
+from urllib.error import URLError
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+API = "https://api.ipoalerts.in/ipos?status=open&limit=1&page={}"
+LIVE = "https://trading-research-lab-jade.vercel.app/data/ipos.json"
+MAX_PAGES = 12  # two runs a day stay under 25 requests
+PAUSE = 11  # seconds; the plan allows 6 requests a minute
+LIMIT = 1_000_000
+IST = timezone(timedelta(hours=5, minutes=30))
+DOCUMENT_HOSTS = {"www.sebi.gov.in", "www.bseindia.com", "www.bsesme.com"}
+UNOFFICIAL = re.compile(r"\bgmp\b|gr[ea]y[- ]market", re.I)
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):  # a redirect could carry the key to another host
+        return None
+
+
+_open = build_opener(_NoRedirect).open
+
+
+def _get(url, key=None):
+    headers = {"Accept": "application/json", "User-Agent": "TradingResearchLab/0.1"}
+    if key:
+        headers["x-api-key"] = key
+    with _open(Request(url, headers=headers), timeout=30) as reply:
+        body = reply.read(LIMIT + 1)
+    if len(body) > LIMIT:
+        raise ValueError("reply too large")
+    return json.loads(body)
+
+
+def _day(value):
+    return date.fromisoformat(value).isoformat() if isinstance(value, str) and len(value) == 10 else None
+
+
+def _text(value, size):
+    if not isinstance(value, str) or UNOFFICIAL.search(value):
+        return ""
+    value = re.sub(r"\s+", " ", re.sub(r"[\x00-\x1f\x7f]", " ", value)).strip()
+    return value if len(value) <= size else value[:size].rsplit(" ", 1)[0] + "…"
+
+
+def _plain(value):
+    return f"{value.normalize():f}"
+
+
+def clean(item):
+    """One IPO reduced to the fields the page shows. None for debt issues; ValueError when a needed field is unusable."""
+    if item.get("type") == "DEBT":
+        return None
+    if item.get("type") not in ("EQ", "SME"):
+        raise ValueError("type")
+    name, slug = _text(item.get("name"), 120), item.get("slug")
+    if not name or not isinstance(slug, str) or not re.fullmatch(r"[a-z0-9-]{1,100}", slug):
+        raise ValueError("name")
+    prices = [Decimal(p) for p in re.findall(r"\d+(?:\.\d+)?", str(item.get("priceRange") or "").replace(",", ""))]
+    quantity = item.get("minQty")
+    if len(prices) not in (1, 2) or not 0 < prices[0] <= prices[-1] < 1_000_000:
+        raise ValueError("price")
+    if type(quantity) is not int or not 0 < quantity < 1_000_000:
+        raise ValueError("lot")
+    opens, closes = _day(item.get("startDate")), _day(item.get("endDate"))
+    if not opens or not closes or opens > closes:
+        raise ValueError("dates")
+    sme = item["type"] == "SME"
+    if sme and quantity * prices[-1] > 200_000:  # already the smallest application, which is two lots
+        if quantity % 2:
+            raise ValueError("lot")
+        quantity //= 2
+    size = re.fullmatch(r"\s*₹?\s*([\d,]+(?:\.\d+)?)\s*cr(?:ore)?s?\.?\s*", str(item.get("issueSize") or ""), re.I)
+    bids = item.get("subscription") if isinstance(item.get("subscription"), dict) else {}
+    times = bids.get("timesSubscribed")
+    times = Decimal(str(times)) if type(times) in (int, float) and 0 <= times < 100_000 else None
+    link = item.get("prospectusUrl")
+    link = link if isinstance(link, str) and urlsplit(link).scheme == "https" and urlsplit(link).netloc in DOCUMENT_HOSTS else ""
+    points = lambda key: [t for t in (_text(v, 400) for v in (item.get(key) or [])[:8]) if t] if isinstance(item.get(key), list) else []
+    return {"id": slug, "name": name, "board": "sme" if sme else "mainboard", "price_low": _plain(prices[0]),
+            "price": _plain(prices[-1]), "lot": str(quantity), "issue": _plain(Decimal(size[1].replace(",", ""))) if size else "",
+            "opens": opens, "closes": closes, "lists": _day(item.get("listingDate")) or "",
+            "bids": "" if times is None else str(times.quantize(Decimal("0.01"))), "about": _text(item.get("about"), 1500),
+            "strengths": points("strengths"), "risks": points("risks"), "document": link}
+
+
+def fetch(key, now, get=_get, sleep=time.sleep):
+    """The list of IPOs open today, one request each."""
+    ipos, complete, page, total = {}, True, 1, 1
+    while page <= min(total, MAX_PAGES):
+        if page > 1:
+            sleep(PAUSE)
+        reply = get(API.format(page), key)
+        total = reply["meta"]["totalPages"]
+        if type(total) is not int or total < 0 or not isinstance(reply["ipos"], list):
+            raise ValueError("unexpected reply")
+        for item in reply["ipos"]:
+            try:
+                entry = clean(item)
+            except (ValueError, TypeError, AttributeError, InvalidOperation):
+                complete = False
+                continue
+            if entry and entry["closes"] >= now.astimezone(IST).date().isoformat():
+                ipos[entry["id"]] = entry
+        page += 1
+    return {"schema_version": 1, "source": "ipoalerts", "updated_at": now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "complete": complete and total <= MAX_PAGES, "ipos": sorted(ipos.values(), key=lambda i: (i["closes"], i["name"]))}
+
+
+def main(argv=None, get=_get, sleep=time.sleep, now=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--fetch", action="store_true", help="ask ipoalerts for a new list")
+    args = parser.parse_args(argv)
+    key = os.environ.get("IPOALERTS_KEY", "").strip()
+    problems = (URLError, OSError, ValueError, KeyError, TypeError, AttributeError)
+    try:
+        live = get(LIVE)
+        if live["schema_version"] != 1 or not isinstance(live["ipos"], list):
+            live = None
+    except problems:
+        live = None
+    data = live
+    if key and (args.fetch or live is None):
+        try:
+            data = fetch(key, now or datetime.now(timezone.utc), get, sleep)
+        except problems as exc:
+            print(f"::warning::The IPO list was not updated ({type(exc).__name__}). Keeping the previous one.")
+    if data is None:
+        print("::notice::No IPO list to publish." + ("" if key else " IPOALERTS_KEY is not set."))
+        return 0
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    print(f"IPO list: {len(data['ipos'])} open, updated {data['updated_at']}.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

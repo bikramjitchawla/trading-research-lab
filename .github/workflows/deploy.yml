@@ -6,6 +6,9 @@ name: Deploy to Vercel
 on:
   push:
     branches: [main]
+  schedule:  # 10:47 and 15:47 in India on weekdays, to refresh the IPO list (R30)
+    - cron: '17 5 * * 1-5'
+    - cron: '17 10 * * 1-5'
   workflow_dispatch:
 permissions:
   contents: read
@@ -72,6 +75,11 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: vercel build --prod --token="$VERCEL_TOKEN"
+      - name: Add the open IPO list
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          IPOALERTS_KEY: ${{ secrets.IPOALERTS_KEY }}
+        run: python scripts/fetch_ipos.py --out .vercel/output/static/data/ipos.json ${{ github.event_name == 'schedule' && '--fetch' || '' }}
       - name: Deploy
         id: deploy
         if: steps.secrets.outputs.ready == 'true'

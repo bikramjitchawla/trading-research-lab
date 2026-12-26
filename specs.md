@@ -14,6 +14,7 @@ Version 0.2 draft. Trading Research Lab helps people explore historical stock pr
 | M16 · R25–R27 | Charges calculator, broker comparison and share card | Cumulative `share` gate and browser smoke test |
 | M17 · R28 | IPO notes from the offer document, without grey market data | Cumulative `ipo` gate and browser smoke test |
 | M18 · R29 | Fill IPO financials from the person’s own Abridged Prospectus PDF | Cumulative `ipopdf` gate and browser smoke test |
+| M19 · R30 | Pick an open IPO from a dated list published with the hosted site | Cumulative `ipolive` gate and browser smoke test |
 | Remaining M10–M13 · R19–R22 | Proposed research extensions | Separate data and calculation contracts required before implementation |
 
 The active stage is recorded in [the harness manifest](harness/manifest.json). Implementation status does not certify a passing checkout or a live deployment. [The implementation plan](docs/implementation-plan.md) covers M0–M7. The roadmap below specifies subsequent work.
@@ -362,6 +363,24 @@ Fill the R28 financials from an Abridged Prospectus the person downloads and cho
 **Dependency.** pypdf 7.4.2 (BSD) ships as one pinned wheel. It is checked by SHA-256 before use and loads only when a PDF is chosen.
 
 **Acceptance** — A made-up table in ₹ million with a part-year column first shows revenue 1,200.00 and 900.00, profit 150.00, net worth 750.00 and operating cash (45.00). The form gets 120, 90, 15, 75 and −4.5. If the table's return on net worth says 35% instead of 20%, profit and net worth stay blank.
+
+### R30 — M19 · Open IPO list on the hosted site
+
+Let a visitor pick an open IPO and see its price band, lot size, issue size, dates, total bids and a short summary of the company. Price, lot, issue size and board fill the R28 form. Financials still come from R29 or typing.
+
+**Source.** ipoalerts, whose terms allow showing the data to visitors on a website. The site stays static. `scripts/fetch_ipos.py` runs in the deploy job at 10:47 and 15:47 India time on weekdays, writes `data/ipos.json` into the site and never writes it to the repository. A visitor's browser only loads that file. The local app has no list and makes no request.
+
+**Budget.** The free plan allows 25 requests a day, 6 a minute and one IPO per request. Each scheduled run reads at most 12 pages. Other deploys copy the live list instead of fetching, unless there is none.
+
+**Key.** `IPOALERTS_KEY` is a repository secret given to that one step. It is sent only to `api.ipoalerts.in`, redirects are refused, and it is never printed, written or shipped.
+
+**Data rules.** Keep only the fields the page shows. Leave out grey market figures, and any sentence that mentions them. Leave out debt issues, logos and media links. An IPO without a usable name, price, lot or dates is skipped, and the page says the list may be incomplete. For an SME issue whose quantity costs above ₹2 lakh, the quantity is the two-lot minimum, so one lot is half. Offer document links are kept only for SEBI and BSE hosts.
+
+**On the page.** Show when the list was updated and where it came from. Hide IPOs past their closing date in India. Picking an IPO clears figures from the previous one. Summaries are labelled as the source's own. No rating or suggestion. When the list is missing, the box is hidden and R28 and R29 work as before.
+
+**Failure.** If fetching fails, publish the previous list with its original time. Never stop a deploy.
+
+**Acceptance** — A made-up SME issue at ₹102 to ₹108 with a quantity of 2,400 costs ₹2,59,200, so one lot is 1,200. A quantity of 1,200 costs ₹1,29,600, so one lot is 1,200.
 
 ## Platform release checks
 

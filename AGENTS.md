@@ -16,6 +16,7 @@ Build Trading Research Lab for beginners, self-directed traders and professional
 | M16 | R25–R27 | Charges calculator, broker comparison and on-device share card |
 | M17 | R28 | IPO notes from the offer document. No grey market data, rating or live feed |
 | M18 | R29 | IPO financials read from the person’s own PDF, on device. Blank when unsure |
+| M19 | R30 | Open IPO list fetched by the deploy job only. No fetching in the app |
 | Remaining M10–M13 | R19–R22 | Proposed research extensions |
 
 Read the active stage from the manifest each time. For a request to implement the next milestone after M7, start with R17. A roadmap entry alone does not authorize implementation. For review or documentation requests, stay within that scope.
@@ -42,7 +43,7 @@ This is a standalone implementation project. Requested milestone implementation 
 
 ## Harness rules
 
-- `python3 scripts/check.py` runs the active cumulative stage. Use `python3 scripts/check.py --stage NAME` for a specific gate. Existing stages are `scaffold`, `inputs`, `replay`, `mvp`, `connectors`, `webapp`, `hosted`, `guided`, `explore`, `trades`, `backtest`, `share`, `ipo` and `ipopdf`. The manifest is authoritative.
+- `python3 scripts/check.py` runs the active cumulative stage. Use `python3 scripts/check.py --stage NAME` for a specific gate. Existing stages are `scaffold`, `inputs`, `replay`, `mvp`, `connectors`, `webapp`, `hosted`, `guided`, `explore`, `trades`, `backtest`, `share`, `ipo`, `ipopdf` and `ipolive`. The manifest is authoritative.
 - Keep all acceptance tests enabled in their stage. Do not use blanket skips, expected failures, swallowed exceptions, weakened assertions or a fake result to make the MVP appear implemented.
 - Keep `harness/cases.json` independent of the evaluator. Expected values are hand-calculated; never regenerate them from the engine under test. Document and justify any correction before editing an expected outcome.
 - Requirements, executable cases and implementation must agree. Add contract coverage alongside a new financial behavior; a source-text assertion is not a replay test.

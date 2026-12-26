@@ -131,3 +131,11 @@ SEBI's website policy asks for permission before its material is reproduced, so 
 Reading PDF text needs a parser, and the standard library has none. pypdf is pure Python, so one file works in the browser and in the local app. It is pinned, checked by hash and shipped with the site, so no new host is contacted.
 
 The reader was tried on the 20 Abridged Prospectuses on SEBI's list on 24 December 2026. It filled 110 of 120 figures. Those documents are not kept in the repository. The tests use made-up companies.
+
+## 2026-12-24 — A scheduled file, not a server (R30)
+
+The first idea was a server function that holds the key. A scheduled deploy that writes one file is simpler. The site stays static, visitors cannot use up the 25 daily requests, and the key stays in GitHub's secrets.
+
+The page test allows one more exact path, `data/ipos.json`, which is on the site itself. The list is not committed, because ipoalerts does not allow offering its data for reuse.
+
+GitHub pauses scheduled jobs in a public repository after 60 days without a commit. If the update time on the page stops moving, enable the workflow again.

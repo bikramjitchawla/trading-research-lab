@@ -186,7 +186,7 @@ class BuildTests(unittest.TestCase):
             self.assertNotIn(sink, app, sink)
         self.assertIn('textContent', app)
         self.assertIn('Integrity check failed', app)
-        self.assertNotRegex(app, r'fetch\((?!["`]py/|`examples/|`py/)')  # only the site's own files
+        self.assertNotRegex(app, r'fetch\((?!["`]py/|`examples/|`py/|"data/ipos\.json")')  # only the site's own files
 
     def test_vercel_config_matches_spec(self):
         config = json.loads((ROOT / 'vercel.json').read_text())
