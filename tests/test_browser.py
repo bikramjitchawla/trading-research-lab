@@ -202,7 +202,7 @@ class BuildTests(unittest.TestCase):
     def test_home_page_sample_report_matches_the_sample_file(self):
         from ai_trading_report_card.trades import review_orders
         page = (ROOT / 'web/index.html').read_text()
-        sheet = page[page.index('<figure class="sheet">'):page.index('</figure>')]
+        sheet = page[page.index('<div class="overview">'):page.index('<div class="insights">')]
         review = review_orders((ROOT / 'examples/groww/order-history.csv').read_bytes())
         total = review['total']
         money = lambda n: ('−' if round(n) < 0 else '') + f'₹{abs(round(n)):,}'
@@ -215,9 +215,37 @@ class BuildTests(unittest.TestCase):
         # The line has one point per trade and falls as far as the result does on the printed scale.
         heights = [float(y) for y in re.findall(r'[ML][\d.]+ ([\d.]+)', re.search(r'class="line" d="([^"]+)"', sheet).group(1))]
         self.assertEqual(len(heights), total['trades'] + 1)
+        insights = page[page.index('<div class="insights">'):page.index('<div class="brokers">')]
+        self.assertEqual(re.findall(r'<h3>(.*?)</h3><p>(.*?)</p>', insights), [(f['title'], f['text']) for f in review['findings']])
+        brokers = page[page.index('<div class="brokers">'):page.index('</figure>')]
+        rows = review['comparison']['rows']
+        self.assertIn(review['comparison']['text'], brokers)
+        self.assertEqual(re.findall(r'<td>(.*?)</td>', brokers), [cell for row in rows for cell in (
+            row['broker'], money(row['total']), money(row['brokerage']), money(row['dp']), money(row['taxes']))])
+        self.assertEqual(re.findall(r'<b>(.*?)</b>', brokers), [money(row['total']) for row in rows])
         zero, five = (float(y) for y in re.findall(r'<span style="top:([\d.]+)%', sheet)[:2])
         for height, point in zip(heights[1:], review['curve']):
             self.assertAlmostEqual(-500 * (height - zero) / (five - zero), point['net'], delta=2)
+
+    def test_home_page_tool_cards_match_the_tools(self):
+        from ai_trading_report_card import ipo
+        from ai_trading_report_card.plan import plan_trade
+        from ai_trading_report_card.trust import check_trades
+        page = (ROOT / 'web/index.html').read_text()
+        plan = plan_trade({'side': 'BUY', 'kind': 'intraday', 'broker': 'groww', 'entry': '500', 'quantity': '20',
+                           'stop': '495', 'target': '510'})
+        rail = page[page.index('<div class="rail"'):page.index('id="my-plan"')]
+        self.assertEqual(re.findall(r'<b>₹(.*?)</b>', rail), ['495', '500', f"{plan['breakeven']['price']:.2f}", '510'])
+        self.assertIn(f"Stop: −₹{-plan['stop']['net']:.0f}<", rail)
+        self.assertIn(f"Target: ₹{plan['target']['net']:.0f}<", rail)
+        result = check_trades((ROOT / 'examples/strategy/strategy-trades.csv').read_bytes(), '1', 'groww')
+        words = {'pass': 'Passed', 'warn': 'Caution', 'fail': 'Failed'}
+        listed = page[page.index('<ul class="checks">'):page.index('id="my-backtest"')]
+        self.assertEqual(re.findall(r'<li>(.*?)<b class="\w+">(.*?)</b>', listed),
+                         [(c['title'], words[c['status']]) for c in result['checks']])
+        points = re.findall(r'<li>(.*?)</li>', page[page.index('<ul class="points">'):page.index('id="my-ipo"')])
+        source = (ROOT / 'src/ai_trading_report_card/ipo.py').read_text()
+        self.assertEqual(points, re.findall(r'add\("\w+", "([^"]+)"', source) + [row[0] for row in ipo.READING.values()])
 
     def test_lesson_figures_match_the_tools(self):
         from decimal import Decimal as D

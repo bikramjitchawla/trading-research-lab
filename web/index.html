@@ -21,7 +21,8 @@
 <style>
 @font-face{font-family:"IBM Plex Sans";src:url(fonts/ibm-plex-sans-latin.woff2) format("woff2");font-weight:100 700;font-display:swap;unicode-range:U+20-7E,U+A0-FF,U+131,U+152-153,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2191,U+2193,U+2212}
 @font-face{font-family:"IBM Plex Sans";src:url(fonts/ibm-plex-sans-latin-ext.woff2) format("woff2");font-weight:100 700;font-display:swap;unicode-range:U+100-130,U+132-151,U+154-17F,U+20A8-20AB,U+20B8-20BA}
-:root{color-scheme:light dark;overflow-y:scroll;--brand:#10263f;--on-brand:#fff;--bg:#f3f5f8;--fg:#17212e;--display:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--tint:#eaeff5;--muted:#53606f;--line:#d9dfe6;--field:#7b8794;--panel:#fff;--input:#fff;--pos:#0a6b45;--neg:#b3261e;--accent:#174a7c;--on-accent:#fff;}
+:root{color-scheme:light dark;overflow-y:scroll;--brand:#10263f;--on-brand:#fff;--bg:#f3f5f8;--fg:#17212e;--display:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--tint:#e8eef6;--warn:#8a5300;--muted:#53606f;--line:#d9dfe6;--field:#7b8794;--panel:#fff;--input:#fff;--pos:#0a6b45;--neg:#b3261e;--accent:#1a5aa8;--on-accent:#fff;}
+.dark{--bg:#0c1c30;--fg:#f4f7fb;--panel:#132943;--input:#0f2238;--line:#2b4563;--field:#6f87a1;--muted:#b7c5d5;--accent:#8fb8ea;--on-accent:#0b1a2b;--pos:#6fd3a3;--neg:#ff9a91;--tint:#1b3551;color:var(--fg);background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 var(--display);overflow-wrap:anywhere}
 *{box-sizing:border-box}
 label{display:block;margin:8px 0}
@@ -32,14 +33,14 @@ main{display:flow-root}
 .grid label{margin:4px 0;display:flex;flex-direction:column;justify-content:flex-end}
 .rules{display:grid;grid-template-columns:minmax(160px,max-content) repeat(2,minmax(160px,230px));gap:6px 16px;align-items:end}
 .rules .rule{align-self:end}
-input[type=text],input[type=number]{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--field);border-radius:3px;background:var(--input);color:var(--fg);font:inherit;font-size:16px}
-input[type=file]{display:block;width:100%;margin-top:6px;padding:6px;border:1px solid var(--field);border-radius:3px;background:var(--input);color:var(--fg);font-size:14px;cursor:pointer}
-input[type=file]::file-selector-button{min-height:36px;margin-right:12px;padding:6px 14px;border:1px solid var(--field);border-radius:3px;background:var(--tint);color:var(--fg);font:inherit;font-weight:600;cursor:pointer}
+input[type=text],input[type=number]{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--field);border-radius:8px;background:var(--input);color:var(--fg);font:inherit;font-size:16px}
+input[type=file]{display:block;width:100%;margin-top:6px;padding:6px;border:1px solid var(--field);border-radius:8px;background:var(--input);color:var(--fg);font-size:14px;cursor:pointer}
+input[type=file]::file-selector-button{min-height:36px;margin-right:12px;padding:6px 14px;border:1px solid var(--field);border-radius:8px;background:var(--tint);color:var(--fg);font:inherit;font-weight:600;cursor:pointer}
 input[type=radio],input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--accent);cursor:pointer;flex:none}
 .choice{display:flex;gap:0 24px;flex-wrap:wrap;margin:2px 0 8px}
 .choice label,.rules .rule{display:flex;gap:10px;align-items:center;min-height:44px;margin:0;cursor:pointer}
 .actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:8px}
-button{font:inherit;font-weight:600;min-height:44px;padding:9px 18px;border-radius:3px;border:1px solid var(--field);cursor:pointer;touch-action:manipulation}
+button{font:inherit;font-weight:600;min-height:44px;padding:9px 18px;border-radius:8px;border:1px solid var(--field);cursor:pointer;touch-action:manipulation}
 button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 button.secondary{background:transparent;color:var(--fg)}
 button:disabled{opacity:.55;cursor:default}
@@ -66,13 +67,13 @@ button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{o
 .pos{color:var(--pos)}.neg{color:var(--neg)}
 .downloads{display:flex;gap:10px 16px;flex-wrap:wrap;font-size:14px;margin:6px 0 12px}
 .downloads a{color:var(--pos)}
-iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:3px;background:var(--panel)}
+iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 
 #trades,#trade-results,#backtest,#backtest-results,#plan,#ipo{max-width:960px}
 #ipo details a{color:var(--accent)}
 #ipo-read{margin:18px 0;scroll-margin-top:12px}
 #ipo-picker{margin:18px 0}
-#ipo-pick{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px 10px;border:1px solid var(--field);border-radius:3px;background:var(--panel);color:var(--fg);font:inherit;font-size:16px;text-overflow:ellipsis}
+#ipo-pick{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px 10px;border:1px solid var(--field);border-radius:8px;background:var(--panel);color:var(--fg);font:inherit;font-size:16px;text-overflow:ellipsis}
 #ipo-card{scroll-margin-top:12px;overflow-wrap:anywhere}
 #ipo-card a,#ipo-updated a{color:var(--accent)}
 #ipo .actions + .privacy{margin-top:14px}
@@ -116,26 +117,27 @@ iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:3px;bac
 .privacy{color:var(--muted);font-size:13.5px}
 [hidden],body:not(.pro) .expert,.pro .simple{display:none!important}
 main,.bar{max-width:1216px;margin:auto;padding:0 28px}
-header{background:var(--brand);color:var(--on-brand)}
+header{background:var(--brand);color:var(--on-brand);width:min(1216px,100% - 32px);margin:14px auto 0;border-radius:12px;box-shadow:0 8px 24px #0c1c3026}
 .bar,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .bar{min-height:56px;padding-block:0}
 #home{display:flex;align-items:center;gap:10px;font-size:17px;border:none;border-radius:0;background:none;color:inherit;padding:0}
 #home svg{width:24px}
-html{scroll-padding-top:68px}
-header{position:sticky;top:0;z-index:5}
+html{scroll-padding-top:90px}
+header{position:sticky;top:14px;z-index:5}
 #menu{display:flex;margin-left:auto}
 #menu button{min-height:56px;padding:0 16px;border:none;border-radius:0;background:none;color:#c3cfdc;font-size:15px;font-weight:500;box-shadow:inset 0 -3px transparent}
 #menu button[aria-current]{color:#fff;box-shadow:inset 0 -3px #8fb8ea}
+header .bar{padding-inline:20px 4px}
 [tabindex="-1"]:focus-visible{outline:none}
 header :focus-visible{outline-color:#fff!important;outline-offset:-4px!important}
 @media(hover:hover){#menu button:enabled:hover{color:#fff}}
 @media(max-width:780px){
-  .bar{min-height:0;padding:4px 0 0;gap:0}#home{padding-inline:20px;min-height:44px}
-  #menu{flex-basis:100%;gap:0;padding-inline:8px}
+  .bar{min-height:0;padding:4px 0 0;gap:0}#home{padding-inline:16px;min-height:44px}
+  #menu{flex-basis:100%;gap:0;padding-inline:4px}
   #menu button{flex:1 1 auto;min-height:44px;padding:0 2px;font-size:14px}
-  html{scroll-padding-top:100px}
+  html{scroll-padding-top:116px}header{width:calc(100% - 16px);margin-top:8px;top:8px}header .bar{padding-inline:0}
 }
-#mode{display:flex;background:var(--tint);border-radius:3px;padding:3px}
+#mode{display:flex;background:var(--tint);border-radius:8px;padding:3px}
 #mode label{margin:0;cursor:pointer}
 #mode span{display:block;padding:8px 18px;font-size:14px;border-radius:2px;font-weight:600;color:var(--muted)}
 #mode input{position:absolute;opacity:0;width:1px;height:1px}
@@ -143,31 +145,72 @@ header :focus-visible{outline-color:#fff!important;outline-offset:-4px!important
 #mode input:focus-visible+span,:focus-visible:not([tabindex="-1"]){outline:3px solid var(--accent);outline-offset:3px}
 h1,h2,h3,p{margin:0 0 12px}
 h1,h2{text-wrap:balance}
-h1{font:600 clamp(29px,3.3vw,40px)/1.18 var(--display);letter-spacing:-.01em;margin:0}
+h1{font:500 clamp(34px,5vw,60px)/1.1 var(--display);letter-spacing:-.022em;margin:0}
 h2{font-size:22px;font-weight:600;line-height:1.3}
 h3{font-size:16px;font-weight:600;margin-top:22px}
-.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center;gap:32px 56px;padding:44px 0 48px}
-.hero p{max-width:46ch;margin:14px 0 22px;color:var(--muted);font-size:17px;text-wrap:pretty}
-.hero .hint{font-size:14px;margin:14px 0 0}
+.hero{text-align:center;padding:clamp(48px,7.5vw,96px) 0 clamp(36px,5vw,64px)}
+.hero h1{max-width:17ch;margin:auto}
+.hero p{max-width:56ch;margin:20px auto 28px;color:var(--muted);font-size:18px;text-wrap:pretty}
+.hero .actions{justify-content:center}
+.hero .hint{font-size:14px;margin:16px auto 0}
+.hero button,a.button{font-size:16px;padding:12px 24px}
 #resume{margin-top:12px}
-.sheet{margin:0;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--brand);min-width:0}
-.sheet figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;padding:12px 16px;font-weight:600}
-.sheet figcaption span{font-weight:400;font-size:13.5px;color:var(--muted)}
-.sheet .cards{margin:0;border-width:1px 0}
-.sheet .plot{padding:0 16px}.sheet .area{height:128px}
-.sheet .label{margin:12px 16px 0;font-size:13.5px;font-weight:600;color:var(--fg);max-width:none}
-.sheet .table{margin:10px 0 0;border-top:1px solid var(--line)}
-.sheet .table :is(th,td):first-child{padding-left:16px}.sheet .table :is(th,td):last-child{padding-right:16px}
-.sheet .table tr:last-child td{border-bottom:0}
-.home{padding:0 0 48px}
-.home h2{margin-bottom:14px}
-.tools{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;column-gap:32px;list-style:none;margin:0;padding:0;background:var(--panel);border:1px solid var(--line)}
-.tools li{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center;padding:14px 16px}
-.tools li+li{border-top:1px solid var(--line)}
-.tools h3{margin:0;font-size:16px}
-.tools p{margin:0;color:var(--muted);max-width:62ch}
-.tools .actions{margin:0;justify-content:flex-end;gap:8px}
-.tools button{font-size:14px;padding-inline:14px}
+a.button{display:inline-block;min-height:44px;border-radius:8px;background:var(--accent);color:var(--on-accent);font-weight:600;text-decoration:none}
+.stage{border-radius:20px;padding:clamp(28px,4.5vw,60px) clamp(12px,5vw,72px) 0;background:radial-gradient(70% 60% at 50% 0,#1c4673,transparent) #0c1c30;overflow:hidden}
+.stage>h2,.stage>p{text-align:center;max-width:62ch;margin-inline:auto;text-wrap:balance}
+.stage>h2,.home h2{font:500 clamp(25px,3vw,36px)/1.2 var(--display);letter-spacing:-.015em}
+.stage>p{color:var(--muted);font-size:16px;margin-bottom:28px}
+.sheet{margin:0;background:var(--panel);border:1px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0;min-width:0;overflow:hidden}
+.sheet figcaption{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 24px;padding:6px 8px 6px 20px;border-bottom:1px solid var(--line);font-weight:600}
+.sheet figcaption span span{font-weight:400;font-size:13.5px;color:var(--muted);margin-left:12px}
+.sheet .tabs{display:flex}
+.sheet .tabs label{position:relative;margin:0;padding:11px 14px;font-size:14px;font-weight:500;color:var(--muted);cursor:pointer;border-radius:6px 6px 0 0}
+.sheet .tabs input{position:absolute;opacity:0;width:1px;height:1px}
+.sheet .tabs label:has(:checked){color:var(--fg);box-shadow:inset 0 -2px var(--accent)}
+.sheet .tabs label:has(:focus-visible){outline:3px solid var(--accent);outline-offset:-3px}
+.views{display:grid}
+.views>div{grid-area:1/1;visibility:hidden;min-width:0;padding:20px}
+.sheet:has(.see-overview:checked) .overview,.sheet:has(.see-findings:checked) .insights,.sheet:has(.see-brokers:checked) .brokers{visibility:visible}
+.overview{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px 28px;align-content:start}
+.sheet .cards{grid-column:1/-1;margin:0;border-radius:8px;overflow:hidden}
+.sheet .label{margin:0 0 10px;font-size:14px;font-weight:600}
+.sheet .area{height:178px}
+.sheet .table{margin:0}.sheet .table :is(th,td){padding-inline:7px}.sheet .table th{white-space:normal;vertical-align:bottom}
+@media(max-width:1180px){.overview{grid-template-columns:minmax(0,1fr)}}
+.insights .finding:first-child{border-top:0;padding-top:0}
+.bars{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px 16px;align-items:center;margin:20px 0 26px;font-variant-numeric:tabular-nums}
+.bars i{display:block;height:26px;border-radius:0 4px 4px 0;background:var(--accent)}
+.home{padding:clamp(48px,6vw,80px) 0 0}
+.home h2{margin-bottom:8px}
+.home>.lead{color:var(--muted);font-size:17px;max-width:60ch;margin-bottom:24px}
+.deck{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px}
+.tool{grid-column:span 5;display:flex;flex-direction:column;border-radius:16px;border:1px solid var(--line);background:var(--panel);padding:26px 28px 28px;min-width:0}
+.tool.dark{grid-column:span 7;border-color:transparent;background:radial-gradient(80% 90% at 0 0,#1a4169,transparent) #0c1c30}
+.tool h3{font-size:21px;font-weight:600;margin:0 0 6px}
+.tool>p{color:var(--muted);margin:0 0 4px;max-width:52ch}
+.tool .need{font-size:13.5px}
+.tool .art{flex:1;display:grid;align-content:center;margin:22px 0;min-height:190px}
+.tool .actions{margin:0}
+.rail{position:relative;height:104px;margin:0 34px;font-size:13px;font-variant-numeric:tabular-nums}
+.rail::before,.rail i{content:"";position:absolute;top:50px;height:4px;left:0;right:0;border-radius:2px;background:var(--line)}
+.rail i.win{left:42.4%;background:var(--pos)}.rail i.lose{right:57.6%;background:var(--neg)}
+.rail span{position:absolute;translate:-50% 0;text-align:center;white-space:nowrap;color:var(--muted);line-height:1.35}
+.rail span b{display:block;color:var(--fg);font-size:15px}
+.rail .up{bottom:62px}.rail .down{top:62px}
+.rail u{position:absolute;top:44px;width:2px;height:16px;background:var(--fg);translate:-50% 0}
+.checks{list-style:none;margin:0;padding:0}
+.checks li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.checks li:first-child{border-top:0}
+.checks b{font-size:13.5px;white-space:nowrap}.checks .warn{color:var(--warn)}
+.points{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}
+.points li{border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:14px}
+.paths{width:100%;height:auto;font:13px var(--display)}
+.paths path{fill:none;stroke:var(--fg);stroke-width:2.5;stroke-linejoin:round}
+.paths .lvl{stroke:var(--field);stroke-width:1;stroke-dasharray:4 4}
+.paths circle{stroke:#0c1c30;stroke-width:2}
+.paths text{fill:var(--muted)}.paths .hit{fill:var(--fg);font-weight:600}
+.closing{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px 32px;margin-top:clamp(48px,6vw,80px);padding:clamp(26px,3.6vw,44px);border-radius:16px;background:var(--tint)}
+.closing h2{font:500 clamp(23px,2.6vw,32px)/1.2 var(--display);margin:0 0 4px}.closing p{margin:0;color:var(--muted)}
 .example{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px 56px;align-items:start}
 .example p{max-width:52ch;color:var(--muted)}
 .slip{border-collapse:collapse;width:100%;background:var(--panel);border:1px solid var(--line);font-variant-numeric:tabular-nums}
@@ -197,8 +240,8 @@ h3{font-size:16px;font-weight:600;margin-top:22px}
 .terms{margin:0}.terms div{display:grid;grid-template-columns:180px minmax(0,1fr);gap:0 16px;border-top:1px solid var(--line);padding:9px 0}
 .terms dt{font-weight:600}.terms dd{margin:0}
 .prose h3{margin:24px 0 4px}.prose p,.prose li{max-width:76ch}.prose ul{padding-left:20px}
-@media(max-width:980px){.hero,.example,.faq,.method{grid-template-columns:minmax(0,1fr)}.hero{padding:28px 0 36px}}
-.panel{padding:24px clamp(16px,3vw,32px) 28px;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--brand)}
+@media(max-width:980px){.example,.faq,.method{grid-template-columns:minmax(0,1fr)}}
+.panel{padding:24px clamp(16px,3vw,32px) 28px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
 .panel h2{font:600 22px/1.3 var(--display);margin-bottom:14px}
 .track{height:3px;background:var(--line);margin:12px 0 0}
 .track::before{content:"";display:block;height:100%;transform:scaleX(var(--fraction,.2));transform-origin:left;background:var(--accent)}
@@ -208,16 +251,16 @@ h3{font-size:16px;font-weight:600;margin-top:22px}
   .track::before{transition:transform .3s cubic-bezier(.2,0,0,1)}
 }
 .muted,.simple,footer{color:var(--muted)}
-footer{border-top:1px solid var(--line);margin-top:40px;padding:28px 0 32px;font-size:14px}
+footer{margin-top:clamp(48px,6vw,80px);padding:44px max(28px,(100% - 1160px)/2) 36px;font-size:14px;color:var(--muted)}
 footer .cols{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px 48px}
-footer h2{font-size:15px;margin:0 0 6px;color:var(--fg)}
-footer p{margin:0 0 10px;max-width:60ch}
+footer h2{font-size:18px;margin:0 0 4px;color:var(--fg)}
+footer p{margin:0 0 8px}
 footer nav{display:flex;flex-wrap:wrap;gap:0 24px;align-content:start}
 footer nav a{display:inline-flex;align-items:center;min-height:44px;color:var(--fg)!important;text-decoration:none}
 footer nav a:hover{text-decoration:underline}
 footer a,.downloads a{color:var(--accent);text-underline-offset:3px}
-footer .legal{margin-top:12px}
-footer .legal p{max-width:100ch;margin-bottom:4px}
+footer .legal{margin-top:20px;border-top:1px solid var(--line);padding-top:18px}
+main:has(.loading)+footer{display:none}
 .panel{margin:18px auto}
 #flow{margin:24px auto;max-width:960px}
 summary{cursor:pointer;color:var(--fg);font-weight:600;padding:11px 0;list-style:none}
@@ -241,11 +284,11 @@ details[open]>summary::before{rotate:45deg}
 }
 small{display:block;color:var(--muted)}
 .actions{margin-top:20px}
-#warning{background:#fff2d9;color:#814108;padding:12px;border-radius:3px}
+#warning{background:#fff2d9;color:#814108;padding:12px;border-radius:8px}
 #progress{font-weight:600;font-size:14px;color:var(--accent)}
 #confirm-label{display:flex;align-items:center;gap:10px;min-height:44px}
 .visually-hidden,#status:not(.loading){position:absolute;width:1px;height:1px;min-height:0;margin:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
-#status.loading{padding:24px;background:var(--panel);border-radius:3px;align-items:flex-start}
+#status.loading{padding:24px;background:var(--panel);border-radius:8px;align-items:flex-start}
 main:has(.loading) > :not(#status){display:none}
 dialog{width:min(420px,calc(100% - 32px));padding:24px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--fg)}
 dialog:modal{overscroll-behavior:contain}
@@ -276,9 +319,9 @@ dialog .actions{justify-content:end}
   :focus-visible,#mode input:focus-visible+span{outline-color:Highlight}
 }
 @media(max-width:780px){
-  main{padding-inline:20px}
+  main{padding-inline:20px}footer{padding-inline:20px}
   .rules{grid-template-columns:1fr}
-  .tools,.tools li{grid-template-columns:1fr}.tools li{gap:6px}.tools .actions{justify-content:flex-start;margin-top:6px}
+  .overview{grid-template-columns:minmax(0,1fr)}.tool,.tool.dark{grid-column:1/-1;padding:22px 18px}.stage{border-radius:16px;margin-inline:-8px}
   body{font-size:16px}
   #mode span{padding:8px 12px}#home{font-size:16px}#home svg{width:22px}
 }
@@ -286,9 +329,13 @@ dialog .actions{justify-content:end}
   .wrap table{font-size:13px}.wrap :is(th,td){padding:7px 6px}
   .method dl div,.terms div{grid-template-columns:1fr}.grid2{grid-template-columns:minmax(0,1fr)}
   .hero .actions button{flex:1;padding-inline:8px}
-  .sheet .table :is(th,td):is(:nth-child(3),:nth-child(4)){display:none}
+  .overview .table :is(th,td):is(:nth-child(3),:nth-child(4)),.brokers .table :is(th,td):nth-child(4){display:none}
+  .sheet figcaption span span{display:block;margin:0}
+  .views>div{padding:14px;visibility:visible;display:none}.sheet figcaption{padding:10px 14px 4px}.sheet .tabs{margin-inline:-12px}.sheet .tabs label{padding-inline:12px}
+  .sheet:has(.see-overview:checked) .overview{display:grid}.sheet:has(.see-findings:checked) .insights,.sheet:has(.see-brokers:checked) .brokers{display:block}
+  .rail{margin-inline:26px}.rail span{font-size:12px}.tool .actions button{flex:1 1 auto}
 }
-.starter{background:var(--tint);border-radius:3px;padding:16px;margin:18px 0}
+.starter{background:var(--tint);border-radius:8px;padding:16px;margin:18px 0}
 .starter div{flex:1 1 260px}
 .guide{border-top:1px solid var(--line);padding:14px 0}
 .guide h3{margin:2px 0 6px}
@@ -310,7 +357,8 @@ dialog .actions{justify-content:end}
 }
 @media(prefers-color-scheme:dark){
   :root{--brand:#0b1a2b;--bg:#0f161f;--fg:#e8edf3;--panel:#18222e;--input:#111a24;--line:#2f3c4b;--field:#7f8d9d;--muted:#aab6c4;--accent:#93bdec;--on-accent:#0b1a2b;--pos:#6fd3a3;--neg:#ff9a91;--tint:#212e3c}
-  .panel,.sheet{border-top-color:#93bdec}
+  .dark{--bg:#12263e}.stage{background:radial-gradient(70% 60% at 50% 0,#1c4673,transparent) #12263e}.closing{background:var(--panel)}
+  :root{--warn:#f0c36a}
   .guide details[open],#settings-help[open]{background:var(--input)}
   #warning{background:#473415;color:#ffe7b2}
 }
@@ -331,47 +379,88 @@ dialog .actions{justify-content:end}
 </div></header>
 <main>
 <div id="landing">
-<div class="hero"><div>
+<div class="hero">
 <h1 tabindex="-1">Know what your trades earned after charges</h1>
-<p>Trading Research Lab reads your Groww or Zerodha order file and reports your result after brokerage, taxes and fees. It shows which trades helped and which hurt.</p>
+<p>Review your Groww or Zerodha trades, check a backtest, plan the next trade and research an IPO. See what’s left after brokerage, taxes and fees.</p>
 <div class="actions">
 <button id="my-trades" class="primary">Review my trades</button>
 <button id="trades-sample" class="secondary">Sample report</button>
 </div>
-<p class="hint">Free to use, with no account. Files are read on your device and never uploaded.</p>
+<p class="hint">Free to use, with no account. Your files stay on your device.</p>
 <button id="resume" class="secondary" hidden>Resume draft</button>
 </div>
-<figure class="sheet"><figcaption>Sample report<span>Fictional trades, 5 to 30 October 2026</span></figcaption>
+<section class="stage dark" aria-labelledby="stage-title">
+<h2 id="stage-title">A full report from one order file</h2>
+<p>See your result, what caused it and what another broker would have charged.</p>
+<figure class="sheet"><figcaption><span>Sample report<span>Fictional trades, October 2026</span></span>
+<span class="tabs" role="radiogroup" aria-label="Part of the sample report"><label><input type="radio" name="preview" class="see-overview" checked>Overview</label><label><input type="radio" name="preview" class="see-findings">Findings</label><label><input type="radio" name="preview" class="see-brokers">Brokers</label></span></figcaption>
+<div class="views">
+<div class="overview">
 <div class="summary cards">
 <div class="card"><div class="k">Before charges</div><div class="v neg">−₹47</div></div>
 <div class="card"><div class="k">Charges</div><div class="v">₹963</div></div>
 <div class="card"><div class="k">After charges</div><div class="v neg">−₹1,009</div></div>
 <div class="card"><div class="k">Winning trades</div><div class="v">8 of 28</div></div>
 </div>
-<p class="label">Running total after charges</p>
+<div><p class="label">Running total after charges</p>
 <div class="plot" role="img" aria-label="The running total falls from ₹0 to −₹1,009 over 28 trades.">
 <div class="ys"><span style="top:4.3%">₹0</span><span style="top:47.8%">−₹500</span><span style="top:91.3%">−₹1,000</span></div>
 <div class="area"><svg viewBox="0 0 600 100" preserveAspectRatio="none"><path class="zero" d="M0 4.3H600"/><path class="rule" d="M0 47.8H600"/><path class="rule" d="M0 91.3H600"/><path class="line" d="M0.0 4.3L21.4 4.9L42.9 5.0L64.3 18.6L85.7 15.8L107.1 29.8L128.6 32.6L150.0 32.3L171.4 23.5L192.9 28.9L214.3 28.0L235.7 17.5L257.1 20.8L278.6 21.8L300.0 35.7L321.4 37.6L342.9 42.9L364.3 56.1L385.7 21.6L407.1 47.9L428.6 55.7L450.0 64.0L471.4 65.7L492.9 63.2L514.3 64.0L535.7 69.1L557.1 89.0L578.6 85.0L600.0 92.1"/></svg></div>
 <div class="xs"><span>5 Oct</span><span>30 Oct</span></div>
-</div>
+</div></div>
+<div><p class="label">Result by entry time</p>
 <div class="table"><table><thead><tr><th scope="col">Entry time</th><th scope="col">After charges</th><th scope="col">Trades</th><th scope="col">Winners</th><th scope="col">Charges</th></tr></thead>
 <tbody><tr><td>Before 10:00</td><td class="neg">−₹1,256</td><td>11</td><td>9%</td><td>₹372</td></tr>
 <tr><td>10:00–11:29</td><td class="pos">₹220</td><td>4</td><td>50%</td><td>₹162</td></tr>
 <tr><td>11:30–13:29</td><td class="pos">₹150</td><td>6</td><td>50%</td><td>₹200</td></tr>
-<tr><td>13:30 or later</td><td class="neg">−₹123</td><td>7</td><td>29%</td><td>₹228</td></tr></tbody></table></div>
-</figure></div>
-<section class="home" aria-labelledby="tools-title">
-<h2 id="tools-title">More tools</h2>
-<ul class="tools">
-<li><div><h3>Charges calculator</h3><p>Find the breakeven price of a planned trade, and the result at your stop and target.</p></div>
-<p>Needs a price and a quantity</p><div class="actions"><button id="my-plan" class="secondary">Open calculator</button></div></li>
-<li><div><h3>Backtest check</h3><p>Six checks on charges, sample size, luck and dependence on a few large wins.</p></div>
-<p>Needs a trade list from your backtesting tool</p><div class="actions"><button id="backtest-sample" class="secondary">View sample</button><button id="my-backtest" class="secondary">Check a backtest</button></div></li>
-<li><div><h3>IPO research</h3><p>An 11-point review of the offer, the financials and your chance of allotment.</p></div>
-<p>Needs an open IPO or its Abridged Prospectus</p><div class="actions"><button id="my-ipo" class="secondary">Research an IPO</button></div></li>
-<li><div><h3>Trade replay</h3><p>Replay planned trades on past prices, and compare fixed and breakeven stops.</p></div>
-<p>Needs saved decisions and a price file</p><div class="actions"><button id="example-top" class="secondary">View example</button><button id="strategy" class="secondary">Compare exit rules</button><button id="review" class="secondary">Replay decisions</button></div></li>
-</ul></section>
+<tr><td>13:30 or later</td><td class="neg">−₹123</td><td>7</td><td>29%</td><td>₹228</td></tr></tbody></table></div></div>
+</div>
+<div class="insights">
+<div class="finding"><small class="neg">Weakness</small><h3>Small gains lost to charges</h3><p>7 trades were winners before charges and not after. Charges averaged ₹34 a trade.</p></div>
+<div class="finding"><small class="neg">Weakness</small><h3>Too few winners</h3><p>Your average win is ₹92 and your average loss is ₹87. At those sizes you need 49% winners to break even. You had 29%.</p></div>
+<div class="finding"><small class="neg">Weakness</small><h3>Weakest group</h3><p>Trades opened before 10:00: 11 trades lost ₹1,256 after charges, with 9% winners.</p></div>
+<div class="finding"><small class="pos">Strength</small><h3>Strongest group</h3><p>Trades opened between 11:30 and 13:29: 6 trades made ₹150 after charges, with 50% winners.</p></div>
+<div class="finding"><small class="neg">Weakness</small><h3>Losers held longer</h3><p>Half of your same-day losers ran longer than 76 minutes. For winners it was 40 minutes.</p></div>
+</div>
+<div class="brokers"><p class="label">Total charges on the same trades</p>
+<div class="bars"><span>Groww</span><i style="width:100.0%"></i><b>₹963</b>
+<span>Zerodha</span><i style="width:40.2%"></i><b>₹387</b></div>
+<p>These same trades would have cost ₹576 less at Zerodha: ₹387 instead of ₹963.</p>
+<div class="table"><table><thead><tr><th scope="col">Broker</th><th scope="col">Total</th><th scope="col">Brokerage</th><th scope="col">DP</th><th scope="col">Taxes and other</th></tr></thead>
+<tbody><tr><td>Groww</td><td>₹963</td><td>₹680</td><td>₹24</td><td>₹259</td></tr>
+<tr><td>Zerodha</td><td>₹387</td><td>₹199</td><td>₹15</td><td>₹173</td></tr></tbody></table></div></div>
+</div></figure></section>
+<section class="home" aria-labelledby="before-title">
+<h2 id="before-title">Before you trade</h2>
+<p class="lead">Know your costs and read the facts first.</p>
+<div class="deck">
+<article class="tool dark"><h3>Charges calculator</h3><p>Find the breakeven price of a planned trade, and what you’d keep at your stop and target.</p>
+<div class="art"><div class="rail" role="img" aria-label="Example: 20 shares bought at ₹500. Breakeven is ₹501.36. A target of ₹510 keeps ₹173. A stop at ₹495 loses ₹127."><i class="lose"></i><i class="win"></i>
+<u style="left:0"></u><u style="left:33.3%"></u><u style="left:42.4%"></u><u style="left:100%"></u>
+<span class="down" style="left:0"><b>₹495</b>Stop: −₹127</span><span class="up" style="left:33.3%">You buy 20 at<b>₹500</b></span><span class="down" style="left:42.4%"><b>₹501.36</b>Breakeven</span><span class="down" style="left:100%"><b>₹510</b>Target: ₹173</span></div></div>
+<div class="actions"><button id="my-plan" class="primary">Open calculator</button></div></article>
+<article class="tool"><h3>IPO research</h3><p>Work through 11 points from the offer document, and see what you’d keep on listing day.</p>
+<div class="art"><ul class="points"><li>Revenue growth</li><li>Profit growth</li><li>Operating cash flow</li><li>ROCE and ROE</li><li>Debt levels</li><li>Fresh issue or owners selling</li><li>Price against peers</li><li>Institutional subscription</li><li>Promoter background</li><li>Use of funds</li><li>Business risks</li></ul></div>
+<div class="actions"><button id="my-ipo" class="secondary">Research an IPO</button></div></article>
+</div></section>
+<section class="home" aria-labelledby="after-title">
+<h2 id="after-title">After you trade or test</h2>
+<p class="lead">Find out whether a result would hold up, and whether another exit would have done better.</p>
+<div class="deck">
+<article class="tool"><h3>Backtest check</h3><p>Six checks on the trade list from any backtesting tool. This is the sample’s result.</p>
+<div class="art"><ul class="checks">
+<li>Enough trades?<b class="warn">Caution</b></li>
+<li>Profitable after charges?<b class="warn">Caution</b></li>
+<li>Survives without its best trades?<b class="neg">Failed</b></li>
+<li>Survives slightly worse prices?<b class="neg">Failed</b></li>
+<li>Still working in the later half?<b class="pos">Passed</b></li>
+<li>Better than luck?<b class="neg">Failed</b></li>
+</ul></div>
+<div class="actions"><button id="my-backtest" class="secondary">Check a backtest</button><button id="backtest-sample" class="secondary">View sample</button></div></article>
+<article class="tool dark"><h3>Trade replay</h3><p>Replay saved decisions on past prices and compare exit rules.</p>
+<div class="art"><svg class="paths" viewBox="0 0 600 210" role="img" aria-label="Illustration: a share bought at ₹100 rises to ₹104, then falls. A stop moved to breakeven exits at ₹100. A fixed stop exits at ₹98."><path class="lvl" d="M44 110H590M44 170H590"/><path d="M44 110L90 92L130 104L190 58L240 72L300 20L350 52L392 40L450 110L486 142L508 170"/><circle cx="44" cy="110" r="6" fill="#f4f7fb"/><circle cx="450" cy="110" r="7" fill="#6fd3a3"/><circle cx="508" cy="170" r="7" fill="#ff9a91"/><text x="4" y="115">₹100</text><text x="4" y="175">₹98</text><text x="312" y="18">High of ₹104</text><text class="hit" x="466" y="102">Breakeven stop</text><text class="hit" x="488" y="196">Fixed stop</text></svg></div>
+<div class="actions"><button id="review" class="primary">Replay decisions</button><button id="strategy" class="secondary">Compare exit rules</button><button id="example-top" class="secondary">View example</button></div></article>
+</div></section>
 <section class="home example" aria-labelledby="example-title">
 <div><h2 id="example-title">Why charges matter on small trades</h2>
 <p>A ₹200 gain on a ₹25,000 intraday trade leaves ₹143.87 after charges. Brokerage alone takes ₹40, because it applies to both the buy order and the sell order.</p>
@@ -415,6 +504,7 @@ dialog .actions{justify-content:end}
 <details><summary>Does the site recommend shares or IPOs?</summary><p>No. It reports facts and points out what to look into. It doesn’t say whether to buy, sell or apply.</p></details>
 <details><summary>Why is the first result slower?</summary><p>Your browser downloads the calculation engine once, about 10 MB. Later results take a few seconds or less.</p></details>
 </div></section>
+<section class="closing" aria-labelledby="closing-title"><div><h2 id="closing-title">Start with last month’s trades</h2><p>Download your order file from Groww or Zerodha. We show you where to find it.</p></div><a class="button" href="#trades">Review my trades</a></section>
 </div>
 <section class="panel prose" id="learn" hidden>
 <h2 tabindex="-1">Learn</h2>
@@ -886,13 +976,13 @@ dialog .actions{justify-content:end}
 <iframe id="report" title="Report card" sandbox referrerpolicy="no-referrer"></iframe>
 </details>
 </section>
-<footer><div class="cols">
+</main>
+<footer class="dark"><div class="cols">
 <div><h2>Trading Research Lab</h2><p>Trade analysis for Indian equity investors.</p></div>
 <nav aria-label="Tools in the footer"><a href="#trades">Trades</a><a href="#plan">Calculator</a><a href="#backtest">Backtest</a><a href="#ipo">IPOs</a><a href="#replay">Replay</a></nav>
 <nav aria-label="Information"><a href="#learn">Learn</a><a href="#about">About</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a><!-- local tools --></nav>
 </div><div class="legal"><p>Files stay in your browser. The first analysis downloads the Python runtime (about 10 MB). Refreshing clears your draft.</p>
 <p>For research and learning only. This is not investment advice, and past results don’t predict future ones.</p></div></footer>
-</main>
 <dialog id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-note">
 <h2 id="reset-title">Discard this draft?</h2>
 <p id="reset-note">Starting over clears your selected files and settings. Your original files stay on your device.</p>

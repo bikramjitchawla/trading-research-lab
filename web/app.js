@@ -583,7 +583,7 @@ function renderBacktest(files, name, sample) {
     ["After charges", inr(total.net), tone(total.net)], ["Winning trades", `${total.wins} of ${total.trades}`, ""],
     ["Biggest fall", inr(total.max_drawdown), ""]]);
   $("backtest-warnings").replaceChildren(...result.warnings.map(text => make("p", text, "error")));
-  const words = { pass: "✓ Passed", warn: "! Take care", fail: "✕ Failed" };
+  const words = { pass: "✓ Passed", warn: "! Caution", fail: "✕ Failed" };
   const colors = { pass: "pos", warn: "", fail: "neg" };
   $("backtest-checks").replaceChildren(...result.checks.map(check => {
     const item = make("div", undefined, "finding");
