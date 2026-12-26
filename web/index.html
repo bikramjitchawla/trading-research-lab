@@ -63,6 +63,10 @@ iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:12px;ba
 #trades,#trade-results,#backtest,#backtest-results,#plan,#ipo{max-width:860px}
 #ipo details a{color:var(--accent)}
 #ipo-read{margin:18px 0;scroll-margin-top:12px}
+#ipo-picker{margin:18px 0}
+#ipo-pick{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px 10px;border:1px solid var(--field);border-radius:6px;background:var(--panel);color:var(--fg);font:inherit;text-overflow:ellipsis}
+#ipo-card{scroll-margin-top:12px;overflow-wrap:anywhere}
+#ipo-card a,#ipo-updated a{color:var(--accent)}
 #ipo .actions + .privacy{margin-top:14px}
 #ipo .tick{align-items:flex-start;padding:8px 0}
 .duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;margin:18px 0}
@@ -377,7 +381,7 @@ dialog .actions{justify-content:end}
 </div>
 <section class="panel" aria-labelledby="ipo-title">
 <h2 id="ipo-title">Researching an IPO?</h2>
-<p>Skip the grey market talk. Drop in the offer document’s short PDF and check 11 points, your chance of getting shares, and what you’d keep after selling charges.</p>
+<p>Skip the grey market talk. Pick an open IPO or drop in the offer document’s short PDF and check 11 points, your chance of getting shares, and what you’d keep after selling charges.</p>
 <div class="actions"><button id="my-ipo" class="primary">Start IPO notes</button></div>
 </section>
 <section class="case-study" aria-labelledby="case-title">
@@ -443,6 +447,9 @@ dialog .actions{justify-content:end}
 <section class="panel" id="ipo" hidden>
 <h2 tabindex="-1">Research an IPO</h2>
 <p>Work through 11 points using the company’s offer document. Drop in its short PDF to fill in the financials, or type what you have.</p>
+<div id="ipo-picker" hidden><label>Pick an open IPO<select id="ipo-pick"><option value="">Choose an IPO</option></select></label>
+<p class="privacy" id="ipo-updated"></p>
+<div id="ipo-card" tabindex="-1" hidden></div></div>
 <details><summary>Where is the full document (RHP)?</summary>
 <p>Search the company’s name with “RHP” (red herring prospectus) on the <a href="https://www.sebi.gov.in/" target="_blank" rel="noopener noreferrer">SEBI</a>, NSE or <a href="https://www.bseindia.com/" target="_blank" rel="noopener noreferrer">BSE</a> website. Your broker’s IPO page usually links to it too.</p>
 <p>Check the units. Many documents use ₹ lakh or ₹ million. ₹100 lakh is ₹1 crore, and ₹10 million is ₹1 crore.</p></details>

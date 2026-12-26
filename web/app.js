@@ -432,12 +432,68 @@ function setupIpoPdf() {
     box.replaceChildren(make("h3", `Read from ${file.name}`), ...read.notes.map(text => make("p", text)),
       table(["Figure", "₹ crore", "PDF page"], read.figures.map(item => [item.label, item.value, String(item.page)]),
         "Figures read from your PDF"),
-      make("p", "Now add the issue price and lot size below."));
+      make("p", form.elements.price.value && form.elements.lot.value ? "Now choose “See my notes”." : "Now add the issue price and lot size below."));
     box.hidden = false;
     setStatus("Your PDF was read on this device.");
     box.scrollIntoView({ block: "start" });
     box.focus({ preventScroll: true });
   };
+}
+
+// R30: open IPOs from a dated file published with the site. The local app has no such file, so the box stays hidden.
+async function setupIpoList() {
+  let list;
+  try {
+    const res = await fetch("data/ipos.json", { cache: "no-cache" });
+    if (!res.ok) return;
+    list = await res.json();
+    if (list.schema_version !== 1 || !Array.isArray(list.ipos)) return;
+  } catch { return; } // Typing and the PDF still work.
+  const form = $("ipo-form"), pick = $("ipo-pick"), card = $("ipo-card");
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  const date = text => new Date(text).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+  const open = list.ipos.filter(ipo => ipo.closes >= today);
+  for (const ipo of open) {
+    const option = make("option", `${ipo.name}${ipo.board === "sme" ? " (SME)" : ""} · closes ${ipo.closes === today ? "today" : date(ipo.closes)}`);
+    option.value = ipo.id;
+    pick.append(option);
+  }
+  const link = (text, href) => Object.assign(make("a", text), { href, target: "_blank", rel: "noopener noreferrer" });
+  const updated = new Date(list.updated_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+  $("ipo-updated").append(open.length ? "" : "No open IPO in the list right now. ", list.complete ? "" : "Some IPOs may be missing. ",
+    `Updated ${updated}, from `, link("ipoalerts", "https://ipoalerts.in/"), ".");
+  pick.disabled = !open.length;
+  pick.onchange = () => {
+    const ipo = open.find(item => item.id === pick.value);
+    // Start clean, so one company's figures never mix with another's.
+    for (const el of form.querySelectorAll("input[type=text], input[type=hidden], input[type=file]")) el.value = "";
+    for (const el of form.querySelectorAll("input[type=checkbox]")) el.checked = false;
+    $("ipo-read").hidden = $("ipo-result").hidden = true;
+    showError("");
+    form.elements.board.value = ipo ? ipo.board : "mainboard";
+    card.hidden = !ipo;
+    if (!ipo) return;
+    for (const name of ["price", "lot", "issue"]) form.elements[name].value = ipo[name];
+    const rows = [["Price", ipo.price_low === ipo.price ? `₹${ipo.price}` : `₹${ipo.price_low} to ₹${ipo.price}`], ["Shares in one lot", ipo.lot],
+      ["Issue size", ipo.issue && `₹${ipo.issue} crore`], ["Open", `${date(ipo.opens)} to ${date(ipo.closes)}`],
+      ["Expected listing", ipo.lists && date(ipo.lists)], ["Total bids so far", ipo.bids && `${ipo.bids} times`]].filter(row => row[1]);
+    const more = (title, items) => {
+      const box = make("details");
+      box.append(make("summary", title), ...items.map(text => make("p", text)));
+      return items.length ? [box] : [];
+    };
+    const help = make("p", "Next, add the financials from the company’s PDF below. ");
+    if (ipo.document) help.append(link("Open the offer document ↗", ipo.document));
+    const run = make("button", "See my notes", "primary");
+    run.type = "button";
+    run.onclick = () => $("run-ipo").click();
+    const actions = make("div", undefined, "actions");
+    actions.append(run);
+    card.replaceChildren(make("h3", ipo.name), table(["Detail", ""], rows, `${ipo.name} offer details`),
+      ...more("About the company", ipo.about ? [ipo.about] : []), ...more("Strengths, as summarised by ipoalerts", ipo.strengths),
+      ...more("Risks, as summarised by ipoalerts", ipo.risks), help, actions);
+  };
+  $("ipo-picker").hidden = false;
 }
 
 // A form whose answer appears below it (R25, R28).
@@ -693,6 +749,7 @@ $("my-backtest").onclick = $("backtest-back").onclick = () => navigate("backtest
 setupForm("plan", renderPlan);
 setupForm("ipo", renderIpo);
 setupIpoPdf();
+setupIpoList();
 $("backtest-home").onclick = () => navigate("landing");
 $("backtest-sample").onclick = $("backtest-example").onclick = sampleBacktest;
 $("run-backtest").onclick = () => {
@@ -789,7 +846,7 @@ async function perform(task) {
   clearResults();
   showError("");
   setStatus("Preparing inputs…", true);
-  const controls = [...document.querySelectorAll("button:enabled, input:enabled")];
+  const controls = [...document.querySelectorAll("button:enabled, input:enabled, select:enabled")];
   for (const control of controls) control.disabled = true;
   $("form").setAttribute("aria-busy", "true");
   $("status").focus({preventScroll:true});

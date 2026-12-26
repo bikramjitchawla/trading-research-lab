@@ -93,3 +93,7 @@ Add `ipo.py` for eleven points typed from an offer document. Gate with `python3 
 ## M18 — IPO figures from a PDF (R29, complete 2026-12-24)
 
 Add `ipo_pdf.py` and a file box on the IPO form. Gate with `python3 scripts/check.py --stage ipopdf` and `scripts/check_trades.cjs`. A pick-list of IPOs waits for SEBI's permission to reproduce its documents.
+
+## M19 — Open IPO list (R30, complete 2026-12-24)
+
+Add `scripts/fetch_ipos.py`, a scheduled deploy and an IPO box on the form. Gate with `python3 scripts/check.py --stage ipolive` and `scripts/check_trades.cjs`.

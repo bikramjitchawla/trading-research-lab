@@ -1,4 +1,4 @@
-// Optional R23–R29 smoke test: node scripts/check_trades.cjs BUILD_DIR [PYODIDE_DIR] [SHOTS_DIR]
+// Optional R23–R30 smoke test: node scripts/check_trades.cjs BUILD_DIR [PYODIDE_DIR] [SHOTS_DIR]
 // Requires Playwright and Chrome. PYODIDE_DIR serves the pinned runtime from its npm package when the CDN is unavailable.
 // The page still checks the loader against its integrity hash.
 const { chromium } = require("playwright");
@@ -6,6 +6,11 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
+const IPO = { id: "example-foods", name: "Example Foods Limited", board: "mainboard", price_low: "134", price: "142", lot: "105", issue: "400",
+  opens: "2026-12-22", closes: "2099-12-24", lists: "2099-12-30", bids: "1.07", about: "Makes <b>snacks</b>.", strengths: ["Known brand"],
+  risks: ["Few customers"], document: "https://www.sebi.gov.in/filings/example.html" };
+const IPOS = { schema_version: 1, source: "ipoalerts", updated_at: "2026-12-24T05:17:00Z", complete: true,
+  ipos: [IPO, { ...IPO, id: "closed", name: "Closed Limited", closes: "2026-01-01" }] };
 const PDF = require("node:child_process").execFileSync("python3", ["-c", "import sys; sys.path[:0] = ['src', 'tests']; "
   + "import test_ipo_pdf as t; sys.stdout.buffer.write(t.pdf([t.PLAIN]))"], { cwd: require("node:path").join(__dirname, "..") });
 
@@ -41,6 +46,7 @@ async function main() {
         await page.waitForSelector(`#${id}:visible,#error:visible`, { timeout: 65000 });
         assert(await page.isVisible("#" + id), await page.locator("#error").textContent());
       };
+      await page.route("**/data/ipos.json", route => route.fulfill({ json: IPOS }));
       await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
       await fits();
       await shot("home");
@@ -204,6 +210,26 @@ async function main() {
       await page.waitForFunction(() => /not a PDF/.test(document.body.innerText));
       assert.equal(await page.inputValue("#ipo-form [name=revenue]"), "");
       assert(await page.isHidden("#ipo-read"));
+      // R30: pick from the published list. Closed issues are not offered, and old figures are cleared.
+      await page.fill("#ipo-form [name=revenue]", "999");
+      assert.equal(await page.locator("#ipo-pick option").count(), 2);
+      await page.selectOption("#ipo-pick", "example-foods");
+      assert.equal(await page.inputValue("#ipo-form [name=price]"), "142");
+      assert.equal(await page.inputValue("#ipo-form [name=revenue]"), "");
+      assert.match(await page.locator("#ipo-card").innerText(), /₹134 to ₹142[\s\S]*1\.07 times/);
+      assert.equal(await page.locator("#ipo-card b").count(), 0);
+      await fits();
+      await shot("ipo-pick");
+      await page.click("#ipo-card .primary");
+      await done("ipo-result");
+      assert.match(await page.locator("#ipo-cards").innerText(), /14,910/);
+      await page.setInputFiles("#ipo-pdf", { name: "example.pdf", mimeType: "application/pdf", buffer: PDF });
+      await page.waitForSelector("#ipo-read:visible");
+      assert.equal(await page.inputValue("#ipo-form [name=price]"), "142");
+      await page.selectOption("#ipo-pick", "");
+      assert(await page.isHidden("#ipo-card"));
+      assert(await page.isHidden("#ipo-read"));
+      assert.equal(await page.inputValue("#ipo-form [name=revenue]"), "");
       await page.click("#ipo-home");
       await page.click("#review");
       assert(await page.isVisible("#data"));
@@ -229,7 +255,7 @@ async function main() {
         await page.close();
       }
     }
-    console.log("R23–R29 journeys passed at 1280 and 360 px, light and dark.");
+    console.log("R23–R30 journeys passed at 1280 and 360 px, light and dark.");
   } finally {
     await browser.close();
     server.close();

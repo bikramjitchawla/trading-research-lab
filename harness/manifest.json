@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "active_stage": "ipopdf",
+  "active_stage": "ipolive",
   "note": "Stage checks are cumulative. Later acceptance tests fail until implemented. Update packaged development-stage.json when advancing.",
   "stages": {
     "scaffold": {
@@ -88,6 +88,12 @@
         "test_ipo_pdf.py"
       ],
       "description": "M18 figures from the person's own prospectus PDF (R29)"
+    },
+    "ipolive": {
+      "tests": [
+        "test_ipo_list.py"
+      ],
+      "description": "M19 open IPO list for the hosted site (R30)"
     }
   },
   "requirements": {
@@ -268,6 +274,14 @@
       "evidence": [
         "tests/test_ipo_pdf.py",
         "src/ai_trading_report_card/ipo_pdf.py",
+        "scripts/check_trades.cjs"
+      ]
+    },
+    "R30": {
+      "stage": "ipolive",
+      "evidence": [
+        "tests/test_ipo_list.py",
+        "scripts/fetch_ipos.py",
         "scripts/check_trades.cjs"
       ]
     }
