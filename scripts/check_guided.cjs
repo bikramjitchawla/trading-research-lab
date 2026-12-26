@@ -57,30 +57,13 @@ async function exercise(page, root, origin) {
   });
   await page.goto(origin + "/index.html", { timeout: 45000 });
   await fits();
-  async function pressFeedback(reduced) {
-    const button = page.locator("#review");
-    await button.hover();
-    await page.mouse.down();
-    await page.waitForFunction(expectReduced => {
-      const scale = getComputedStyle(document.querySelector("#review")).scale;
-      return expectReduced ? scale === "none" : scale === "0.96";
-    }, reduced);
-    await page.mouse.move(2, 2);
-    await page.mouse.up();
-    assert(await page.isVisible("#landing"));
-  }
+  const animation = selector => page.locator(selector).evaluate(el => getComputedStyle(el).animationName);
   const background = () => page.locator("body").evaluate(el => getComputedStyle(el).backgroundColor);
   await page.emulateMedia({colorScheme: "light"});
   const light = await background();
-  assert.equal(light, "rgb(255, 255, 255)");
-  const animation = selector => page.locator(selector).evaluate(el => getComputedStyle(el).animationName);
-  const intro = ["#home svg path"];
-  assert.deepEqual(await Promise.all(intro.map(animation)), ["build-mark"]);
-  await pressFeedback(false);
+  assert.equal(light, "rgb(243, 245, 248)");
   await page.emulateMedia({colorScheme: "dark", reducedMotion: "reduce"});
   assert.notEqual(await background(), light);
-  await pressFeedback(true);
-  for (const selector of intro) assert.equal(await animation(selector), "none");
   await page.route("**/py/manifest.json", route => route.fulfill({ status: 503, body: "offline" }), { times: 1 });
   await page.focus("#example-top");
   await page.keyboard.press("Enter");
@@ -112,7 +95,6 @@ async function exercise(page, root, origin) {
   await page.waitForSelector("#summary:visible");
   assert.match(await text("summary"), /-4[.,]00 INR/);
   await click("back");
-  for (const selector of intro) assert.equal(await animation(selector), "none");
   await click("review");
   assert.equal(await animation("#data"), "enter-panel");
   await click("next");

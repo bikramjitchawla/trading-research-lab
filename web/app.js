@@ -269,22 +269,47 @@ function drawCurve(figure, points) {
   figure.replaceChildren();
   if (points.length < 2) return;
   const values = [0, ...points.map(point => point.net)];
-  const low = Math.min(...values), high = Math.max(...values);
-  const x = i => 4 + i * 592 / (values.length - 1);
-  const y = value => 8 + (high - value) * 144 / ((high - low) || 1);
-  const ns = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(ns, "svg");
-  svg.setAttribute("viewBox", "0 0 600 160");
-  svg.setAttribute("aria-hidden", "true");
+  const low = Math.min(...values), high = Math.max(...values), span = high - low || 1;
+  // Round gridlines: 1, 2 or 5 times a power of ten, about four across the range.
+  const base = 10 ** Math.floor(Math.log10(span / 4));
+  const step = base * [1, 2, 5, 10].find(n => span / (base * n) <= 5);
+  const top = high + span * .05, bottom = low - span * .05;
+  const x = i => i * 100 / (values.length - 1), y = value => (top - value) * 100 / (top - bottom);
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 100 100");
+  svg.setAttribute("preserveAspectRatio", "none");
   const path = (d, name) => {
     const node = document.createElementNS(ns, "path");
     node.setAttribute("d", d);
     node.setAttribute("class", name);
     svg.append(node);
   };
-  path(`M4 ${y(0)}H596`, "zero");
-  path(values.map((value, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(value).toFixed(1)}`).join(""), "line");
-  figure.append(make("h3", "Running total after charges"), svg,
+  const scale = make("div", undefined, "ys"), area = make("div", undefined, "area");
+  for (let n = Math.ceil(bottom / step); n * step <= top; n++) {
+    path(`M0 ${y(n * step)}H100`, n ? "rule" : "zero");
+    const label = make("span", inr(n * step));
+    label.style.top = `${y(n * step)}%`;
+    scale.append(label);
+  }
+  path(values.map((value, i) => `${i ? "L" : "M"}${x(i).toFixed(2)} ${y(value).toFixed(2)}`).join(""), "line");
+  const cross = make("div", undefined, "cross"), tip = make("div", undefined, "tip"), dates = make("div", undefined, "xs");
+  cross.hidden = tip.hidden = true;
+  area.append(svg, cross, tip);
+  area.onpointermove = event => {
+    const box = area.getBoundingClientRect();
+    const i = Math.min(values.length - 1, Math.max(1, Math.round((event.clientX - box.left) / box.width * (values.length - 1))));
+    cross.hidden = tip.hidden = false;
+    cross.style.left = `${x(i)}%`;
+    tip.textContent = `Trade ${i}, ${day(points[i - 1].time)}: ${inr(values[i])}`;
+    tip.style.left = x(i) > 50 ? "auto" : `calc(${x(i)}% + 8px)`;
+    tip.style.right = x(i) > 50 ? `calc(${100 - x(i)}% + 8px)` : "auto";
+  };
+  area.onpointerleave = () => { cross.hidden = tip.hidden = true; };
+  dates.append(make("span", day(points[0].time)), make("span", day(points.at(-1).time)));
+  const plot = make("div", undefined, "plot");
+  plot.setAttribute("aria-hidden", "true");
+  plot.append(scale, area, dates);
+  figure.append(make("h3", "Running total after charges"), plot,
     make("figcaption", `Trade by trade, from ₹0 to ${inr(values.at(-1))}. Highest ${inr(high)}, lowest ${inr(low)}.`, "privacy"));
 }
 
@@ -310,36 +335,36 @@ function wrap(ctx, text, width) {
 
 function drawCard(canvas, card, sample) {
   const ctx = canvas.getContext("2d");
-  ctx.fillStyle = "#171824";
+  ctx.fillStyle = "#10263f";
   ctx.fillRect(0, 0, 1080, 1080);
-  ctx.fillStyle = "#beb2ff";
+  ctx.fillStyle = "#8fb8ea";
   ctx.fillRect(80, 92, 14, 44);
   ctx.fillRect(104, 72, 14, 64);
   ctx.fillRect(128, 52, 14, 84);
-  ctx.font = "600 34px system-ui, sans-serif";
+  ctx.font = "600 34px IBM Plex Sans, system-ui, sans-serif";
   ctx.textBaseline = "alphabetic";
   ctx.fillText(sample ? "Trading Research Lab · Fictional sample" : "Trading Research Lab", 168, 124);
   ctx.fillStyle = "#fff";
-  let size = 92, head;
+  let size = 80, head;
   do {
-    ctx.font = `${size}px Georgia, "Times New Roman", serif`;
+    ctx.font = `600 ${size}px "IBM Plex Sans", system-ui, sans-serif`;
     head = wrap(ctx, card.headline, 920);
     size -= 6;
   } while (head.length > 5 && size > 50);
   let y = 290;
   for (const line of head) { ctx.fillText(line, 80, y); y += size * 1.24; }
-  ctx.font = "38px system-ui, sans-serif";
-  ctx.fillStyle = "#dcd9ee";
+  ctx.font = "38px IBM Plex Sans, system-ui, sans-serif";
+  ctx.fillStyle = "#d5dee8";
   y += 14;
   for (const text of card.lines) {
     for (const line of wrap(ctx, text, 920)) { ctx.fillText(line, 80, y); y += 50; }
     y += 12;
   }
-  ctx.fillStyle = "#bdbed3";
-  ctx.font = "30px system-ui, sans-serif";
+  ctx.fillStyle = "#c3cfdc";
+  ctx.font = "30px IBM Plex Sans, system-ui, sans-serif";
   ctx.fillText(card.note, 80, 952);
-  ctx.fillStyle = "#beb2ff";
-  ctx.font = "600 34px system-ui, sans-serif";
+  ctx.fillStyle = "#8fb8ea";
+  ctx.font = "600 34px IBM Plex Sans, system-ui, sans-serif";
   ctx.fillText(SITE, 80, 1006);
   canvas.setAttribute("aria-label", [sample ? "Fictional sample" : "", card.headline, ...card.lines, card.note].filter(Boolean).join(". "));
 }
@@ -587,7 +612,7 @@ function renderTrades(files, name, sample) {
   $("trade-cards").hidden = !cards.length;
   showCards($("trade-cards"), cards);
   $("trade-warnings").replaceChildren(...review.warnings.map(text => make("p", text, "error")));
-  const labels = { bad: "Costing you", good: "Working", note: "Keep in mind" };
+  const labels = { bad: "Weakness", good: "Strength", note: "Note" };
   $("findings").replaceChildren(...review.findings.map(finding => {
     const item = make("div", undefined, "finding");
     item.append(make("small", labels[finding.tone], finding.tone === "bad" ? "neg" : finding.tone === "good" ? "pos" : ""),
@@ -693,8 +718,8 @@ function invalidate() {
 }
 
 const pages = ["trades", "backtest", "plan", "ipo", "about", "privacy", "terms"];
-const titles = { trades: "Review your trades", backtest: "Check your backtest", plan: "Charges calculator", ipo: "Research an IPO",
-  replay: "Replay saved decisions", about: "About", privacy: "Privacy", terms: "Terms and disclaimer" };
+const titles = { trades: "Trade review", backtest: "Backtest check", plan: "Charges calculator", ipo: "IPO research",
+  replay: "Trade replay", about: "About", privacy: "Privacy policy", terms: "Terms and disclaimer" };
 const homeTitle = document.title;
 
 function navigate(next) {
@@ -702,7 +727,6 @@ function navigate(next) {
   const page = steps.includes(next) ? "replay" : next === "landing" ? "" : next;
   if (location.hash.slice(1) !== page) history.pushState(null, "", page ? `#${page}` : location.pathname + location.search);
   document.title = page ? `${titles[page]} | Trading Research Lab` : homeTitle;
-  document.body.removeAttribute("data-opening");
   clearResults();
   showError("");
   setStatus("");
@@ -870,7 +894,6 @@ function describe(preview) {
 async function perform(task) {
   if (busy) return;
   busy = true;
-  document.body.removeAttribute("data-opening");
   clearResults();
   showError("");
   setStatus("Preparing inputs…", true);
