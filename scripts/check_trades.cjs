@@ -50,6 +50,21 @@ async function main() {
       await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
       await fits();
       await shot("home");
+      // The button switches modes, a reload keeps the choice, and switching back forgets it.
+      const mode = () => page.evaluate(() => [document.documentElement.dataset.theme, localStorage.getItem("theme"),
+        getComputedStyle(document.body).backgroundColor]);
+      const other = scheme === "dark" ? "light" : "dark";
+      const [start, , ground] = await mode();
+      assert.equal(start, scheme);
+      await page.click("#theme");
+      assert.deepEqual((await mode()).slice(0, 2), [other, other]);
+      assert.notEqual((await mode())[2], ground);
+      assert.equal(await page.getAttribute("#theme", "aria-label"), `Switch to ${scheme} mode`);
+      await page.reload();
+      assert.deepEqual((await mode()).slice(0, 2), [other, other]);
+      await shot(`home-switched`);
+      await page.click("#theme");
+      assert.deepEqual(await mode(), [scheme, null, ground]);
       // The menu reaches every tool, marks the open one and keeps what was typed.
       for (const [name, panel] of [["Trades", "trades"], ["Calculator", "plan"], ["Backtest", "backtest"], ["IPOs", "ipo"], ["Replay", "flow"], ["Learn", "learn"]]) {
         await page.click(`#menu >> text="${name}"`);

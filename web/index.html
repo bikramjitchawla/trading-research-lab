@@ -18,17 +18,18 @@
 <meta property="og:image" content="https://trading-research-lab-jade.vercel.app/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <title>Trading Research Lab: see what your trades earned after charges</title>
+<script src="theme.js"></script>
 <style>
 @font-face{font-family:"IBM Plex Sans";src:url(fonts/ibm-plex-sans-latin.woff2) format("woff2");font-weight:100 700;font-display:swap;unicode-range:U+20-7E,U+A0-FF,U+131,U+152-153,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2191,U+2193,U+2212}
 @font-face{font-family:"IBM Plex Sans";src:url(fonts/ibm-plex-sans-latin-ext.woff2) format("woff2");font-weight:100 700;font-display:swap;unicode-range:U+100-130,U+132-151,U+154-17F,U+20A8-20AB,U+20B8-20BA}
-:root{color-scheme:light dark;overflow-y:scroll;--brand:#10263f;--on-brand:#fff;--bg:#f3f5f8;--fg:#17212e;--display:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--tint:#e8eef6;--warn:#8a5300;--muted:#53606f;--line:#d9dfe6;--field:#7b8794;--panel:#fff;--input:#fff;--pos:#0a6b45;--neg:#b3261e;--accent:#1a5aa8;--on-accent:#fff;}
+:root{color-scheme:light;overflow-y:scroll;--brand:#10263f;--on-brand:#fff;--bg:#f3f5f8;--fg:#17212e;--display:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--tint:#e8eef6;--warn:#8a5300;--muted:#53606f;--line:#d9dfe6;--field:#7b8794;--panel:#fff;--input:#fff;--pos:#0a6b45;--neg:#b3261e;--accent:#1a5aa8;--on-accent:#fff;}
 .dark{--bg:#0c1c30;--fg:#f4f7fb;--panel:#132943;--input:#0f2238;--line:#2b4563;--field:#6f87a1;--muted:#b7c5d5;--accent:#8fb8ea;--on-accent:#0b1a2b;--pos:#6fd3a3;--neg:#ff9a91;--tint:#1b3551;color:var(--fg);background:var(--bg)}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 var(--display);overflow-wrap:anywhere}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:15px/1.55 var(--display);overflow-wrap:anywhere}
 *{box-sizing:border-box}
 label{display:block;margin:8px 0}
 fieldset{border:0;margin:0;padding:0;min-width:0}
 legend{padding:0;font-weight:600;font-size:14px;margin:14px 0 2px}
-main{display:flow-root}
+main{display:flow-root;flex:1 0 auto;width:100%}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,175px),1fr));gap:4px 16px}
 .grid label{margin:4px 0;display:flex;flex-direction:column;justify-content:flex-end}
 .rules{display:grid;grid-template-columns:minmax(160px,max-content) repeat(2,minmax(160px,230px));gap:6px 16px;align-items:end}
@@ -122,18 +123,21 @@ header{background:var(--brand);color:var(--on-brand);width:min(1216px,100% - 32p
 .bar{min-height:56px;padding-block:0}
 #home{display:flex;align-items:center;gap:10px;font-size:17px;border:none;border-radius:0;background:none;color:inherit;padding:0}
 #home svg{width:24px}
+#theme{display:grid;place-items:center;width:44px;padding:0;border:none;border-radius:8px;background:none;color:#c3cfdc}
+#theme svg{width:21px}
+@media(hover:hover){#theme:enabled:hover{color:#fff}}
 html{scroll-padding-top:90px}
 header{position:sticky;top:14px;z-index:5}
 #menu{display:flex;margin-left:auto}
 #menu button{min-height:56px;padding:0 16px;border:none;border-radius:0;background:none;color:#c3cfdc;font-size:15px;font-weight:500;box-shadow:inset 0 -3px transparent}
 #menu button[aria-current]{color:#fff;box-shadow:inset 0 -3px #8fb8ea}
-header .bar{padding-inline:20px 4px}
+header .bar{padding-inline:20px 8px}
 [tabindex="-1"]:focus-visible{outline:none}
 header :focus-visible{outline-color:#fff!important;outline-offset:-4px!important}
 @media(hover:hover){#menu button:enabled:hover{color:#fff}}
 @media(max-width:780px){
   .bar{min-height:0;padding:4px 0 0;gap:0}#home{padding-inline:16px;min-height:44px}
-  #menu{flex-basis:100%;gap:0;padding-inline:4px}
+  #theme{order:1;margin-left:auto;margin-right:6px}#menu{order:2;flex-basis:100%;gap:0;padding-inline:4px}
   #menu button{flex:1 1 auto;min-height:44px;padding:0 2px;font-size:14px}
   html{scroll-padding-top:116px}header{width:calc(100% - 16px);margin-top:8px;top:8px}header .bar{padding-inline:0}
 }
@@ -350,18 +354,16 @@ dialog .actions{justify-content:end}
 .explore-link+#menu{margin-left:0}
 
 @media(max-width:620px){
-  .bar:has(.explore-link) #home{flex-basis:100%}
-  .explore-link{margin-left:0;padding-inline:20px}
+  .explore-link{margin-left:0;padding-inline:20px;order:1;flex-basis:100%}
+  .bar:has(.explore-link) #theme{order:0}
   #mode span{padding-inline:9px}
   #home{gap:6px}
 }
-@media(prefers-color-scheme:dark){
-  :root{--brand:#0b1a2b;--bg:#0f161f;--fg:#e8edf3;--panel:#18222e;--input:#111a24;--line:#2f3c4b;--field:#7f8d9d;--muted:#aab6c4;--accent:#93bdec;--on-accent:#0b1a2b;--pos:#6fd3a3;--neg:#ff9a91;--tint:#212e3c}
-  .dark{--bg:#12263e}.stage{background:radial-gradient(70% 60% at 50% 0,#1c4673,transparent) #12263e}.closing{background:var(--panel)}
-  :root{--warn:#f0c36a}
-  .guide details[open],#settings-help[open]{background:var(--input)}
-  #warning{background:#473415;color:#ffe7b2}
-}
+[data-theme=dark]{color-scheme:dark;--brand:#0b1a2b;--bg:#0f161f;--fg:#e8edf3;--panel:#18222e;--input:#111a24;--line:#2f3c4b;--field:#7f8d9d;--muted:#aab6c4;--accent:#93bdec;--on-accent:#0b1a2b;--pos:#6fd3a3;--neg:#ff9a91;--tint:#212e3c}
+[data-theme=dark] .dark{--bg:#12263e}[data-theme=dark] .stage{background:radial-gradient(70% 60% at 50% 0,#1c4673,transparent) #12263e}[data-theme=dark] .closing{background:var(--panel)}
+[data-theme=dark]{--warn:#f0c36a}
+[data-theme=dark] .guide details[open],[data-theme=dark] #settings-help[open]{background:var(--input)}
+[data-theme=dark] #warning{background:#473415;color:#ffe7b2}
 </style>
 </head>
 <body>
@@ -376,6 +378,7 @@ dialog .actions{justify-content:end}
 <button type="button" data-tool="replay">Replay</button>
 <button type="button" data-tool="learn">Learn</button>
 </nav>
+<button type="button" id="theme" aria-label="Switch between light and dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
 </div></header>
 <main>
 <div id="landing">
@@ -689,6 +692,8 @@ dialog .actions{justify-content:end}
 <p>When you choose a file, your browser reads it on your device. It isn’t uploaded or saved. Closing or refreshing the page clears it. A report, spreadsheet or picture is saved only when you download it.</p>
 <h3>What we don’t collect</h3>
 <p>There are no accounts, cookies, ads or tracking tools. We never ask for a broker password, PAN or bank details.</p>
+<h3>Light or dark mode</h3>
+<p>The site follows your device. If you switch modes with the button, your browser remembers that choice on your device. It isn’t sent to us, and clearing your browser’s site data removes it.</p>
 <h3>What other companies can see</h3>
 <ul><li>Vercel hosts this website. Like any web host, it can see your internet address and which pages you load.</li><li>jsDelivr delivers the calculator’s program files, so it can see your internet address too. It doesn’t receive your trades.</li><li>The open IPO list comes from ipoalerts, but it’s stored on this website. Your browser doesn’t contact them.</li><li>If you follow a link to another site, that site’s own rules apply.</li></ul>
 <p class="muted">Last updated 26 December 2026</p>

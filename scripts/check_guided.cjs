@@ -60,9 +60,11 @@ async function exercise(page, root, origin) {
   const animation = selector => page.locator(selector).evaluate(el => getComputedStyle(el).animationName);
   const background = () => page.locator("body").evaluate(el => getComputedStyle(el).backgroundColor);
   await page.emulateMedia({colorScheme: "light"});
+  await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
   const light = await background();
   assert.equal(light, "rgb(243, 245, 248)");
   await page.emulateMedia({colorScheme: "dark", reducedMotion: "reduce"});
+  await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
   assert.notEqual(await background(), light);
   await page.route("**/py/manifest.json", route => route.fulfill({ status: 503, body: "offline" }), { times: 1 });
   await page.focus("#example-top");
@@ -86,6 +88,7 @@ async function exercise(page, root, origin) {
   console.log("Unexpected shifts during load, failure and delayed retry", shifts);
   assert(shifts.reduce((a, b) => a + b, 0) < 0.1);
   await page.emulateMedia({colorScheme: "light", reducedMotion: "no-preference"});
+  await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
   assert.equal(await background(), light);
   const exampleAmounts = () => page.locator("#lesson dd").allTextContents();
   assert.deepEqual(await exampleAmounts(), ["+₹2", "-₹2", "₹0", "-₹4", "-₹4"]);
