@@ -142,7 +142,8 @@ GitHub pauses scheduled jobs in a public repository after 60 days without a comm
 
 ## 2026-12-26 — Site pages, menu and font (R16)
 
-- The home page opens with one fixed worked trade. A test compares its figures with the R25 calculator, so a rate change cannot leave it stale.
+- The home page shows the shipped sample's report and one worked trade as fixed text, so it needs no runtime. Tests compare both with the Python results.
+- The look follows a brokerage statement: navy header, white sheets on cool grey, square corners, and green and red only for money. Press and opening animations are gone.
 - About, Privacy and Terms are sections of `index.html` with their own addresses. This keeps one document and one security policy.
-- Anek Latin (SIL Open Font License 1.1) is subset and served from the site, with `font-src 'self'`. No font service is contacted. The licence ships beside it.
+- IBM Plex Sans (SIL Open Font License 1.1), chosen for its clear figures, is served unmodified from the site, with `font-src 'self'`. No font service is contacted. The licence ships beside it.
 - The Privacy page describes current behaviour. Adding analytics, storage or another outside request requires changing it first.

@@ -127,8 +127,8 @@ class BuildTests(unittest.TestCase):
     def test_ships_exactly_the_expected_files(self):
         self.assertEqual(self.run_build(), 0)
         files = set(self.tree(self.out))
-        expected = {'index.html', '404.html', 'app.js', 'icon.svg', 'og.png', 'fonts/anek-latin.woff2',
-                    'fonts/anek-rupee.woff2', 'fonts/OFL.txt', 'py/manifest.json', self.build.MARKER}
+        expected = {'index.html', '404.html', 'app.js', 'icon.svg', 'og.png', 'fonts/ibm-plex-sans-latin.woff2',
+                    'fonts/ibm-plex-sans-latin-ext.woff2', 'fonts/OFL.txt', 'py/manifest.json', self.build.MARKER}
         expected |= {f'py/ai_trading_report_card/{n}' for n in SHIPPED_PY}
         expected |= {f'examples/{n}' for n in ('decisions.jsonl', 'candles.csv', 'config.json', 'order-history.csv',
                                                'strategy-trades.csv')}
@@ -188,7 +188,7 @@ class BuildTests(unittest.TestCase):
         from ai_trading_report_card.plan import plan_trade
         from ai_trading_report_card.trades import IST, _charge_pairs
         page = (ROOT / 'web/index.html').read_text()
-        slip = page[page.index('<figure class="slip">'):page.index('</figure>')]
+        slip = page[page.index('<table class="slip">'):page.index('</table>', page.index('<table class="slip">'))]
         result = plan_trade({'side': 'BUY', 'kind': 'intraday', 'broker': 'groww', 'entry': '250', 'quantity': '100',
                              'target': '252', 'stop': '248'})
         target = json.loads(json.dumps(result, default=str))['target']
@@ -197,7 +197,27 @@ class BuildTests(unittest.TestCase):
         gross, *charges, kept = shown
         self.assertEqual((gross, kept), (Decimal(200), Decimal('143.87')))
         self.assertEqual(gross - sum(charges), kept)
-        self.assertIn('You made ₹200. You kept ₹144.', page)
+        self.assertIn('leaves ₹143.87 after charges', page)
+
+    def test_home_page_sample_report_matches_the_sample_file(self):
+        from ai_trading_report_card.trades import review_orders
+        page = (ROOT / 'web/index.html').read_text()
+        sheet = page[page.index('<figure class="sheet">'):page.index('</figure>')]
+        review = review_orders((ROOT / 'examples/groww/order-history.csv').read_bytes())
+        total = review['total']
+        money = lambda n: ('−' if round(n) < 0 else '') + f'₹{abs(round(n)):,}'
+        cards = re.findall(r'<div class="v[^"]*">([^<]+)</div>', sheet)
+        self.assertEqual(cards, [money(total['gross']), money(total['charges']), money(total['net']),
+                                 f"{total['wins']} of {total['trades']}"])
+        cells = re.findall(r'<td[^>]*>([^<]+)</td>', sheet)
+        self.assertEqual(cells, [cell for g in review['groups']['Entry time'] for cell in (
+            g['label'], money(g['net']), str(g['trades']), f"{round(g['win_rate'] * 100)}%", money(g['charges']))])
+        # The line has one point per trade and falls as far as the result does on the printed scale.
+        heights = [float(y) for y in re.findall(r'[ML][\d.]+ ([\d.]+)', re.search(r'class="line" d="([^"]+)"', sheet).group(1))]
+        self.assertEqual(len(heights), total['trades'] + 1)
+        zero, five = (float(y) for y in re.findall(r'<span style="top:([\d.]+)%', sheet)[:2])
+        for height, point in zip(heights[1:], review['curve']):
+            self.assertAlmostEqual(-500 * (height - zero) / (five - zero), point['net'], delta=2)
 
     def test_site_pages_and_links(self):
         page = (ROOT / 'web/index.html').read_text()

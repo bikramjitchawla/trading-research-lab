@@ -511,7 +511,7 @@ def _findings(trades, total, groups, reentry):
     flipped = [t for t in trades if t["gross"] > 0 >= t["net"]]
     if flipped:
         verb = "was a winner" if len(flipped) == 1 else "were winners"
-        add("Charges ate small wins", f"{_count(len(flipped))} {verb} before charges and not after. "
+        add("Small gains lost to charges", f"{_count(len(flipped))} {verb} before charges and not after. "
             f"Charges averaged {rupees(total['charges'] / total['trades'])} a trade.", "bad")
     if total["breakeven_win_rate"] is not None:
         rate, needed = total["win_rate"], total["breakeven_win_rate"]
@@ -525,7 +525,7 @@ def _findings(trades, total, groups, reentry):
                 f"{_percent(rate)}.", "good")
     eligible = [(name, row) for name, rows in groups.items() for row in rows
                 if row["trades"] >= MIN_GROUP and row["trades"] * 5 <= total["trades"] * 4]
-    for tone, title, pick in (("bad", "Weakest spot", min), ("good", "Strongest spot", max)):
+    for tone, title, pick in (("bad", "Weakest group", min), ("good", "Strongest group", max)):
         pool = [e for e in eligible if (e[1]["net"] < 0 if tone == "bad" else e[1]["net"] > 0)]
         if pool:
             name, row = pick(pool, key=lambda e: e[1]["net"])

@@ -6,12 +6,12 @@ from html import escape
 from .sources import nse
 
 STYLE = """
-:root{--bg:#fff;--fg:#171824;--tint:#f4f1ff;--muted:#606479;--line:#dedee6;--panel:#fff;--pos:#087452;--neg:#b03628}
+:root{--bg:#fff;--fg:#17212e;--tint:#eaeff5;--muted:#53606f;--line:#d9dfe6;--panel:#fff;--pos:#087452;--neg:#b03628}
 main{max-width:1192px;overflow-wrap:anywhere;padding-inline:28px}
-h1{font:400 clamp(40px,5vw,64px)/1.06 Georgia,serif;letter-spacing:-.04em;margin:42px 0 16px}
-h2{font:400 30px/1.2 Georgia,serif;letter-spacing:-.02em}
+h1{font:600 clamp(29px,3.3vw,40px)/1.18 system-ui,sans-serif;margin:42px 0 16px}
+h2{font:600 22px/1.3 system-ui,sans-serif}
 body{font-size:16px}
-.meta,.bar a{color:#5639c6;font-weight:650}
+.meta,.bar a{color:#174a7c;font-weight:650}
 .bar{justify-content:space-between}
 @media(max-width:620px){main{padding:16px}}
 a{color:inherit}
@@ -20,7 +20,7 @@ a{color:inherit}
 .controls label{margin:0;flex:1 1 210px}
 .controls input,.controls select{display:block;width:100%;font:inherit;color:inherit;background:var(--bg);
  border:1px solid #787890;border-radius:8px;min-height:44px;padding:8px}
-button{min-height:44px;border-radius:8px;background:#5639c6;color:white}
+button{min-height:44px;border-radius:3px;background:#174a7c;color:white}
 .alt{background:transparent;color:inherit;border:1px solid var(--line)}
 .tiles{display:flex;flex-direction:column}
 .tiles button{display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left;padding:14px 8px;flex-wrap:wrap;border:0;border-radius:0;border-bottom:1px solid var(--line)}
@@ -29,7 +29,7 @@ button{min-height:44px;border-radius:8px;background:#5639c6;color:white}
 .meta{font-size:14px;font-weight:600}
 @media(prefers-color-scheme:dark){
   :root{--bg:#141518;--fg:#fff;--panel:#202126;--line:#404148;--tint:#282634;--muted:#bdbed3;--pos:#75dfae;--neg:#ff9e98}
-  .meta,.bar a{color:#beb2ff}
+  .meta,.bar a{color:#93bdec}
 
   .controls input,.controls select,.alt{border-color:#9191aa}
 }
