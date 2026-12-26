@@ -21,7 +21,7 @@ MARKER = ".trading-research-lab-build"
 PYTHON_FILES = ("__init__.py", "contracts.py", "numeric.py", "engine.py", "metrics.py", "report.py", "webapp.py",
                 "browser.py", "trades.py", "trust.py", "plan.py", "ipo.py", "ipo_pdf.py",
                 "vendor/pypdf-7.4.2-py3-none-any.whl", "development-stage.json")
-WEB_FILES = ("index.html", "404.html", "app.js", "icon.svg", "og.png", "fonts/ibm-plex-sans-latin.woff2", "fonts/ibm-plex-sans-latin-ext.woff2",
+WEB_FILES = ("index.html", "404.html", "app.js", "theme.js", "icon.svg", "og.png", "fonts/ibm-plex-sans-latin.woff2", "fonts/ibm-plex-sans-latin-ext.woff2",
              "fonts/OFL.txt")
 EXAMPLE_FILES = ("decisions.jsonl", "candles.csv", "config.json")
 

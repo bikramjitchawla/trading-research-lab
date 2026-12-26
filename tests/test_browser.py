@@ -127,7 +127,7 @@ class BuildTests(unittest.TestCase):
     def test_ships_exactly_the_expected_files(self):
         self.assertEqual(self.run_build(), 0)
         files = set(self.tree(self.out))
-        expected = {'index.html', '404.html', 'app.js', 'icon.svg', 'og.png', 'fonts/ibm-plex-sans-latin.woff2',
+        expected = {'index.html', '404.html', 'app.js', 'theme.js', 'icon.svg', 'og.png', 'fonts/ibm-plex-sans-latin.woff2',
                     'fonts/ibm-plex-sans-latin-ext.woff2', 'fonts/OFL.txt', 'py/manifest.json', self.build.MARKER}
         expected |= {f'py/ai_trading_report_card/{n}' for n in SHIPPED_PY}
         expected |= {f'examples/{n}' for n in ('decisions.jsonl', 'candles.csv', 'config.json', 'order-history.csv',
@@ -165,7 +165,9 @@ class BuildTests(unittest.TestCase):
         page = (self.out / 'index.html').read_text()
         app = (self.out / 'app.js').read_text()
         scripts = re.findall(r'<script\b[^>]*>', page)
-        self.assertEqual(len(scripts), 2)
+        self.assertEqual(len(scripts), 3)
+        self.assertEqual(scripts.pop(0), '<script src="theme.js">')  # before the styles, so nothing flashes
+        self.assertLess(page.index('src="theme.js"'), page.index('<style>'))
         self.assertRegex(scripts[0], r'src="https://cdn\.jsdelivr\.net/npm/pyodide@0\.29\.0/pyodide\.js"')
         self.assertRegex(scripts[0], r'integrity="sha384-[A-Za-z0-9+/=]{64}"')
         self.assertIn('crossorigin="anonymous"', scripts[0])
@@ -297,6 +299,16 @@ class BuildTests(unittest.TestCase):
         self.assertLessEqual({'about', 'privacy', 'terms', 'trades', 'plan', 'backtest', 'ipo', 'replay'}, targets)
         self.assertLessEqual(targets - {'replay'}, ids)  # replay opens the current step of the draft
         self.assertNotIn('<script', (ROOT / 'web/404.html').read_text())
+
+    def test_only_the_colour_choice_is_stored(self):
+        app, theme = ((ROOT / 'web' / name).read_text() for name in ('app.js', 'theme.js'))
+        for store in ('localStorage', 'sessionStorage', 'indexedDB', 'document.cookie'):
+            self.assertNotIn(store, app)
+        self.assertEqual(re.findall(r'localStorage\.\w+\((.*?)\)', theme), ['"theme"', '"theme", choice', '"theme"'])
+        self.assertNotIn('fetch', theme)
+        self.assertIn('your browser remembers that choice', (ROOT / 'web/index.html').read_text())
+        report = (ROOT / 'src/ai_trading_report_card/report.py').read_text()  # app.js swaps exactly these two rules
+        self.assertEqual((report.count('@media (prefers-color-scheme:dark)'), report.count('color-scheme:light dark')), (1, 1))
 
     def test_app_js_never_injects_html(self):
         app = (ROOT / 'web/app.js').read_text()

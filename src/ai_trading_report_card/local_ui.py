@@ -7,6 +7,7 @@ WEB = ROOT / "web"
 EXAMPLES = ROOT / "examples" / "synthetic"
 ASSETS = {
     "/app.js": (WEB / "app.js", "text/javascript"),
+    "/theme.js": (WEB / "theme.js", "text/javascript"),
     "/local.js": (WEB / "local.js", "text/javascript"),
     "/icon.svg": (WEB / "icon.svg", "image/svg+xml"),
     "/fonts/ibm-plex-sans-latin.woff2": (WEB / "fonts" / "ibm-plex-sans-latin.woff2", "font/woff2"),

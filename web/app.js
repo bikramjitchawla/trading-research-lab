@@ -41,8 +41,14 @@ const INPUT_DIR = "/tmp/trl-input";
 const FILE_ORDER = ["report.html", "ledger.json", "summary.json", "manifest.json", "config.json",
   "decisions.jsonl", "candles.csv"];
 const $ = (id) => document.getElementById(id);
-// Avoid animating every control when the operating system switches palettes.
-window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+// The report on screen uses the site's mode. The downloaded file is untouched and follows its reader's device.
+let reportPage = "";
+const themed = html => html.replace("@media (prefers-color-scheme:dark)",
+  document.documentElement.dataset.theme === "dark" ? "@media all" : "@media not all")
+  .replace("color-scheme:light dark", `color-scheme:${document.documentElement.dataset.theme}`);
+document.addEventListener("themechange", () => {
+  if (reportPage) $("report").srcdoc = themed(reportPage);
+  // Avoid animating every control when the colours switch.
   const root = document.documentElement;
   root.classList.add("theme-change");
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-change")));
@@ -198,7 +204,8 @@ function render(out) {
   $("exports").open = false;
   addDownloads(downloads, files, FILE_ORDER);
 
-  $("report").srcdoc = files["report.html"];
+  reportPage = files["report.html"];
+  $("report").srcdoc = themed(reportPage);
   $("results").hidden = false;
 }
 
@@ -692,6 +699,7 @@ let returnStep = "landing";
 
 function clearResults() {
   $("results").hidden = true;
+  reportPage = "";
   $("report").removeAttribute("srcdoc");
   $("summary").replaceChildren();
   $("lesson").replaceChildren();
