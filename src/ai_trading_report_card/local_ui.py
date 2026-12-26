@@ -9,6 +9,8 @@ ASSETS = {
     "/app.js": (WEB / "app.js", "text/javascript"),
     "/local.js": (WEB / "local.js", "text/javascript"),
     "/icon.svg": (WEB / "icon.svg", "image/svg+xml"),
+    "/fonts/anek-latin.woff2": (WEB / "fonts" / "anek-latin.woff2", "font/woff2"),
+    "/fonts/anek-rupee.woff2": (WEB / "fonts" / "anek-rupee.woff2", "font/woff2"),
     "/examples/candles.csv": (EXAMPLES / "candles.csv", "text/csv"),
     "/examples/decisions.jsonl": (EXAMPLES / "decisions.jsonl", "application/x-ndjson"),
     "/examples/order-history.csv": (ROOT / "examples" / "groww" / "order-history.csv", "text/csv"),
@@ -16,7 +18,7 @@ ASSETS = {
     "/examples/config.json": (EXAMPLES / "config.json", "application/json"),
 }
 CSP = ("default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; "
-       "img-src 'self'; frame-src 'self' blob:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'")
+       "img-src 'self'; font-src 'self'; frame-src 'self' blob:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'")
 
 
 def available():
@@ -35,6 +37,9 @@ def home(token):
                      '<a class="explore-link" href="/explore">Explore a stock</a>')
             .replace('<!-- local tools -->',
                      '<a href="/classic">Groww import &amp; classic form</a>')
+            .replace('<!-- local privacy -->',
+                     '<p><strong>You are using the local app. Your files are processed on this computer. '
+                     'The rest of this page describes the public website.</strong></p>')
             .replace('Files stay in your browser. The first analysis downloads the Python runtime (about 10 MB).',
                      'Your files are processed on this computer.')
             .replace('<script src="app.js">', '<script src="local.js"></script>\n<script src="app.js">'))

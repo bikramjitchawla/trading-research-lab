@@ -18,7 +18,7 @@ from ai_trading_report_card.webapp import FORM_DEFAULTS
 from support import EXAMPLES, ROOT
 
 SPEC_CSP = ("default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/pyodide@0.29.0/ 'wasm-unsafe-eval'; "
-            "connect-src 'self' https://cdn.jsdelivr.net/npm/pyodide@0.29.0/ https://cdn.jsdelivr.net/pyodide/v0.29.0/full/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+            "connect-src 'self' https://cdn.jsdelivr.net/npm/pyodide@0.29.0/ https://cdn.jsdelivr.net/pyodide/v0.29.0/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; "
             "frame-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 SHIPPED_PY = {'__init__.py', 'contracts.py', 'numeric.py', 'engine.py', 'metrics.py', 'report.py', 'webapp.py',
               'browser.py', 'trades.py', 'trust.py', 'plan.py', 'ipo.py', 'ipo_pdf.py',
@@ -127,7 +127,8 @@ class BuildTests(unittest.TestCase):
     def test_ships_exactly_the_expected_files(self):
         self.assertEqual(self.run_build(), 0)
         files = set(self.tree(self.out))
-        expected = {'index.html', 'app.js', 'icon.svg', 'py/manifest.json', self.build.MARKER}
+        expected = {'index.html', '404.html', 'app.js', 'icon.svg', 'og.png', 'fonts/anek-latin.woff2',
+                    'fonts/anek-rupee.woff2', 'fonts/OFL.txt', 'py/manifest.json', self.build.MARKER}
         expected |= {f'py/ai_trading_report_card/{n}' for n in SHIPPED_PY}
         expected |= {f'examples/{n}' for n in ('decisions.jsonl', 'candles.csv', 'config.json', 'order-history.csv',
                                                'strategy-trades.csv')}
@@ -179,6 +180,33 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(meta_csp + "; frame-ancestors 'none'", SPEC_CSP)  # meta cannot carry frame-ancestors
         self.assertIn('sandbox', re.search(r'<iframe[^>]*>', page).group(0))
         self.assertNotRegex(re.search(r'<iframe[^>]*>', page).group(0), r'allow-')
+
+    def test_home_page_example_matches_the_calculator(self):
+        """The opening claim is fixed text, so it must equal what the calculator says."""
+        from datetime import datetime, timedelta
+        from decimal import Decimal
+        from ai_trading_report_card.plan import plan_trade
+        from ai_trading_report_card.trades import IST, _charge_pairs
+        page = (ROOT / 'web/index.html').read_text()
+        slip = page[page.index('<figure class="slip">'):page.index('</figure>')]
+        result = plan_trade({'side': 'BUY', 'kind': 'intraday', 'broker': 'groww', 'entry': '250', 'quantity': '100',
+                             'target': '252', 'stop': '248'})
+        target = json.loads(json.dumps(result, default=str))['target']
+        self.assertEqual(Decimal(str(target['net'])).quantize(Decimal('0.01')), Decimal('143.87'))
+        shown = [Decimal(n) for n in re.findall(r'<td>−?₹([\d.]+)</td>', slip)]
+        gross, *charges, kept = shown
+        self.assertEqual((gross, kept), (Decimal(200), Decimal('143.87')))
+        self.assertEqual(gross - sum(charges), kept)
+        self.assertIn('You made ₹200. You kept ₹144.', page)
+
+    def test_site_pages_and_links(self):
+        page = (ROOT / 'web/index.html').read_text()
+        self.assertNotIn('github.com', page)
+        ids = set(re.findall(r'\bid="([^"]+)"', page))
+        targets = set(re.findall(r'href="#([^"]+)"', page))
+        self.assertLessEqual({'about', 'privacy', 'terms', 'trades', 'plan', 'backtest', 'ipo', 'replay'}, targets)
+        self.assertLessEqual(targets - {'replay'}, ids)  # replay opens the current step of the draft
+        self.assertNotIn('<script', (ROOT / 'web/404.html').read_text())
 
     def test_app_js_never_injects_html(self):
         app = (ROOT / 'web/app.js').read_text()

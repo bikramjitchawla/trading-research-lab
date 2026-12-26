@@ -460,7 +460,7 @@ async function setupIpoList() {
   }
   const link = (text, href) => Object.assign(make("a", text), { href, target: "_blank", rel: "noopener noreferrer" });
   const updated = new Date(list.updated_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
-  $("ipo-updated").append(open.length ? "" : "No open IPO in the list right now. ", list.complete ? "" : "Some IPOs may be missing. ",
+  $("ipo-updated").append(open.length ? "" : "No IPO is open for bidding right now. New ones appear on the day they open. ", list.complete ? "" : "Some IPOs may be missing. ",
     `Updated ${updated}, from `, link("ipoalerts", "https://ipoalerts.in/"), ".");
   pick.disabled = !open.length;
   pick.onchange = () => {
@@ -692,20 +692,30 @@ function invalidate() {
   clearResults();
 }
 
+const pages = ["trades", "backtest", "plan", "ipo", "about", "privacy", "terms"];
+const titles = { trades: "Review your trades", backtest: "Check your backtest", plan: "Charges calculator", ipo: "Research an IPO",
+  replay: "Replay saved decisions", about: "About", privacy: "Privacy", terms: "Terms and disclaimer" };
+const homeTitle = document.title;
+
 function navigate(next) {
+  // Each page has its own address, so links, bookmarks and the Back button work.
+  const page = steps.includes(next) ? "replay" : next === "landing" ? "" : next;
+  if (location.hash.slice(1) !== page) history.pushState(null, "", page ? `#${page}` : location.pathname + location.search);
+  document.title = page ? `${titles[page]} | Trading Research Lab` : homeTitle;
   document.body.removeAttribute("data-opening");
   clearResults();
   showError("");
   setStatus("");
   step = next;
   $("landing").hidden = next !== "landing";
-  $("trades").hidden = next !== "trades";
-  $("backtest").hidden = next !== "backtest";
-  $("plan").hidden = next !== "plan";
-  $("ipo").hidden = next !== "ipo";
+  for (const id of pages) $(id).hidden = id !== next;
   $("flow").hidden = !steps.includes(next);
   $("example").hidden = next === "data";
   $("resume").hidden = !dirty;
+  for (const tab of document.querySelectorAll("#menu button")) {
+    if (tab.dataset.tool === (steps.includes(next) ? "replay" : next)) tab.setAttribute("aria-current", "page");
+    else tab.removeAttribute("aria-current");
+  }
   if (steps.includes(next)) {
     draftStep = next;
     for (const id of steps) $(id).hidden = id !== next;
@@ -761,6 +771,24 @@ $("run-backtest").onclick = () => {
 };
 $("backtest-file").addEventListener("change", () => showError(""));
 $("orders").addEventListener("change", () => showError(""));
+// Opening a page keeps what was typed in the others. Replay returns to an unfinished draft.
+function openPage(page) {
+  if (pages.includes(page)) navigate(page);
+  else if (page !== "replay") navigate("landing");
+  else if (dirty) navigate(draftStep);
+  else start(false);
+}
+for (const tab of document.querySelectorAll("#menu button")) {
+  tab.onclick = () => tab.hasAttribute("aria-current") ? window.scrollTo(0, 0) : openPage(tab.dataset.tool);
+}
+for (const link of document.querySelectorAll('a[href^="#"]')) {
+  link.onclick = event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    if (!busy) openPage(link.hash.slice(1));
+  };
+}
+window.addEventListener("popstate", () => { if (!busy) openPage(location.hash.slice(1)); });
 $("review").onclick = () => start(false);
 $("strategy").onclick = () => start(true);
 $("resume").onclick = () => navigate(draftStep);
@@ -944,3 +972,4 @@ $("demo").onclick = $("example").onclick = $("example-top").onclick = onExample;
 syncMode();
 syncConfigSource();
 if (new URLSearchParams(location.search).has("example")) onExample();
+else if (location.hash) openPage(location.hash.slice(1));

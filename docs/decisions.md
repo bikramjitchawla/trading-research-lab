@@ -139,3 +139,10 @@ The first idea was a server function that holds the key. A scheduled deploy that
 The page test allows one more exact path, `data/ipos.json`, which is on the site itself. The list is not committed, because ipoalerts does not allow offering its data for reuse.
 
 GitHub pauses scheduled jobs in a public repository after 60 days without a commit. If the update time on the page stops moving, enable the workflow again.
+
+## 2026-12-26 — Site pages, menu and font (R16)
+
+- The home page opens with one fixed worked trade. A test compares its figures with the R25 calculator, so a rate change cannot leave it stale.
+- About, Privacy and Terms are sections of `index.html` with their own addresses. This keeps one document and one security policy.
+- Anek Latin (SIL Open Font License 1.1) is subset and served from the site, with `font-src 'self'`. No font service is contacted. The licence ships beside it.
+- The Privacy page describes current behaviour. Adding analytics, storage or another outside request requires changing it first.
