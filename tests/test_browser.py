@@ -219,6 +219,48 @@ class BuildTests(unittest.TestCase):
         for height, point in zip(heights[1:], review['curve']):
             self.assertAlmostEqual(-500 * (height - zero) / (five - zero), point['net'], delta=2)
 
+    def test_lesson_figures_match_the_tools(self):
+        from decimal import Decimal as D
+        from ai_trading_report_card.plan import plan_trade
+        from ai_trading_report_card.trades import rate_card
+        page = (ROOT / 'web/index.html').read_text()
+        part = lambda key: page[page.index(f'id="{key}" hidden'):page.index('</section>', page.index(f'id="{key}" hidden'))]
+        rows = lambda key: [re.findall(r'<td>(.*?)</td>', row) for row in re.findall(r'<tr>(<td>.*?)</tr>', part(key))]
+        plan = lambda broker, kind, quantity: plan_trade({'side': 'BUY', 'kind': kind, 'broker': broker, 'entry': '250',
+                                                          'quantity': str(quantity), 'target': '252'})
+        charges = {row[0]: row[1:] for row in rows('learn-charges')}
+        for broker in ('groww', 'zerodha'):
+            for kind in ('intraday', 'delivery'):
+                target = plan(broker, kind, 100)['target']
+                self.assertEqual(charges[f'{broker.title()}, {kind}'], [f"₹{target['charges']:.2f}", f"₹{target['net']:.2f}"])
+        rate = {k: D(v) for k, v in rate_card('groww').items()}
+        zerodha = {k: D(v) for k, v in rate_card('zerodha').items()}
+        percent = lambda value: f'{(value * 100).normalize():f}%'
+        for label, values in {
+                'Securities transaction tax': (rate['stt_intraday_sell'], rate['stt_delivery']),
+                'Stamp duty': (rate['stamp_intraday_buy'], rate['stamp_delivery_buy']),
+                'NSE transaction charge': (rate['exchange_nse'],) * 2,
+                'Brokerage, Groww': (rate['intraday_rate'], rate['delivery_rate']),
+                'GST': (rate['gst'],) * 2}.items():
+            for cell, value in zip(charges[label], values):
+                self.assertIn(percent(value), cell, label)
+        self.assertIn(percent(zerodha['intraday_rate']), charges['Brokerage, Zerodha'][0])
+        self.assertEqual((zerodha['delivery_rate'], zerodha['delivery_min']), (0, 0))
+        self.assertEqual({rate['sebi'], rate['ipft_nse']}, {D(10) / D(10) ** 7})
+        self.assertIn(f"₹{rate['dp_per_stock_day']} at Groww, ₹{zerodha['dp_per_stock_day']} at Zerodha",
+                      charges['DP charge when you sell'][1])
+        self.assertEqual((rate['delivery_min'], rate['brokerage_max'], rate['dp_minimum_value']), (5, 20, 100))
+        self.assertEqual((25000 + 25200) * rate['stt_delivery'], D('50.2'))
+        self.assertEqual(25200 * rate['stt_intraday_sell'], D('6.3'))
+        for value, *shown in rows('learn-breakeven'):
+            quantity = int(value.replace('₹', '').replace(',', '')) // 250
+            moves = [D(str(plan(b, 'intraday', quantity)['breakeven']['price'])) - 250 for b in ('groww', 'zerodha')]
+            self.assertEqual(shown, [f'{move * 100 / 250:.2f}%' for move in moves])
+        for win, loss, needed in rows('learn-winrate'):
+            win, loss = (int(n[1:]) for n in (win, loss))
+            self.assertEqual(needed, f'{round(loss * 100 / (win + loss))}%')
+        self.assertEqual(round((1 - .95 ** 20) * 100), 64)
+
     def test_site_pages_and_links(self):
         page = (ROOT / 'web/index.html').read_text()
         self.assertNotIn('github.com', page)
