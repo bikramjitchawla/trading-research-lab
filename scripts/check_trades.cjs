@@ -15,7 +15,7 @@ const PDF = require("node:child_process").execFileSync("python3", ["-c", "import
   + "import test_ipo_pdf as t; sys.stdout.buffer.write(t.pdf([t.PLAIN]))"], { cwd: require("node:path").join(__dirname, "..") });
 
 const [root, runtime, shots] = process.argv.slice(2).map(p => path.resolve(p));
-const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".svg": "image/svg+xml",
+const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png",
   ".csv": "text/csv", ".json": "application/json", ".wasm": "application/wasm" };
 const type = file => types[path.extname(file)] || "application/octet-stream";
 
@@ -50,6 +50,40 @@ async function main() {
       await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
       await fits();
       await shot("home");
+      // The menu reaches every tool, marks the open one and keeps what was typed.
+      for (const [name, panel] of [["Trades", "trades"], ["Calculator", "plan"], ["Backtest", "backtest"], ["IPOs", "ipo"], ["Replay", "flow"]]) {
+        await page.click(`#menu >> text="${name}"`);
+        assert(await page.isVisible("#" + panel));
+        assert.equal(await page.locator("#menu [aria-current]").innerText(), name);
+        assert(await page.evaluate(() => [...document.querySelectorAll("#menu button")].every(b => b.scrollWidth <= b.clientWidth + 1)));
+        await fits();
+      }
+      await page.click('#menu >> text="IPOs"');
+      await page.fill("#ipo-form [name=price]", "77");
+      await page.click('#menu >> text="Trades"');
+      await page.click('#menu >> text="IPOs"');
+      assert.equal(await page.inputValue("#ipo-form [name=price]"), "77");
+      await page.fill("#ipo-form [name=price]", "");
+      await page.click("#home");
+      assert.equal(await page.locator("#menu [aria-current]").count(), 0);
+      // Every page has an address, and Back and Forward follow it.
+      for (const id of ["about", "privacy", "terms"]) {
+        await page.click(`footer a[href="#${id}"]`);
+        await page.waitForSelector(`#${id}:visible`);
+        assert(await page.isHidden("#landing"));
+        assert.equal(await page.evaluate(() => scrollY), 0);
+        await fits();
+        await shot(id);
+      }
+      await page.goBack();
+      await page.waitForSelector("#privacy:visible");
+      await page.reload();
+      await page.waitForSelector("#privacy:visible");
+      await page.click('footer a[href="#replay"]');
+      await page.waitForSelector("#flow:visible");
+      assert(await page.isVisible("#mode"));
+      await page.click("#home");
+      assert.equal(await page.evaluate(() => location.hash), "");
       await page.click("#my-trades");
       await fits();
       await shot("import");

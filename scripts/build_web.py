@@ -21,7 +21,8 @@ MARKER = ".trading-research-lab-build"
 PYTHON_FILES = ("__init__.py", "contracts.py", "numeric.py", "engine.py", "metrics.py", "report.py", "webapp.py",
                 "browser.py", "trades.py", "trust.py", "plan.py", "ipo.py", "ipo_pdf.py",
                 "vendor/pypdf-7.4.2-py3-none-any.whl", "development-stage.json")
-WEB_FILES = ("index.html", "app.js", "icon.svg")
+WEB_FILES = ("index.html", "404.html", "app.js", "icon.svg", "og.png", "fonts/anek-latin.woff2", "fonts/anek-rupee.woff2",
+             "fonts/OFL.txt")
 EXAMPLE_FILES = ("decisions.jsonl", "candles.csv", "config.json")
 
 
@@ -37,6 +38,7 @@ def build(out):
         shutil.rmtree(out)
     (out / "py" / "ai_trading_report_card" / "vendor").mkdir(parents=True)
     (out / "examples").mkdir()
+    (out / "fonts").mkdir()
 
     for name in WEB_FILES:
         shutil.copyfile(ROOT / "web" / name, out / name)

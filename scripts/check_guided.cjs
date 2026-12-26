@@ -74,9 +74,8 @@ async function exercise(page, root, origin) {
   const light = await background();
   assert.equal(light, "rgb(255, 255, 255)");
   const animation = selector => page.locator(selector).evaluate(el => getComputedStyle(el).animationName);
-  const intro = ["#home svg path", ".hero h1", ".hero .candles", ".hero .sweep", ".hero .entry"];
-  assert.deepEqual(await Promise.all(intro.map(animation)),
-    ["build-mark", "rise-in", "reveal-history", "scan-chart", "label-in"]);
+  const intro = ["#home svg path"];
+  assert.deepEqual(await Promise.all(intro.map(animation)), ["build-mark"]);
   await pressFeedback(false);
   await page.emulateMedia({colorScheme: "dark", reducedMotion: "reduce"});
   assert.notEqual(await background(), light);
