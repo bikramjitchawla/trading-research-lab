@@ -717,16 +717,16 @@ function invalidate() {
   clearResults();
 }
 
-const pages = ["trades", "backtest", "plan", "ipo", "about", "privacy", "terms"];
+const pages = [...document.querySelectorAll("main > .prose")].map(page => page.id).concat("trades", "backtest", "plan", "ipo");
 const titles = { trades: "Trade review", backtest: "Backtest check", plan: "Charges calculator", ipo: "IPO research",
-  replay: "Trade replay", about: "About", privacy: "Privacy policy", terms: "Terms and disclaimer" };
+  replay: "Trade replay" };
 const homeTitle = document.title;
 
 function navigate(next) {
   // Each page has its own address, so links, bookmarks and the Back button work.
   const page = steps.includes(next) ? "replay" : next === "landing" ? "" : next;
   if (location.hash.slice(1) !== page) history.pushState(null, "", page ? `#${page}` : location.pathname + location.search);
-  document.title = page ? `${titles[page]} | Trading Research Lab` : homeTitle;
+  document.title = page ? `${titles[page] || $(page).querySelector("h2").textContent} | Trading Research Lab` : homeTitle;
   clearResults();
   showError("");
   setStatus("");
@@ -737,7 +737,7 @@ function navigate(next) {
   $("example").hidden = next === "data";
   $("resume").hidden = !dirty;
   for (const tab of document.querySelectorAll("#menu button")) {
-    if (tab.dataset.tool === (steps.includes(next) ? "replay" : next)) tab.setAttribute("aria-current", "page");
+    if (tab.dataset.tool === (steps.includes(next) ? "replay" : next.split("-")[0])) tab.setAttribute("aria-current", "page");
     else tab.removeAttribute("aria-current");
   }
   if (steps.includes(next)) {
@@ -803,7 +803,7 @@ function openPage(page) {
   else start(false);
 }
 for (const tab of document.querySelectorAll("#menu button")) {
-  tab.onclick = () => tab.hasAttribute("aria-current") ? window.scrollTo(0, 0) : openPage(tab.dataset.tool);
+  tab.onclick = () => tab.hasAttribute("aria-current") && !step.startsWith("learn-") ? window.scrollTo(0, 0) : openPage(tab.dataset.tool);
 }
 for (const link of document.querySelectorAll('a[href^="#"]')) {
   link.onclick = event => {

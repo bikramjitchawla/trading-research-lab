@@ -51,7 +51,7 @@ async function main() {
       await fits();
       await shot("home");
       // The menu reaches every tool, marks the open one and keeps what was typed.
-      for (const [name, panel] of [["Trades", "trades"], ["Calculator", "plan"], ["Backtest", "backtest"], ["IPOs", "ipo"], ["Replay", "flow"]]) {
+      for (const [name, panel] of [["Trades", "trades"], ["Calculator", "plan"], ["Backtest", "backtest"], ["IPOs", "ipo"], ["Replay", "flow"], ["Learn", "learn"]]) {
         await page.click(`#menu >> text="${name}"`);
         assert(await page.isVisible("#" + panel));
         assert.equal(await page.locator("#menu [aria-current]").innerText(), name);
@@ -67,6 +67,14 @@ async function main() {
       await page.click("#home");
       assert.equal(await page.locator("#menu [aria-current]").count(), 0);
       // Every page has an address, and Back and Forward follow it.
+      for (const id of await page.locator("#learn .lessons a").evaluateAll(links => links.map(link => link.hash.slice(1)))) {
+        await page.click('#menu >> text="Learn"');
+        await page.click(`#learn a[href="#${id}"]`);
+        await page.waitForSelector(`#${id}:visible`);
+        assert.equal(await page.locator("#menu [aria-current]").innerText(), "Learn");
+        await fits();
+        await shot(id);
+      }
       for (const id of ["about", "privacy", "terms"]) {
         await page.click(`footer a[href="#${id}"]`);
         await page.waitForSelector(`#${id}:visible`);

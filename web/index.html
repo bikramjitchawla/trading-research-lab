@@ -93,8 +93,9 @@ iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:3px;bac
 .finding small{grid-column:1;grid-row:1;font-size:13px;font-weight:600;line-height:23px}
 @media(max-width:620px){.finding{grid-template-columns:1fr}.finding>*,.finding small{grid-column:1;grid-row:auto}}
 .curve{margin:20px 0}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1px;background:var(--line)}
-.cards .card{min-width:0;background:var(--panel)}
+.cards{gap:1px;background:var(--line)}
+.cards .card{flex:1 1 130px;min-width:0;background:var(--panel)}
+@media(min-width:620px){.cards{flex-wrap:nowrap}}
 .plot{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;margin:10px 0 6px}
 .plot .ys{position:relative;min-width:54px}
 .plot .ys span{position:absolute;right:0;translate:0 -50%;white-space:nowrap}
@@ -131,7 +132,7 @@ header :focus-visible{outline-color:#fff!important;outline-offset:-4px!important
 @media(max-width:780px){
   .bar{min-height:0;padding:4px 0 0;gap:0}#home{padding-inline:20px;min-height:44px}
   #menu{flex-basis:100%;gap:0;padding-inline:8px}
-  #menu button{flex:1 1 auto;min-height:44px;padding:0 4px;font-size:14px}
+  #menu button{flex:1 1 auto;min-height:44px;padding:0 2px;font-size:14px}
   html{scroll-padding-top:100px}
 }
 #mode{display:flex;background:var(--tint);border-radius:3px;padding:3px}
@@ -179,10 +180,22 @@ h3{font-size:16px;font-weight:600;margin-top:22px}
 .method dl{margin:0;border-top:1px solid var(--line)}
 .method dl div{display:grid;grid-template-columns:130px minmax(0,1fr);gap:0 16px;padding:10px 0;border-bottom:1px solid var(--line)}
 .method dt{font-weight:600}.method dd{margin:0;color:var(--muted)}
-.method a,.prose a{color:var(--accent);text-underline-offset:3px}
+.method a,.prose a,.panel>p a{color:var(--accent);text-underline-offset:3px}
 .faq{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 56px}
 .faq details{border-top:1px solid var(--line)}.faq details:last-child{border-bottom:1px solid var(--line)}
 .faq details p{max-width:70ch;margin:0 0 14px 22px;color:var(--muted)}
+.prose{max-width:820px}
+.lessons{list-style:none;margin:0!important;padding:0!important}
+.lessons li{border-top:1px solid var(--line);padding:12px 0;max-width:none!important}
+.lessons a{color:var(--accent);font-weight:600;font-size:16px;text-underline-offset:3px}.lessons p{margin:2px 0 0;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:56px}
+.crumb{margin:0 0 6px}.more{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 24px;border-top:1px solid var(--line);margin:24px 0 0;padding-top:12px;max-width:none!important}
+.crumb a,.more a{display:inline-block;padding:10px 0}
+.wrap td{white-space:normal!important;vertical-align:top}.wrap :is(th,td){text-align:left}
+.lesson .table :is(th,td:first-child){white-space:normal}
+.ask li{margin:10px 0}
+.terms{margin:0}.terms div{display:grid;grid-template-columns:180px minmax(0,1fr);gap:0 16px;border-top:1px solid var(--line);padding:9px 0}
+.terms dt{font-weight:600}.terms dd{margin:0}
 .prose h3{margin:24px 0 4px}.prose p,.prose li{max-width:76ch}.prose ul{padding-left:20px}
 @media(max-width:980px){.hero,.example,.faq,.method{grid-template-columns:minmax(0,1fr)}.hero{padding:28px 0 36px}}
 .panel{padding:24px clamp(16px,3vw,32px) 28px;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--brand)}
@@ -199,13 +212,12 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:28px 0 32px;font
 footer .cols{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px 48px}
 footer h2{font-size:15px;margin:0 0 6px;color:var(--fg)}
 footer p{margin:0 0 10px;max-width:60ch}
-footer nav{display:grid;grid-template-columns:repeat(5,auto);gap:0 24px;align-content:start}
+footer nav{display:flex;flex-wrap:wrap;gap:0 24px;align-content:start}
 footer nav a{display:inline-flex;align-items:center;min-height:44px;color:var(--fg)!important;text-decoration:none}
 footer nav a:hover{text-decoration:underline}
 footer a,.downloads a{color:var(--accent);text-underline-offset:3px}
 footer .legal{margin-top:12px}
 footer .legal p{max-width:100ch;margin-bottom:4px}
-@media(max-width:620px){footer nav{grid-template-columns:repeat(3,auto)}}
 .panel{margin:18px auto}
 #flow{margin:24px auto;max-width:960px}
 summary{cursor:pointer;color:var(--fg);font-weight:600;padding:11px 0;list-style:none}
@@ -271,7 +283,8 @@ dialog .actions{justify-content:end}
   #mode span{padding:8px 12px}#home{font-size:16px}#home svg{width:22px}
 }
 @media(max-width:480px){
-  .method dl div{grid-template-columns:1fr}
+  .wrap table{font-size:13px}.wrap :is(th,td){padding:7px 6px}
+  .method dl div,.terms div{grid-template-columns:1fr}.grid2{grid-template-columns:minmax(0,1fr)}
   .hero .actions button{flex:1;padding-inline:8px}
   .sheet .table :is(th,td):is(:nth-child(3),:nth-child(4)){display:none}
 }
@@ -313,6 +326,7 @@ dialog .actions{justify-content:end}
 <button type="button" data-tool="backtest">Backtest</button>
 <button type="button" data-tool="ipo">IPOs</button>
 <button type="button" data-tool="replay">Replay</button>
+<button type="button" data-tool="learn">Learn</button>
 </nav>
 </div></header>
 <main>
@@ -373,6 +387,16 @@ dialog .actions{justify-content:end}
 <tfoot><tr><th scope="row">Profit after charges</th><td>₹143.87</td></tr></tfoot>
 </table>
 </section>
+<section class="home" aria-labelledby="learn-title">
+<h2 id="learn-title">Learn the basics</h2>
+<ul class="lessons grid2">
+<li><a href="#learn-charges">What a share trade costs</a><p>Each charge on a trade, who takes it, and why delivery costs more than intraday.</p></li>
+<li><a href="#learn-breakeven">Breakeven and trade size</a><p>How far the price must move to cover charges, and why small trades need more.</p></li>
+<li><a href="#learn-winrate">Win rate and average win</a><p>Why winning most of your trades can still lose money.</p></li>
+<li><a href="#learn-stops">Stops, gaps and slippage</a><p>What a stop order can and can’t do, and how to size a trade around it.</p></li>
+<li><a href="#learn-backtest">How to read a backtest</a><p>Six questions to ask before you believe a backtest result.</p></li>
+<li><a href="#learn-ipo">How to read an IPO document</a><p>Where to look in the offer document, and what the main terms mean.</p></li>
+</ul></section>
 <section class="home method" aria-label="Method and data">
 <div><h2>How results are calculated</h2><dl>
 <div><dt>Charges</dt><dd>Estimated from published broker, exchange and government rates, checked on 23 December 2026. Your contract note has the final figure.</dd></div>
@@ -392,6 +416,170 @@ dialog .actions{justify-content:end}
 <details><summary>Why is the first result slower?</summary><p>Your browser downloads the calculation engine once, about 10 MB. Later results take a few seconds or less.</p></details>
 </div></section>
 </div>
+<section class="panel prose" id="learn" hidden>
+<h2 tabindex="-1">Learn</h2>
+<p>Short lessons on costs, results and research. All trades and companies in the examples are made up.</p>
+<ul class="lessons">
+<li><a href="#learn-charges">What a share trade costs</a><p>Each charge on a trade, who takes it, and why delivery costs more than intraday.</p></li>
+<li><a href="#learn-breakeven">Breakeven and trade size</a><p>How far the price must move to cover charges, and why small trades need more.</p></li>
+<li><a href="#learn-winrate">Win rate and average win</a><p>Why winning most of your trades can still lose money.</p></li>
+<li><a href="#learn-stops">Stops, gaps and slippage</a><p>What a stop order can and can’t do, and how to size a trade around it.</p></li>
+<li><a href="#learn-backtest">How to read a backtest</a><p>Six questions to ask before you believe a backtest result.</p></li>
+<li><a href="#learn-ipo">How to read an IPO document</a><p>Where to look in the offer document, and what the main terms mean.</p></li>
+<li><a href="#learn-terms">Glossary</a><p>Short definitions of the terms used on this site.</p></li>
+</ul>
+<p class="privacy">For learning only. Nothing here recommends a security or a strategy.</p>
+</section>
+<section class="panel prose lesson" id="learn-charges" hidden>
+<p class="crumb"><a href="#learn">All lessons</a></p>
+<h2 tabindex="-1">What a share trade costs</h2>
+<p>The profit shown on your screen is usually before charges. These are the charges on shares bought and sold on NSE.</p>
+<div class="table wrap" tabindex="0" role="region" aria-label="Charges on intraday and delivery trades"><table><thead><tr><th scope="col">Charge</th><th scope="col">Intraday</th><th scope="col">Delivery</th></tr></thead>
+<tbody><tr><td>Brokerage, Groww</td><td>0.1% an order, ₹5 to ₹20</td><td>0.1% an order, ₹5 to ₹20</td></tr>
+<tr><td>Brokerage, Zerodha</td><td>0.03% an order, up to ₹20</td><td>None</td></tr>
+<tr><td>Securities transaction tax</td><td>0.025% of the sale</td><td>0.1% of the purchase and the sale</td></tr>
+<tr><td>Stamp duty</td><td>0.003% of the purchase</td><td>0.015% of the purchase</td></tr>
+<tr><td>NSE transaction charge</td><td>0.00297% each way</td><td>0.00297% each way</td></tr>
+<tr><td>SEBI fee and NSE investor protection fund</td><td>₹10 per crore each</td><td>₹10 per crore each</td></tr>
+<tr><td>GST</td><td>18% of brokerage, exchange and SEBI fees</td><td>The same, and 18% of the DP charge</td></tr>
+<tr><td>DP charge when you sell</td><td>None</td><td>₹20 at Groww, ₹13 at Zerodha, for each share a day</td></tr></tbody></table></div>
+<p class="privacy">Rates were checked on 23 December 2026 and can change. Groww’s and Zerodha’s DP charges don’t apply to sales under ₹100.</p>
+<h3>The same trade, two ways</h3>
+<p>You buy 100 shares at ₹250 and sell them at ₹252. The gain before charges is ₹200.</p>
+<div class="table" tabindex="0" role="region" aria-label="Result of the same trade as intraday and delivery"><table><thead><tr><th scope="col"></th><th scope="col">Charges</th><th scope="col">You keep</th></tr></thead>
+<tbody><tr><td>Groww, intraday</td><td>₹56.13</td><td>₹143.87</td></tr>
+<tr><td>Groww, delivery</td><td>₹126.63</td><td>₹73.37</td></tr>
+<tr><td>Zerodha, intraday</td><td>₹26.70</td><td>₹173.30</td></tr>
+<tr><td>Zerodha, delivery</td><td>₹71.17</td><td>₹128.83</td></tr></tbody></table></div>
+<p>Delivery costs more here mainly because of the transaction tax: ₹50.20, against ₹6.30 for intraday.</p>
+<h3>Remember</h3>
+<ul><li>Most charges depend on the value you trade, not on whether you made money. You pay them on losing trades too.</li><li>Income tax on your profit is separate and isn’t included here.</li></ul>
+<p>Next step: <a href="#plan">work out the charges on your own trade</a>.</p>
+<p class="more"><a href="#learn">All lessons</a><a href="#learn-breakeven">Next: Breakeven and trade size</a></p>
+</section>
+<section class="panel prose lesson" id="learn-breakeven" hidden>
+<p class="crumb"><a href="#learn">All lessons</a></p>
+<h2 tabindex="-1">Breakeven and trade size</h2>
+<p>Breakeven is the price at which a trade’s gain exactly covers its charges. Until the price passes it, you’re still losing money.</p>
+<h3>Small trades need a bigger move</h3>
+<p>Some charges have a minimum. Groww charges at least ₹5 of brokerage on each order, and no more than ₹20. So its brokerage is a larger share of a small trade than of a big one. This table shows the rise needed on an intraday trade in a ₹250 share.</p>
+<div class="table" tabindex="0" role="region" aria-label="Rise needed to cover charges by trade size"><table><thead><tr><th scope="col">Trade value</th><th scope="col">Groww</th><th scope="col">Zerodha</th></tr></thead>
+<tbody><tr><td>₹5,000</td><td>0.27%</td><td>0.11%</td></tr>
+<tr><td>₹25,000</td><td>0.23%</td><td>0.11%</td></tr>
+<tr><td>₹50,000</td><td>0.13%</td><td>0.11%</td></tr>
+<tr><td>₹1,00,000</td><td>0.08%</td><td>0.08%</td></tr></tbody></table></div>
+<h3>Compare breakeven with your target</h3>
+<p>If you aim for a 0.5% gain and need 0.23% just to cover charges, almost half of the move goes on charges. A target below breakeven loses money even when you’re right about the direction.</p>
+<h3>Remember</h3>
+<ul><li>A bigger trade lowers charges as a percentage. It also raises the amount you can lose.</li><li>Ten small trades can cost much more than one trade of the same total value when minimum brokerage applies.</li></ul>
+<p>Next step: <a href="#plan">find the breakeven price of a planned trade</a>.</p>
+<p class="more"><a href="#learn">All lessons</a><a href="#learn-winrate">Next: Win rate and average win</a></p>
+</section>
+<section class="panel prose lesson" id="learn-winrate" hidden>
+<p class="crumb"><a href="#learn">All lessons</a></p>
+<h2 tabindex="-1">Win rate and average win</h2>
+<p>Your win rate is the share of trades that made money. It means little until you compare the size of your average win with your average loss.</p>
+<h3>The win rate you need</h3>
+<p>Divide the average loss by the average win plus the average loss. Use amounts after charges.</p>
+<div class="table" tabindex="0" role="region" aria-label="Win rate needed to break even"><table><thead><tr><th scope="col">Average win</th><th scope="col">Average loss</th><th scope="col">Win rate needed</th></tr></thead>
+<tbody><tr><td>₹50</td><td>₹100</td><td>67%</td></tr>
+<tr><td>₹100</td><td>₹100</td><td>50%</td></tr>
+<tr><td>₹150</td><td>₹100</td><td>40%</td></tr>
+<tr><td>₹200</td><td>₹100</td><td>33%</td></tr></tbody></table></div>
+<h3>An example</h3>
+<p>A trader wins 60 of 100 trades. The average win is ₹50 and the average loss is ₹100. The wins add up to ₹3,000 and the losses to ₹4,000. Winning 60% of the time still lost ₹1,000.</p>
+<h3>What SEBI found</h3>
+<p>SEBI studied individuals who traded shares intraday in 2022–23. After trading costs, 71% of them lost money. Among those who made more than 500 trades in the year, it was 80%. <a href="https://www.sebi.gov.in/media-and-notifications/press-releases/jul-2024/sebi-study-finds-that-7-out-of-10-individual-intraday-traders-in-equity-cash-segment-make-losses_84948.html" target="_blank" rel="noopener noreferrer">Read SEBI’s press release</a></p>
+<h3>Remember</h3>
+<ul><li>Cutting winners early and holding losers makes the average loss bigger than the average win.</li><li>A handful of trades can’t tell you your real win rate. Look at a longer period.</li></ul>
+<p>Next step: <a href="#trades">see your own average win and loss</a>.</p>
+<p class="more"><a href="#learn">All lessons</a><a href="#learn-stops">Next: Stops, gaps and slippage</a></p>
+</section>
+<section class="panel prose lesson" id="learn-stops" hidden>
+<p class="crumb"><a href="#learn">All lessons</a></p>
+<h2 tabindex="-1">Stops, gaps and slippage</h2>
+<p>A stop order asks your broker to close a trade when the price reaches a level you set. It limits many losses, but it doesn’t guarantee the price you get.</p>
+<h3>Slippage</h3>
+<p>Slippage is the gap between the price you expected and the price you got. It’s usually larger in shares that trade in small volumes and when prices move fast.</p>
+<h3>Gaps</h3>
+<p>A share can open far from its last close, with no trades at the prices in between. You buy 100 shares at ₹250 and set a stop at ₹245.</p>
+<div class="table" tabindex="0" role="region" aria-label="Loss at the stop and after a gap"><table><thead><tr><th scope="col">What happens</th><th scope="col">Sold at</th><th scope="col">Loss before charges</th></tr></thead>
+<tbody><tr><td>The price falls through the stop</td><td>₹245</td><td>₹500</td></tr>
+<tr><td>The share opens lower the next day</td><td>₹238</td><td>₹1,200</td></tr></tbody></table></div>
+<h3>Stop-limit orders</h3>
+<p>A stop-limit order sets the worst price you’ll accept. If the price jumps past that limit, the order may not fill at all, and you still hold the shares.</p>
+<h3>Working out a trade’s size</h3>
+<p>Divide the most you’re ready to lose by the loss on each share at your stop. If the limit is ₹1,000 and the stop is ₹5 below your price, that’s 200 shares, before charges. A gap can still make the loss larger.</p>
+<h3>Remember</h3>
+<ul><li>Decide the exit before you enter, while nothing is at stake.</li><li>Moving a stop further away raises the loss you agreed to.</li></ul>
+<p>Next step: <a href="#plan">see the result at your stop after charges</a>.</p>
+<p class="more"><a href="#learn">All lessons</a><a href="#learn-backtest">Next: How to read a backtest</a></p>
+</section>
+<section class="panel prose lesson" id="learn-backtest" hidden>
+<p class="crumb"><a href="#learn">All lessons</a></p>
+<h2 tabindex="-1">How to read a backtest</h2>
+<p>A backtest applies trading rules to past prices. A good result can come from a real pattern, from luck or from a mistake in the test. Ask these six questions.</p>
+<ol class="ask">
+<li><strong>Are there enough trades?</strong> Under 30 says very little. 100 or more is firmer.</li>
+<li><strong>Is it still profitable after charges?</strong> Many tools leave out some or all of them.</li>
+<li><strong>Does it survive without its best trades?</strong> Remove the top 5%. If the profit disappears, the result rests on a few lucky ones.</li>
+<li><strong>Does it survive slightly worse prices?</strong> Make every entry and exit 0.05% worse and look again.</li>
+<li><strong>Did it work in the later half too?</strong> A pattern that stopped working long ago won’t help now.</li>
+<li><strong>Could it be luck?</strong> The more versions you try, the more likely one looks good by accident.</li>
+</ol>
+<h3>Why trying many versions misleads</h3>
+<p>Suppose a useless strategy has a 5% chance of looking good. Test one version and you’ll probably see that it’s useless. Test 20 unrelated versions, and there’s about a 64% chance that at least one looks good.</p>
+<h3>Common mistakes in a test</h3>
+<ul><li><strong>Using the future.</strong> For example, buying at the open because of that day’s close.</li><li><strong>Testing only shares that survived.</strong> Companies that failed or were delisted are missing.</li><li><strong>Fitting the past.</strong> Rules with many exact numbers often describe old prices and nothing else.</li></ul>
+<h3>Remember</h3>
+<ul><li>Keep some data aside, and test on it once, at the end.</li><li>Passing every check doesn’t mean a strategy will make money in future.</li></ul>
+<p>Next step: <a href="#backtest">run the six checks on your trade list</a>.</p>
+<p class="more"><a href="#learn">All lessons</a><a href="#learn-ipo">Next: How to read an IPO document</a></p>
+</section>
+<section class="panel prose lesson" id="learn-ipo" hidden>
+<p class="crumb"><a href="#learn">All lessons</a></p>
+<h2 tabindex="-1">How to read an IPO document</h2>
+<p>In an IPO, a company offers its shares to the public and lists them on an exchange. The offer document holds the facts. Start with the Abridged Prospectus, which is short, and use the full Red Herring Prospectus (RHP) for detail.</p>
+<h3>Where to look</h3>
+<div class="table wrap" tabindex="0" role="region" aria-label="Sections of an offer document"><table><thead><tr><th scope="col">Section</th><th scope="col">What to find out</th></tr></thead>
+<tbody><tr><td>The Offer</td><td>How much is a fresh issue, and how much is owners selling</td></tr>
+<tr><td>Objects of the Offer</td><td>What the company will do with the money</td></tr>
+<tr><td>Risk Factors</td><td>Few customers, unpaid dues, court cases, losses</td></tr>
+<tr><td>Restated Financial Information</td><td>Revenue, profit and cash flow over three years</td></tr>
+<tr><td>Basis for Offer Price</td><td>The P/E, and how similar listed companies compare</td></tr>
+<tr><td>Our Promoters</td><td>Their record, and deals with their other companies</td></tr></tbody></table></div>
+<h3>Fresh issue or offer for sale</h3>
+<p>Money from a fresh issue goes to the company. Money from an offer for sale goes to the owners who are selling. Many IPOs have both.</p>
+<h3>Working out the P/E</h3>
+<p>Multiply the price by the number of shares after the issue, then divide by the yearly profit. A made-up company with 10 crore shares at ₹142 is worth ₹1,420 crore. With a profit of ₹71 crore, its P/E is 20. Compare that with similar companies, not with a fixed number.</p>
+<h3>Bids and allotment</h3>
+<p>“Subscribed 10 times” means people bid for ten times the shares on offer in that group. When retail bids go well over the limit, a draw usually decides who gets one lot. Applying for more lots then may not raise your chance.</p>
+<h3>Remember</h3>
+<ul><li>Heavy bidding shows demand. It doesn’t show that the price is fair.</li><li>Grey market premiums are unofficial, and SEBI has warned investors not to rely on them.</li><li>A share can list below its issue price.</li></ul>
+<p>Next step: <a href="#ipo">work through an IPO with the 11-point review</a>.</p>
+<p class="more"><a href="#learn">All lessons</a><a href="#learn-terms">Next: Glossary</a></p>
+</section>
+<section class="panel prose lesson" id="learn-terms" hidden>
+<p class="crumb"><a href="#learn">All lessons</a></p>
+<h2 tabindex="-1">Glossary</h2>
+<dl class="terms"><div><dt>Abridged Prospectus</dt><dd>A short version of the IPO offer document.</dd></div>
+<div><dt>Breakeven</dt><dd>The price at which a trade’s gain covers its charges.</dd></div>
+<div><dt>Contract note</dt><dd>The broker’s official record of your trades and charges for a day.</dd></div>
+<div><dt>Delivery</dt><dd>Buying shares and holding them past the day, so they reach your demat account.</dd></div>
+<div><dt>DP charge</dt><dd>A fee for taking shares out of your demat account when you sell.</dd></div>
+<div><dt>Drawdown</dt><dd>The fall from a high point in your running total to a later low point.</dd></div>
+<div><dt>Intraday</dt><dd>Buying and selling the same shares on the same day.</dd></div>
+<div><dt>Lot</dt><dd>The smallest number of shares you can apply for in an IPO.</dd></div>
+<div><dt>Net worth</dt><dd>What a company owns minus what it owes.</dd></div>
+<div><dt>P/E</dt><dd>A company’s value divided by its yearly profit.</dd></div>
+<div><dt>QIB</dt><dd>A qualified institutional buyer, such as a mutual fund or an insurer.</dd></div>
+<div><dt>ROCE and ROE</dt><dd>Yearly return on all the capital a business uses, and on the shareholders’ part of it.</dd></div>
+<div><dt>Short selling</dt><dd>Selling first and buying back later, to gain if the price falls.</dd></div>
+<div><dt>Slippage</dt><dd>The gap between the price you expected and the price you got.</dd></div>
+<div><dt>STT</dt><dd>Securities transaction tax, charged by the government on share trades.</dd></div>
+<div><dt>Turnover</dt><dd>The total value of everything you bought and sold.</dd></div></dl>
+<p class="more"><a href="#learn">All lessons</a></p>
+</section>
 <section class="panel prose" id="about" hidden>
 <h2 tabindex="-1">About</h2>
 <p>Trading Research Lab helps people who trade Indian stocks measure their results after costs. Brokerage, taxes and fees take a larger share of small trades.</p>
@@ -455,7 +643,7 @@ dialog .actions{justify-content:end}
 </section>
 <section class="panel" id="plan" hidden>
 <h2 tabindex="-1">Charges calculator</h2>
-<p>Enter a stock trade you’re planning. See the breakeven price, and the result at your stop and target after charges.</p>
+<p>Enter a stock trade you’re planning. See the breakeven price, and the result at your stop and target after charges. <a href="#learn-charges">How charges work</a></p>
 <form id="plan-form" novalidate>
 <fieldset class="choice"><legend>Opening order</legend><label><input type="radio" name="side" value="BUY" checked> Buy</label><label><input type="radio" name="side" value="SHORT"> Sell short</label></fieldset>
 <fieldset class="choice"><legend>Holding period</legend><label><input type="radio" name="kind" value="intraday" checked> Same day (intraday)</label><label><input type="radio" name="kind" value="delivery"> Overnight or longer (delivery)</label></fieldset>
@@ -476,7 +664,7 @@ dialog .actions{justify-content:end}
 </section>
 <section class="panel" id="ipo" hidden>
 <h2 tabindex="-1">IPO research</h2>
-<p>Review 11 points from the company’s offer document. Add its Abridged Prospectus to fill in the financials, or enter them yourself.</p>
+<p>Review 11 points from the company’s offer document. Add its Abridged Prospectus to fill in the financials, or enter them yourself. <a href="#learn-ipo">How to read an offer document</a></p>
 <div id="ipo-picker" hidden><label>Pick an open IPO<select id="ipo-pick"><option value="">Choose an IPO</option></select></label>
 <p class="privacy" id="ipo-updated"></p>
 <div id="ipo-card" tabindex="-1" hidden></div></div>
@@ -516,7 +704,7 @@ dialog .actions{justify-content:end}
 </section>
 <section class="panel" id="backtest" hidden>
 <h2 tabindex="-1">Backtest check</h2>
-<p>Choose the list of closed trades from your backtesting tool. Stocks only for now.</p>
+<p>Choose the list of closed trades from your backtesting tool. Stocks only for now. <a href="#learn-backtest">How to read a backtest</a></p>
 <label>Backtest trades · .csv or .xlsx<input type="file" id="backtest-file" accept=".xlsx,.csv" aria-describedby="backtest-privacy"></label>
 <p class="privacy" id="backtest-privacy">Your file stays on this device.</p>
 <fieldset class="choice"><legend>Broker rates to apply</legend>
@@ -701,7 +889,7 @@ dialog .actions{justify-content:end}
 <footer><div class="cols">
 <div><h2>Trading Research Lab</h2><p>Trade analysis for Indian equity investors.</p></div>
 <nav aria-label="Tools in the footer"><a href="#trades">Trades</a><a href="#plan">Calculator</a><a href="#backtest">Backtest</a><a href="#ipo">IPOs</a><a href="#replay">Replay</a></nav>
-<nav aria-label="Information"><a href="#about">About</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a><!-- local tools --></nav>
+<nav aria-label="Information"><a href="#learn">Learn</a><a href="#about">About</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a><!-- local tools --></nav>
 </div><div class="legal"><p>Files stay in your browser. The first analysis downloads the Python runtime (about 10 MB). Refreshing clears your draft.</p>
 <p>For research and learning only. This is not investment advice, and past results don’t predict future ones.</p></div></footer>
 </main>

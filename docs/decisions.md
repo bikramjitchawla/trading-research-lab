@@ -147,3 +147,4 @@ GitHub pauses scheduled jobs in a public repository after 60 days without a comm
 - About, Privacy and Terms are sections of `index.html` with their own addresses. This keeps one document and one security policy.
 - IBM Plex Sans (SIL Open Font License 1.1), chosen for its clear figures, is served unmodified from the site, with `font-src 'self'`. No font service is contacted. The licence ships beside it.
 - The Privacy page describes current behaviour. Adding analytics, storage or another outside request requires changing it first.
+- Lessons use invented trades, so SEBI's 30-day limit on price data in education (circular of 8 May 2026) isn't reached. A test compares their rates and worked figures with the tools.
