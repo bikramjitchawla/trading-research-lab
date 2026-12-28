@@ -492,7 +492,14 @@ async function setupIpoList() {
   }
   const link = (text, href) => Object.assign(make("a", text), { href, target: "_blank", rel: "noopener noreferrer" });
   const updated = new Date(list.updated_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
-  $("ipo-updated").append(open.length ? "" : "No IPO is open for bidding right now. New ones appear on the day they open. ", list.complete ? "" : "Some IPOs may be missing. ",
+  // Bidding opens at 10:00 on weekdays in India. A list from before the latest such time can miss new IPOs.
+  const shift = 5.5 * 3600e3, latest = new Date(Date.now() + shift);
+  if (latest.getUTCHours() < 10) latest.setUTCDate(latest.getUTCDate() - 1);
+  while ([0, 6].includes(latest.getUTCDay())) latest.setUTCDate(latest.getUTCDate() - 1);
+  latest.setUTCHours(10, 0, 0, 0);
+  const old = Date.parse(list.updated_at) + shift < latest;
+  $("ipo-updated").append(old ? "This list is out of date, so newer IPOs may be missing. Your broker’s app shows what’s open now. "
+    : open.length ? "" : "No IPO was open for bidding when this list was updated. ", list.complete ? "" : "Some IPOs may be missing. ",
     `Updated ${updated}, from `, link("ipoalerts", "https://ipoalerts.in/"), ".");
   pick.disabled = !open.length;
   pick.onchange = () => {

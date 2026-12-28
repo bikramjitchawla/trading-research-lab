@@ -101,7 +101,23 @@ class RunTests(unittest.TestCase):
         self.assertEqual(sum(1 for _, key in seen if key), 12)
         self.assertEqual((len(data["ipos"]), data["complete"]), (12, False))
         workflow = (ROOT / ".github/workflows/deploy.yml").read_text()
-        self.assertLess(workflow.count("- cron:") * fetch_ipos.MAX_PAGES, 25)
+        self.assertLess(len(fetch_ipos.ROUNDS) * fetch_ipos.MAX_PAGES, 25)
+        # Every planned run falls after a round opens, and each round gets more than one try.
+        tries = [(int(hour) * 60 + int(minute) + 330) // 60 for minutes, hour in re.findall(r"cron: '([\d,]+) (\d+) \* \* 1-5'", workflow)
+                 for minute in minutes.split(",")]
+        self.assertEqual(sorted(tries), [10, 10, 10, 11, 12, 13, 15, 15, 16])
+
+    def test_one_fetch_after_each_round(self):
+        """In India: 10:00 is 04:30 UTC and 15:00 is 09:30 UTC."""
+        at = lambda text: datetime.fromisoformat(f"2026-12-28T{text}:00+00:00")
+        for updated, now, expected in (("2026-12-26T09:49:57Z", "04:29", False), ("2026-12-26T09:49:57Z", "04:30", True),
+                                       ("2026-12-28T04:38:00Z", "05:17", False), ("2026-12-28T04:38:00Z", "09:29", False),
+                                       ("2026-12-28T04:38:00Z", "09:37", True), ("2026-12-28T09:38:00Z", "10:47", False)):
+            self.assertEqual(fetch_ipos.due({"updated_at": updated}, at(now)), expected, (updated, now))
+        fresh = {"schema_version": 1, "updated_at": "2026-12-24T04:40:00Z", "complete": True, "ipos": []}
+        seen = []
+        self.assertEqual(self.run_it(server([item()], fresh, seen), "--fetch")[0], fresh)
+        self.assertEqual([key for _, key in seen], [None])
 
     def test_other_deploys_and_failures_keep_the_live_list(self):
         live = {"schema_version": 1, "updated_at": "2026-12-23T10:17:00Z", "complete": True, "ipos": []}

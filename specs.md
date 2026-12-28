@@ -372,15 +372,15 @@ Fill the R28 financials from an Abridged Prospectus the person downloads and cho
 
 Let a visitor pick an open IPO and see its price band, lot size, issue size, dates, total bids and a short summary of the company. Price, lot, issue size and board fill the R28 form. Financials still come from R29 or typing.
 
-**Source.** ipoalerts, whose terms allow showing the data to visitors on a website. The site stays static. `scripts/fetch_ipos.py` runs in the deploy job at 10:47 and 15:47 India time on weekdays, writes `data/ipos.json` into the site and never writes it to the repository. A visitor's browser only loads that file. The local app has no list and makes no request.
+**Source.** ipoalerts, whose terms allow showing the data to visitors on a website. The site stays static. `scripts/fetch_ipos.py` runs in the deploy job on weekdays after 10:00 and again after 15:00 India time, writes `data/ipos.json` into the site and never writes it to the repository. A visitor's browser only loads that file. The local app has no list and makes no request.
 
-**Budget.** The free plan allows 25 requests a day, 6 a minute and one IPO per request. Each scheduled run reads at most 12 pages. Other deploys copy the live list instead of fetching, unless there is none.
+**Budget.** The free plan allows 25 requests a day, 6 a minute and one IPO per request. The list is fetched once after 10:00 and once after 15:00, with at most 12 pages each. GitHub can start scheduled runs late or drop them, so several are planned, and one that finds a fresh list copies it. A run started by hand follows the same rule. Other deploys copy the live list, unless there is none.
 
 **Key.** `IPOALERTS_KEY` is a repository secret given to that one step. It is sent only to `api.ipoalerts.in`, redirects are refused, and it is never printed, written or shipped.
 
 **Data rules.** Keep only the fields the page shows. Leave out grey market figures, and any sentence that mentions them. Leave out debt issues, logos and media links. An IPO without a usable name, price, lot or dates is skipped, and the page says the list may be incomplete. For an SME issue whose quantity costs above ₹2 lakh, the quantity is the two-lot minimum, so one lot is half. Offer document links are kept only for SEBI and BSE hosts.
 
-**On the page.** Show when the list was updated and where it came from. Hide IPOs past their closing date in India. Picking an IPO clears figures from the previous one. Summaries are labelled as the source's own. No rating or suggestion. When the list is missing, the box is hidden and R28 and R29 work as before.
+**On the page.** Show when the list was updated and where it came from. When it is older than the latest weekday 10:00 in India, say that it is out of date and point to the broker’s app. Never say that no IPO is open now, only that none was open at the update. Hide IPOs past their closing date in India. Picking an IPO clears figures from the previous one. Summaries are labelled as the source's own. No rating or suggestion. When the list is missing, the box is hidden and R28 and R29 work as before.
 
 **Failure.** If fetching fails, publish the previous list with its original time. Never stop a deploy.
 

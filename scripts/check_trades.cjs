@@ -294,6 +294,23 @@ async function main() {
       assert.deepEqual(problems, []);
       await page.close();
     }
+    // R30: an old list says so. Times are in UTC; bidding opens at 04:30 UTC.
+    for (const [now, updated, ipos, expected] of [
+      ["2026-12-28T05:30:00Z", "2026-12-26T09:49:57Z", [], /out of date/],
+      ["2026-12-28T05:30:00Z", "2026-12-28T04:40:00Z", [], /No IPO was open for bidding when/],
+      ["2026-12-28T05:30:00Z", "2026-12-28T04:40:00Z", [IPO], /^Updated 28 Dec/],
+      ["2026-12-27T06:00:00Z", "2026-12-25T09:40:00Z", [], /No IPO was open for bidding when/],
+      ["2026-12-28T04:00:00Z", "2026-12-25T09:40:00Z", [IPO], /^Updated 25 Dec/],
+      ["2026-12-28T04:31:00Z", "2026-12-25T09:40:00Z", [IPO], /out of date/]]) {
+      const page = await browser.newPage({ viewport: { width: 360, height: 780 } });
+      await page.clock.setFixedTime(new Date(now));
+      await page.route("**/data/ipos.json", route => route.fulfill({ json: { ...IPOS, updated_at: updated, ipos } }));
+      await page.goto(`http://127.0.0.1:${server.address().port}/index.html#ipo`);
+      await page.waitForFunction(() => document.getElementById("ipo-updated").textContent);
+      assert.match(await page.innerText("#ipo-updated"), expected, now);
+      if (shots && now.endsWith("05:30:00Z") && updated.startsWith("2026-12-26")) await page.screenshot({ path: path.join(shots, "ipo-old.png") });
+      await page.close();
+    }
     if (runtime) {
       for (const bad of ["pyodide.asm.js", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"]) {
         const page = await browser.newPage();

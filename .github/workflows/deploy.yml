@@ -6,9 +6,15 @@ name: Deploy to Vercel
 on:
   push:
     branches: [main]
-  schedule:  # 10:47 and 15:47 in India on weekdays, to refresh the IPO list (R30)
-    - cron: '17 5 * * 1-5'
-    - cron: '17 10 * * 1-5'
+  # Refresh the IPO list (R30) on weekdays after 10:00 and after 15:00 in India. GitHub may start a run late or drop it,
+  # so there are several tries. The script fetches once after each hour, and the other runs only carry the list forward.
+  schedule:
+    - cron: '37,57 4 * * 1-5'   # 10:07, 10:27
+    - cron: '17,47 5 * * 1-5'   # 10:47, 11:17
+    - cron: '47 6 * * 1-5'      # 12:17
+    - cron: '17 8 * * 1-5'      # 13:47
+    - cron: '37 9 * * 1-5'      # 15:07
+    - cron: '7,47 10 * * 1-5'   # 15:37, 16:17
   workflow_dispatch:
 permissions:
   contents: read
@@ -79,7 +85,7 @@ jobs:
         if: steps.secrets.outputs.ready == 'true'
         env:
           IPOALERTS_KEY: ${{ secrets.IPOALERTS_KEY }}
-        run: python scripts/fetch_ipos.py --out .vercel/output/static/data/ipos.json ${{ github.event_name == 'schedule' && '--fetch' || '' }}
+        run: python scripts/fetch_ipos.py --out .vercel/output/static/data/ipos.json ${{ github.event_name != 'push' && '--fetch' || '' }}
       - name: Deploy
         id: deploy
         if: steps.secrets.outputs.ready == 'true'
