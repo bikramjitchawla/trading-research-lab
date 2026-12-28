@@ -2,8 +2,9 @@
 """Write the open-IPO list that ships with the hosted site (R30). Runs only in the deploy job, never in the app.
 
 The key comes from IPOALERTS_KEY and is never printed or written. The plan allows 25 requests a day and one IPO per
-request, so only the two scheduled runs fetch. Other deploys carry the live list forward. A problem here never stops
-a deploy: the previous list is kept, or the page shows no list.
+request, so the list is fetched at most once after 10:00 and once after 15:00 in India. GitHub can start a scheduled run
+late or not at all, so the workflow tries several times and a run that finds a fresh list only carries it forward.
+A problem here never stops a deploy: the previous list is kept, or the page shows no list.
 """
 
 import argparse
@@ -21,7 +22,8 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 API = "https://api.ipoalerts.in/ipos?status=open&limit=1&page={}"
 LIVE = "https://trading-research-lab-jade.vercel.app/data/ipos.json"
-MAX_PAGES = 12  # two runs a day stay under 25 requests
+ROUNDS = (10, 15)  # hours in India; bidding opens at 10:00
+MAX_PAGES = 12  # one fetch a round stays under 25 requests a day
 PAUSE = 11  # seconds; the plan allows 6 requests a minute
 LIMIT = 1_000_000
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -123,23 +125,35 @@ def fetch(key, now, get=_get, sleep=time.sleep):
             "complete": complete and total <= MAX_PAGES, "ipos": sorted(ipos.values(), key=lambda i: (i["closes"], i["name"]))}
 
 
+def due(live, now):
+    """True when the live list is older than the latest round that has started today in India."""
+    local = now.astimezone(IST)
+    started = [hour for hour in ROUNDS if hour <= local.hour]
+    if not started:
+        return False
+    updated = datetime.fromisoformat(live["updated_at"].replace("Z", "+00:00"))
+    return updated < local.replace(hour=started[-1], minute=0, second=0, microsecond=0)
+
+
 def main(argv=None, get=_get, sleep=time.sleep, now=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", required=True, type=Path)
-    parser.add_argument("--fetch", action="store_true", help="ask ipoalerts for a new list")
+    parser.add_argument("--fetch", action="store_true", help="ask ipoalerts for a new list if the live one is out of date")
     args = parser.parse_args(argv)
+    now = now or datetime.now(timezone.utc)
     key = os.environ.get("IPOALERTS_KEY", "").strip()
     problems = (URLError, OSError, ValueError, KeyError, TypeError, AttributeError)
     try:
         live = get(LIVE)
         if live["schema_version"] != 1 or not isinstance(live["ipos"], list):
             live = None
+        stale = live is None or due(live, now)
     except problems:
-        live = None
+        live, stale = None, True
     data = live
-    if key and (args.fetch or live is None):
+    if key and stale and (args.fetch or live is None):
         try:
-            data = fetch(key, now or datetime.now(timezone.utc), get, sleep)
+            data = fetch(key, now, get, sleep)
         except problems as exc:
             print(f"::warning::The IPO list was not updated ({type(exc).__name__}). Keeping the previous one.")
     if data is None:
