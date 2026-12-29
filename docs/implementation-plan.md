@@ -97,3 +97,9 @@ Add `ipo_pdf.py` and a file box on the IPO form. Gate with `python3 scripts/chec
 ## M19 — Open IPO list (R30, complete 2026-12-24)
 
 Add `scripts/fetch_ipos.py`, a scheduled deploy and an IPO box on the form. Gate with `python3 scripts/check.py --stage ipolive` and `scripts/check_trades.cjs`.
+
+## M20 — Calculators for AI apps (R31, server written 2026-12-29; live checks pending)
+
+Add `mcp_server.py` on top of `plan.py` and `ipo.py`, the `api/mcp.py` function and the `/mcp` rewrite. Gate with `python3 scripts/check.py --stage mcp`.
+
+Still to do by the owner: check the Vercel build and deployment, call the endpoint with the MCP Inspector and a real AI app, and set the rate limit from [the decision notes](decisions.md). The website page, footer link and privacy text are a separate change.

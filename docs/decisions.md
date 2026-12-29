@@ -149,3 +149,33 @@ GitHub pauses scheduled jobs in a public repository after 60 days without a comm
 - The Privacy page describes current behaviour. Adding analytics, storage or another outside request requires changing it first.
 - Lessons use invented trades, so SEBI's 30-day limit on price data in education (circular of 8 May 2026) isn't reached. A test compares their rates and worked figures with the tools.
 - The light and dark choice is the first thing the site stores on a device. `theme.js` runs before the styles so the page never flashes, and it is a separate file because the security policy blocks inline scripts.
+
+## 2026-12-29 — A server function for AI apps (R31, exception to R01 and R15)
+
+AI apps call tools from their own servers, so the calculators need an address. This is the first server code in the project. It handles only the numbers sent to `/mcp`, in memory. Uploaded files still never leave the browser.
+
+**Before and after deploying**
+
+- **Rate limit: the owner must set it.** The protocol asks servers to limit calls. Without storage this code cannot count them reliably. Add a rate-limit rule for `/mcp` and `/api/mcp` in the Vercel Firewall. Until then anyone can use up the project's function quota.
+- **Privacy page.** It still describes a site without a server. It must change close to the deployment, and every push to `main` deploys.
+- **Logging.** This code logs no inputs, results or bodies. Vercel may keep its own request records, such as time, path and status, so do not promise that nothing at all is recorded.
+- **Not checked yet:** the real Vercel build and deployment, whether the function lands in `.vercel/output`, how Vercel treats `pyproject.toml`, a real AI app, and the MCP Inspector.
+- `deploy.yml` is unchanged. It only adds a file under `.vercel/output/static` between build and deploy, which leaves functions alone.
+
+**Protocol choices**
+
+- Both protocol eras share one address. `supportedVersions` lists only 2026-07-28, because the older versions are reached through `initialize`.
+- The protocol facts leave some HTTP statuses open. A malformed request shape is 400, an unknown tool is 200 and an unexpected error is 500. A client that expects otherwise can still rely on the JSON-RPC code.
+- Refusals before the body is read use code `-32600` with a null id.
+- A request without `Content-Length`, such as a chunked one, gets 411. The size limit is decided before reading. Check this with a real client.
+- There is no CORS, and OPTIONS gets 405. A script in a web page cannot call the endpoint directly. `Content-Type` is not enforced.
+
+**Number choices**
+
+- Every number is limited to 1,000,000,000 and checked before any calculation, because extreme values can overflow in the calculators. This is stricter than the web calculator, which has no limit on a short's stop and accepts more than 100 crore shares at ₹1 or less.
+- An optional price must be left out, not sent as null or 0. The calculators would read either as blank without a message.
+- Summaries use two decimals instead of the whole rupees of the web pages, where a loss of ₹0.09 shows as ₹0. An amount below one paisa is "less than ₹0.01".
+- A target can lose, exactly cover the charges or make a profit. Exactly zero gets its own sentence, because calling it a loss is wrong.
+- The difference in charges is taken before rounding to paise, so a real difference is never called equal. It can differ by one paisa from the displayed amounts, and two amounts that look the same can have a difference of less than ₹0.01.
+- The calculators return eight decimals. A smaller difference counts as equal, and a smaller net result counts as zero.
+- The disclosures keep their written date. `RATES_CHECKED` stands beside the rate card, and a test compares the two.

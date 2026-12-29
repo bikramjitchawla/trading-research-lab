@@ -53,6 +53,7 @@ RATES = {
     "sebi": "0.000001", "ipft_nse": "0.000001", "gst": "0.18",
     "dp_minimum_value": "100",
 }
+RATES_CHECKED = "2026-12-23"  # a test compares this with the date in every disclosure
 PLANS = {
     "groww": {"intraday_rate": "0.001", "intraday_min": "5", "delivery_rate": "0.001", "delivery_min": "5",
               "brokerage_max": "20", "dp_per_stock_day": "20"},

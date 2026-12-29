@@ -34,6 +34,10 @@ Keep one pure replay function with no file writes or network imports. Policies s
 
 Only the CLI writes files, under its explicit output directory, after validation. Hash original input bytes for provenance. Sort outputs for stable diffs. The report renderer returns a string and escapes text; it does not fetch resources or write files.
 
+## MCP boundary
+
+`/mcp` (R31) is the only server code on the hosted site. `api/mcp.py` turns an HTTP request into a call to `mcp_server.refuse`, which decides from the method and headers alone, and then `mcp_server.handle`. Both are pure: `(method, headers, body)` in, `(status, headers, body)` out. The tools call `plan.plan_trade` and `ipo.review_ipo` and hold no charge formula. The replay engine, the web pages and the static build do not use this module.
+
 ## Later extension points
 
 Normalized import adapters, broker-specific cost schedules, frozen breakout queues, model selection baselines and portfolio accounting can be added under separate specs. They must not be retroactively described as existing MVP functionality.
