@@ -90,7 +90,7 @@ async function main() {
         await fits();
         await shot(id);
       }
-      for (const id of ["about", "privacy", "terms"]) {
+      for (const id of ["mcp", "about", "privacy", "terms"]) {
         await page.click(`footer a[href="#${id}"]`);
         await page.waitForSelector(`#${id}:visible`);
         assert(await page.isHidden("#landing"));
@@ -98,6 +98,11 @@ async function main() {
         await fits();
         await shot(id);
       }
+      await page.goBack();
+      await page.waitForSelector("#privacy:visible");
+      await page.click('#privacy a[href="#mcp"]');
+      await page.click("#mcp-copy");
+      await page.waitForFunction(() => document.getElementById("mcp-copied").textContent);
       await page.goBack();
       await page.waitForSelector("#privacy:visible");
       await page.reload();

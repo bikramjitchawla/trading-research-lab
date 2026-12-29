@@ -12,6 +12,7 @@ import tempfile
 import unittest
 from unittest import mock
 
+from ai_trading_report_card import mcp_server
 from ai_trading_report_card.__main__ import main
 from ai_trading_report_card.browser import evaluate_paths, evaluate_texts
 from ai_trading_report_card.webapp import FORM_DEFAULTS
@@ -296,9 +297,18 @@ class BuildTests(unittest.TestCase):
         self.assertNotIn('github.com', page)
         ids = set(re.findall(r'\bid="([^"]+)"', page))
         targets = set(re.findall(r'href="#([^"]+)"', page))
-        self.assertLessEqual({'about', 'privacy', 'terms', 'trades', 'plan', 'backtest', 'ipo', 'replay'}, targets)
+        self.assertLessEqual({'mcp', 'about', 'privacy', 'terms', 'trades', 'plan', 'backtest', 'ipo', 'replay'}, targets)
         self.assertLessEqual(targets - {'replay'}, ids)  # replay opens the current step of the draft
         self.assertNotIn('<script', (ROOT / 'web/404.html').read_text())
+
+    def test_ai_app_page_matches_the_server(self):
+        page = (ROOT / 'web/index.html').read_text()
+        section = page.split('id="mcp" hidden')[1].split('</section>')[0]
+        self.assertIn(f'value="{mcp_server.ORIGINS[0]}/mcp" readonly', section)
+        self.assertEqual(section.count('<dt>'), len(mcp_server.TOOLS))
+        privacy = page.split('id="privacy" hidden')[1].split('</section>')[0]
+        self.assertIn('Our server works out the result', privacy)
+        self.assertNotIn('trades are never sent', privacy)
 
     def test_only_the_colour_choice_is_stored(self):
         app, theme = ((ROOT / 'web' / name).read_text() for name in ('app.js', 'theme.js'))

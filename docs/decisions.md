@@ -157,10 +157,10 @@ AI apps call tools from their own servers, so the calculators need an address. T
 **Before and after deploying**
 
 - **Rate limit: the owner must set it.** The protocol asks servers to limit calls. Without storage this code cannot count them reliably. Add a rate-limit rule for `/mcp` and `/api/mcp` in the Vercel Firewall. Until then anyone can use up the project's function quota.
-- **Privacy page.** It still describes a site without a server. It must change close to the deployment, and every push to `main` deploys.
+- **Privacy page.** It says that numbers sent through an AI app are processed on the server, and that uploaded files still stay in the browser. The `#mcp` page shows the address and how to add it.
 - **Logging.** This code logs no inputs, results or bodies. Vercel may keep its own request records, such as time, path and status, so do not promise that nothing at all is recorded.
-- **Not checked yet:** the real Vercel build and deployment, whether the function lands in `.vercel/output`, how Vercel treats `pyproject.toml`, a real AI app, and the MCP Inspector.
-- `deploy.yml` is unchanged. It only adds a file under `.vercel/output/static` between build and deploy, which leaves functions alone.
+- **Checked on 29 December 2026:** the Vercel build and deployment, the three tools at the live address, across both protocol eras, and the MCP Inspector against a local server. `vercel build` needs `uv`, so `deploy.yml` installs it. **Not checked yet:** a real AI app.
+- Besides installing `uv`, `deploy.yml` only adds a file under `.vercel/output/static` between build and deploy, which leaves functions alone.
 
 **Protocol choices**
 
