@@ -15,7 +15,7 @@ Version 0.2 draft. Trading Research Lab helps people explore historical stock pr
 | M17 · R28 | IPO notes from the offer document, without grey market data | Cumulative `ipo` gate and browser smoke test |
 | M18 · R29 | Fill IPO financials from the person’s own Abridged Prospectus PDF | Cumulative `ipopdf` gate and browser smoke test |
 | M19 · R30 | Pick an open IPO from a dated list published with the hosted site | Cumulative `ipolive` gate and browser smoke test |
-| M20 · R31 | Read-only calculators for AI apps at `/mcp` | Cumulative `mcp` gate; not yet checked on Vercel or with a real AI app |
+| M20 · R31 | Read-only calculators for AI apps at `/mcp` | Cumulative `mcp` gate; checked at the live address, not yet with a real AI app |
 | Remaining M10–M13 · R19–R22 | Proposed research extensions | Separate data and calculation contracts required before implementation |
 
 The active stage is recorded in [the harness manifest](harness/manifest.json). Implementation status does not certify a passing checkout or a live deployment. [The implementation plan](docs/implementation-plan.md) covers M0–M7. The roadmap below specifies subsequent work.
@@ -420,6 +420,8 @@ Let Claude, ChatGPT and other AI apps use three read-only calculators at `/mcp`,
 | Unexpected error, with a generic message only | 500 | `-32603` |
 
 Left-out `arguments` count as empty, so the tool names the missing fields. A notification gets 202 and is never run.
+
+**Page.** `#mcp`, linked from the footer, the home page questions and the Privacy page, shows the address with a copy button, one example question per tool, and how to add it to Claude and ChatGPT.
 
 **Privacy.** This code logs nothing and stores nothing. The hosting provider may still record facts about each request, such as time, path and status.
 

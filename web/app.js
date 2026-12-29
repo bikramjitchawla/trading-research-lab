@@ -828,6 +828,15 @@ for (const link of document.querySelectorAll('a[href^="#"]')) {
   };
 }
 window.addEventListener("popstate", () => { if (!busy) openPage(location.hash.slice(1)); });
+$("mcp-copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($("mcp-address").value);
+    $("mcp-copied").textContent = "Address copied.";
+  } catch {
+    $("mcp-address").select();
+    $("mcp-copied").textContent = "Copying is blocked here. The address is selected, so copy it yourself.";
+  }
+};
 $("review").onclick = () => start(false);
 $("strategy").onclick = () => start(true);
 $("resume").onclick = () => navigate(draftStep);
