@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "active_stage": "ipolive",
+  "active_stage": "mcp",
   "note": "Stage checks are cumulative. Later acceptance tests fail until implemented. Update packaged development-stage.json when advancing.",
   "stages": {
     "scaffold": {
@@ -94,6 +94,12 @@
         "test_ipo_list.py"
       ],
       "description": "M19 open IPO list for the hosted site (R30)"
+    },
+    "mcp": {
+      "tests": [
+        "test_mcp.py"
+      ],
+      "description": "M20 read-only MCP calculators for AI apps (R31)"
     }
   },
   "requirements": {
@@ -283,6 +289,15 @@
         "tests/test_ipo_list.py",
         "scripts/fetch_ipos.py",
         "scripts/check_trades.cjs"
+      ]
+    },
+    "R31": {
+      "stage": "mcp",
+      "evidence": [
+        "tests/test_mcp.py",
+        "src/ai_trading_report_card/mcp_server.py",
+        "api/mcp.py",
+        "vercel.json"
       ]
     }
   }

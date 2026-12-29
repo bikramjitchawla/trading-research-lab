@@ -15,6 +15,7 @@ Version 0.2 draft. Trading Research Lab helps people explore historical stock pr
 | M17 · R28 | IPO notes from the offer document, without grey market data | Cumulative `ipo` gate and browser smoke test |
 | M18 · R29 | Fill IPO financials from the person’s own Abridged Prospectus PDF | Cumulative `ipopdf` gate and browser smoke test |
 | M19 · R30 | Pick an open IPO from a dated list published with the hosted site | Cumulative `ipolive` gate and browser smoke test |
+| M20 · R31 | Read-only calculators for AI apps at `/mcp` | Cumulative `mcp` gate; not yet checked on Vercel or with a real AI app |
 | Remaining M10–M13 · R19–R22 | Proposed research extensions | Separate data and calculation contracts required before implementation |
 
 The active stage is recorded in [the harness manifest](harness/manifest.json). Implementation status does not certify a passing checkout or a live deployment. [The implementation plan](docs/implementation-plan.md) covers M0–M7. The roadmap below specifies subsequent work.
@@ -52,6 +53,8 @@ Deferred: live trading, model/API calls, automatic fetching, broker-specific imp
 The package runs without any other project, secrets or network access. It only consumes explicit local inputs. Standard-library tests and the example evaluation must work offline after Python is installed. No telemetry, external assets or broker/model SDKs are required.
 
 The exceptions include the explicit local NSE lookup (R19a) and the optional, separately invoked data-fetch command of R13, the loopback-only local web app of R14 and the hosted browser app of R15. That app runs this same Python code inside the visitor's browser. `evaluate`, the loader, replay, metrics and report never open a network connection. Fetching writes local files, and evaluation reads only those files.
+
+R31 is the one exception that runs on a server. Calculator inputs that an AI app sends to `/mcp` are processed in memory by a function on the hosting provider. This code does not store or log them, and it makes no outside request.
 
 ### R02 — Validated inputs
 
@@ -188,6 +191,7 @@ In a source checkout the local landing page at `/` uses the R16 Simple/Pro inter
 - **Report display.** The report is shown in a sandboxed iframe (`sandbox` with no permissions, `srcdoc`). Downloads are Blob URLs. No user text is inserted as HTML outside the escaped report.
 - **Security headers (vercel.json).** `Content-Security-Policy: default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/pyodide@0.29.0/ 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net/npm/pyodide@0.29.0/ https://cdn.jsdelivr.net/pyodide/v0.29.0/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; frame-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`, plus `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and a `Permissions-Policy` denying camera, microphone, geolocation and payment.
 - **Not in the hosted app.** Groww fetch (the CORS and token-exposure rule: create `candles.csv` with `fetch-groww` locally), accounts, server storage, analytics.
+- **Exception: `/mcp` (R31).** The same Vercel project also serves one server function for AI apps. The pages never call it, uploaded files still never leave the browser, and the static build does not contain it.
 - **Testing.** `evaluate_texts` and the build output are tested offline. The in-browser run is verified manually in a headless browser, because it needs the Pyodide download.
 
 ## MVP acceptance decision
@@ -385,6 +389,41 @@ Let a visitor pick an open IPO and see its price band, lot size, issue size, dat
 **Failure.** If fetching fails, publish the previous list with its original time. Never stop a deploy.
 
 **Acceptance** — A made-up SME issue at ₹102 to ₹108 with a quantity of 2,400 costs ₹2,59,200, so one lot is 1,200. A quantity of 1,200 costs ₹1,29,600, so one lot is 1,200.
+
+### R31 — M20 · Calculators for AI apps
+
+Let Claude, ChatGPT and other AI apps use three read-only calculators at `/mcp`, over the Model Context Protocol. `mcp_server.py` holds all the rules as pure functions, and `api/mcp.py` is a thin Vercel wrapper. There is no login, session, storage, market data, order or advice.
+
+**Tools.** `trade_charges` returns the R25 result for one broker. `compare_brokers` returns it for both brokers, with the difference in charges at the required target. `ipo_listing_result` returns only the R28 application and listing table. Figures come from `plan_trade` and `review_ipo`. The only new arithmetic is one returned charge minus the other. Each result has the existing disclosures and `rates_checked`, the date of the rate card. The whole-rupee sentences and the rate table of R25 are left out.
+
+**Inputs.** The published schemas are strict, and the server holds arguments to them: no unknown fields, no numeric strings, booleans or null, and every number above zero and at most 1,000,000,000. Numbers are read as exact decimals. The calculators keep their own rules, such as whole paise, trade value and stop side. A bad value is a tool result with `isError: true` that names the field and does not repeat the caller's text.
+
+**Summary.** The first text block is plain English with rupees to two decimals. The second is the structured result as JSON.
+- A nonzero amount that rounds to zero is "less than ₹0.01". A net result also says whether it is a loss or a profit.
+- A target has three cases, decided on the unrounded result: it does not cover the charges, it only just covers them (exactly zero), or it leaves a profit. The first two give no win rate.
+- `charges_difference` is not rounded to paise, so it can differ by one paisa from the two displayed amounts. With equal charges it is 0, `lower_charges` is null and the summary says that both charge the same.
+- The comparison says that account fees, offers and service are not included, as in R26.
+
+**Transport.** One JSON object per reply, never a stream or a session. Checks run in this order, before the body is read: only POST (405), an `Origin` on the exact allowlist or none (403), then `Content-Length` present (411), plain digits (400) and at most 16 KiB (413). These refusals have code `-32600` and a null id. A body that differs from its declared length is 400. `Content-Type` is not enforced, and there are no CORS headers.
+
+**Protocol.** Revision 2026-07-28 is used when `_meta` names a protocol version or the version header says 2026-07-28. Otherwise the older revisions 2025-11-25, 2025-06-18 and 2025-03-26 apply, starting with `initialize`.
+
+| Problem | HTTP status | Code |
+|---|---|---|
+| Bad JSON, NaN, Infinity or a repeated key | 400 | `-32700` |
+| Not one JSON-RPC 2.0 request, or an unsupported older version header | 400 | `-32600` |
+| `params`, `_meta`, tool `name` or `arguments` has the wrong type; modern `_meta` is incomplete | 400 | `-32602` |
+| Modern headers are missing or differ from the body | 400 | `-32020` |
+| Unsupported modern version | 400 | `-32022` |
+| Unknown method | 404 modern, 200 older | `-32601` |
+| Unknown tool | 200 | `-32602` |
+| Unexpected error, with a generic message only | 500 | `-32603` |
+
+Left-out `arguments` count as empty, so the tool names the missing fields. A notification gets 202 and is never run.
+
+**Privacy.** This code logs nothing and stores nothing. The hosting provider may still record facts about each request, such as time, path and status.
+
+**Acceptance** — Buy 100 at ₹250, same day, target ₹252. Groww: charges ₹56.13, net ₹143.87, breakeven ₹250.57. Zerodha: ₹26.70, ₹173.30, ₹250.27, so Zerodha costs ₹29.43 less. An IPO at ₹265 with a lot of 56 at Groww needs ₹14,840, leaves ₹1,424.20 at a 10% higher listing and loses ₹56.51 at the issue price. Buying 32 at ₹35,085.69 overnight at Zerodha with target ₹35,164.31 earns ₹2,515.84 and costs the same, so the target only just covers the charges.
 
 ## Platform release checks
 

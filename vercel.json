@@ -6,6 +6,10 @@
   "outputDirectory": "web-dist",
   "cleanUrls": true,
   "git": { "deploymentEnabled": false },
+  "rewrites": [{ "source": "/mcp", "destination": "/api/mcp" }],
+  "functions": {
+    "api/mcp.py": { "excludeFiles": "{tests/**,docs/**,web/**,web-dist/**,examples/**,harness/**}" }
+  },
   "headers": [
     {
       "source": "/(.*)",

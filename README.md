@@ -64,6 +64,12 @@ Results also show what the same trades would have cost at the other broker (R26)
 
 Choose **Check my backtest** and add one row per closed trade: `Symbol, Side, Quantity, Entry time, Entry price, Exit time, Exit price`. Six checks cover the number of trades, charges, dependence on the best trades, slightly worse prices, the later half and luck. Stocks only. It cannot prove that a strategy works. Rules: R24 in [specs.md](specs.md).
 
+## Use the calculators in an AI app
+
+The hosted project has a read-only MCP endpoint at `https://trading-research-lab-jade.vercel.app/mcp`. It offers three tools: trade charges and breakeven, the same trade at Groww and Zerodha, and the result of selling an IPO at different listing prices. It needs no login and gives no advice.
+
+Unlike the web pages, this runs on a server: the numbers your AI app sends are processed in memory. This code does not store or log them. It has not been checked with a real AI app yet. Rules: R31 in [specs.md](specs.md).
+
 ## Quick start
 
 ### Option A: the web app (easiest)
@@ -201,7 +207,9 @@ src/ai_trading_report_card/
   report.py      escaped, self-contained HTML
   webapp.py      local web app (loopback only)
   browser.py     entry point for the in-browser app
+  mcp_server.py  read-only calculators for AI apps (pure, no sockets)
   sources/       optional Groww fetch (outbound network code)
+api/mcp.py           Vercel function for /mcp, a thin wrapper
 web/                 hosted page (index.html, app.js); scripts/build_web.py builds web-dist/
 harness/cases.json   27 hand-calculated replay scenarios
 schemas/             JSON Schemas for inputs and ledger rows
