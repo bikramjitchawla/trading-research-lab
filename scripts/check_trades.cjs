@@ -17,6 +17,7 @@ const IPOS = { schema_version: 1, source: "ipoalerts", updated_at: "2026-12-24T0
   calendar: { updated_at: "2026-12-24T05:17:00Z", complete: true, ipos: [
     { id: "guru-up", name: "Up Limited", board: "sme", lists: "2026-12-17", issued: "142", listed: "149.1", gain: "5.0" },
     { id: "guru-down", name: "Down Limited", board: "mainboard", lists: "2026-12-18", issued: "142", listed: "113.6", gain: "-20.0" },
+    ...Array.from({ length: 10 }, (_, i) => ({ id: `guru-old-${i}`, name: `Old ${i} Limited`, board: "mainboard", lists: "2026-12-01", issued: "100", listed: "100", gain: "0.0" })),
     { id: "guru-wait", name: "Waiting Limited", board: "mainboard", lists: "2026-12-30", issued: "", listed: "", gain: "" }] } };
 const PDF = require("node:child_process").execFileSync("python3", ["-c", "import sys; sys.path[:0] = ['src', 'tests']; "
   + "import test_ipo_pdf as t; sys.stdout.buffer.write(t.pdf([t.PLAIN]))"], { cwd: require("node:path").join(__dirname, "..") });
@@ -309,6 +310,10 @@ async function main() {
       assert.match((await page.innerText("#ipo-list")).replace(/\s+/g, " "), /Down Limited Listed 18 Dec at ₹113\.6, issue price ₹142 −20\.0% at listing Up Limited ?SME Listed 17 Dec at ₹149\.1, issue price ₹142 \+5\.0% at listing/);
       assert.match(await page.innerText("#ipo-credit"), /IPO data by IPO Guru/);
       await shot("ipo-listed");
+      assert.equal(await page.locator("#ipo-list li").count(), 10);
+      await page.click("#ipo-more");
+      assert.equal(await page.locator("#ipo-list li").count(), 12);
+      assert(await page.isHidden("#ipo-more"));
       await page.check("[name=ipo-stage][value=open]");
       await fits();
       await page.click('#ipo-list button[data-id="example-foods"]');

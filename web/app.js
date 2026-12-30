@@ -621,7 +621,7 @@ async function setupIpoList() {
   const closing = ipo => ipo.opens > today ? `Opens ${date(ipo.opens)}, closes ${date(ipo.closes)}`
     : !isOpen(ipo) ? (ipo.allots >= today ? `Allotment expected ${ipo.allots === today ? "today" : date(ipo.allots)}` : ipo.lists === today ? "Expected to list today" : ipo.lists ? `Expected to list ${date(ipo.lists)}` : `Closed ${date(ipo.closes)}`)
     : ipo.closes === today ? `Closes today, ${lastHour(ipo) - 12} pm` : `Closes ${date(ipo.closes)}`;
-  let chosen = null;
+  let chosen = null, everything = false;
 
   function clear() {
     // Start clean, so one company's figures never mix with another's.
@@ -679,7 +679,10 @@ async function setupIpoList() {
   function show() {
     const stage = document.querySelector("[name=ipo-stage]:checked").value, type = document.querySelector("[name=ipo-type]:checked").value;
     const ipos = groups[stage].filter(ipo => !type || ipo.board === type);
-    $("ipo-list").replaceChildren(...ipos.map(ipo => {
+    const some = stage === "listed" && !everything ? ipos.slice(0, 10) : ipos;
+    $("ipo-more").hidden = some.length === ipos.length;
+    $("ipo-more").textContent = `Show all ${ipos.length}`;
+    $("ipo-list").replaceChildren(...some.map(ipo => {
       if (stage === "listed") {
         const item = make("li"), row = make("div", undefined, "row"), name = make("span"), result = make("span", undefined, "bids");
         name.append(make("strong", ipo.name), ...(ipo.board === "sme" ? [make("span", "SME", "kind")] : []), make("br"),
@@ -710,6 +713,7 @@ async function setupIpoList() {
   }
   for (const stage of Object.keys(groups)) $(`ipo-${stage}-count`).textContent = `(${groups[stage].length})`;
   for (const input of document.querySelectorAll("[name=ipo-stage], [name=ipo-type]")) input.onchange = show;
+  $("ipo-more").onclick = () => { everything = true; show(); };
   show();
   $("ipo-picker").hidden = false;
 }

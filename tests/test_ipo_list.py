@@ -113,7 +113,11 @@ class CalendarTests(unittest.TestCase):
         data, seen, log = self.run_it(self.ROWS)
         self.assertEqual([i["id"] for i in data["ipos"]], ["example-foods", "guru-extra", "guru-soon"])
         first, extra, _ = data["ipos"]
-        self.assertEqual((first["allots"], first["bids"], first["about"]), ("2026-12-28", "1.07", "Makes snacks."))  # the first source still wins
+        self.assertEqual((first["allots"], first["about"]), ("2026-12-28", "Makes snacks."))
+        self.assertEqual((first["bids"], first["seen"]), ("1.20", data["calendar"]["updated_at"]))
+        older = json.loads(json.dumps(data))
+        older["calendar"]["updated_at"], older["ipos"][0]["bids"] = "2026-12-23T10:00:00Z", "3.00"
+        self.assertEqual(fetch_ipos.join(older, NOW)["ipos"][0]["bids"], "3.00")  # an old calendar never replaces newer bids
         self.assertEqual((extra["least"], extra["from"], extra["seen"]), ("252000", "ipoguru", data["calendar"]["updated_at"]))
         self.assertEqual([i["id"] for i in data["calendar"]["ipos"] if i["listed"]], ["guru-done"])
         self.assertIn("5 received, 4 kept, 1 unusable ['price']", log)
