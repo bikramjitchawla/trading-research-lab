@@ -709,9 +709,9 @@ async function setupIpoList() {
   const old = Date.parse(list.updated_at) + shift < latest;
   $("ipo-updated").append(old ? "This list is out of date, so newer IPOs may be missing. Your broker’s app shows what’s open now. "
     : groups.open.length ? "" : "No IPO was open for bidding when this list was updated. ", list.complete ? "" : "Some IPOs may be missing. ",
-    `Updated ${time(list.updated_at)}, from `, link("ipoalerts", "https://ipoalerts.in/"), ".");
-  $("ipo-credit").hidden = !calendar;
-  if (calendar) $("ipo-credit").append(link("IPO data by IPO Guru", "https://www.ipoguru.in/"), `, updated ${time(calendar.updated_at)}. It adds upcoming and listed IPOs and allotment dates.`);
+    `Updated ${time(list.updated_at)}.`);
+  const credit = () => [...(calendar ? [link("IPO data by IPO Guru", "https://www.ipoguru.in/"), " and "] : ["IPO data by "]), link("ipoalerts", "https://ipoalerts.in/"), "."];
+  $("ipo-credit").append(...credit());
   for (const stage of ["upcoming", "listed"]) document.querySelector(`[name=ipo-stage][value=${stage}]`).parentElement.hidden = !calendar;
   const closing = ipo => ipo.opens > today ? `Opens ${date(ipo.opens)}, closes ${date(ipo.closes)}`
     : !isOpen(ipo) ? (ipo.allots >= today ? `Allotment expected ${ipo.allots === today ? "today" : date(ipo.allots)}` : ipo.lists === today ? "Expected to list today" : ipo.lists ? `Expected to list ${date(ipo.lists)}` : `Closed ${date(ipo.closes)}`)
@@ -836,8 +836,7 @@ async function setupIpoList() {
       item.append(row);
       return item;
     }));
-    $("home-ipo-source").append(...(calendar ? [link("IPO data by IPO Guru", "https://www.ipoguru.in/"), " and ", link("ipoalerts", "https://ipoalerts.in/")] : ["From ", link("ipoalerts", "https://ipoalerts.in/")]),
-      `, updated ${time(list.updated_at)}. This list may not include every IPO.`);
+    $("home-ipo-source").append(`Updated ${time(list.updated_at)}. This list may not include every IPO. `, ...credit());
     $("home-ipos").hidden = false;
   }
   $("ipo-more").onclick = () => { everything = true; show(); };
