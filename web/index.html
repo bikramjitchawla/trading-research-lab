@@ -10,6 +10,7 @@
 <meta name="description" content="See what your Groww or Zerodha trades earned after charges, check a backtest, plan a trade and research an IPO. Free, no account, and your files stay on your device.">
 <meta name="theme-color" content="#f3f5f8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1a2b" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://trading-research-lab-jade.vercel.app/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Trading Research Lab">
 <meta property="og:title" content="See what your trades earned after charges">
@@ -88,6 +89,7 @@ iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:8px;bac
 .ipo-rows strong{font-size:16px;font-weight:600}.ipo-rows small{font-size:13.5px;color:var(--muted)}.ipo-rows .kind{margin-left:8px;font-size:13px;color:var(--muted)}
 .ipo-rows .bids{text-align:right;font-variant-numeric:tabular-nums}.ipo-rows .bids strong,.ipo-rows .bids small{display:block}
 #ipo-more{margin-top:14px}#ipo-none{padding:14px 0;margin:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}#ipo-hint{margin-top:12px}
+#ipo-own{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:20px 0}#ipo-own[open]{padding-bottom:18px}
 #ipo-card{scroll-margin-top:12px;overflow-wrap:anywhere;margin-top:22px}
 #ipo-card a,#ipo-updated a{color:var(--accent)}
 #ipo .actions + .privacy{margin-top:14px}
@@ -144,16 +146,16 @@ header{background:var(--panel);color:var(--fg);border:1px solid var(--line);widt
 html{scroll-padding-top:90px}
 header{position:sticky;top:14px;z-index:5}
 #menu{display:flex;margin-left:auto}
-#menu button{min-height:56px;padding:0 16px;border:none;border-radius:0;background:none;color:var(--muted);font-size:15px;font-weight:500;box-shadow:inset 0 -3px transparent}
-#menu button[aria-current]{color:var(--fg);box-shadow:inset 0 -3px var(--accent)}
+#menu :is(button,a){min-height:56px;padding:0 16px;border:none;border-radius:0;background:none;color:var(--muted);font-size:15px;font-weight:500;box-shadow:inset 0 -3px transparent}
+#menu :is(button,a)[aria-current]{color:var(--fg);box-shadow:inset 0 -3px var(--accent)}
 header .bar{padding-inline:20px 8px}
 [tabindex="-1"]:focus-visible{outline:none}
 header :focus-visible{outline-offset:-4px!important}
-@media(hover:hover){#menu button:enabled:hover{color:var(--fg)}}
+@media(hover:hover){#menu :is(button:enabled,a):hover{color:var(--fg)}}
 @media(max-width:880px){
   .bar{min-height:0;padding:4px 0 0;gap:0}#home{padding-inline:16px;min-height:44px}
   #theme{order:1;margin-left:auto;margin-right:6px}#menu{order:2;flex-basis:100%;gap:0;padding-inline:4px}
-  #menu button{flex:1 1 auto;min-height:44px;padding:0 2px;font-size:14px}
+  #menu :is(button,a){flex:1 1 auto;min-height:44px;padding:0 2px;font-size:14px}
   html{scroll-padding-top:116px}header{width:calc(100% - 16px);margin-top:8px;top:8px}header .bar{padding-inline:0}
 }
 #mode{display:flex;background:var(--tint);border-radius:8px;padding:3px}
@@ -190,6 +192,9 @@ h3{font-size:16px;font-weight:600;margin-top:22px}
 .dates b.list,.key b.list{background:var(--accent)}
 .dates .ends{position:relative;height:20px;color:var(--muted);font-size:12.5px}.dates .ends span{position:absolute;translate:-50% 0;white-space:nowrap}.dates .ends span:first-child{translate:0 0}.dates .ends span:last-child{translate:-100% 0}
 .key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--muted);margin:0}.key span{display:inline-flex;align-items:center;gap:6px}.key i{width:20px;height:10px;border-radius:3px;background:var(--accent)}
+#menu a{display:flex;align-items:center;justify-content:center;text-decoration:none}a#home{font-weight:600;text-decoration:none}
+.page{margin-block:22px 0}.page h1{font-size:clamp(26px,3.2vw,36px);line-height:1.15;margin-bottom:14px}.page h2{font-size:20px;margin:30px 0 8px}.page .lessons a{overflow-wrap:anywhere}.page>h2:first-child{margin-top:4px}.page .table :is(th,td){overflow-wrap:normal}.page.lesson .table td:first-child{white-space:nowrap}.page .kind{display:inline;font-size:13px;margin-left:8px}
+.begin a.button{padding:12px 24px;font-size:16px}
 .hero button,a.button{font-size:16px;padding:12px 24px}
 #resume{margin-top:12px}
 a.button{display:inline-block;min-height:44px;border-radius:8px;background:var(--accent);color:var(--on-accent);font-weight:600;text-decoration:none}
@@ -501,9 +506,9 @@ dialog .actions{justify-content:end}
 <u style="left:0"></u><u style="left:33.3%"></u><u style="left:42.4%"></u><u style="left:100%"></u>
 <span class="down" style="left:0"><b>₹495</b>Stop: −₹127</span><span class="up" style="left:33.3%">You buy 20 at<b>₹500</b></span><span class="down" style="left:42.4%"><b>₹501.36</b>Breakeven</span><span class="down" style="left:100%"><b>₹510</b>Target: ₹173</span></div></div>
 <div class="actions"><button id="my-plan" class="primary">Open calculator</button></div></article>
-<article class="tool"><h3>IPO research</h3><p>See which IPOs are open and what you’d keep on listing day. Then work through 11 points from the offer document.</p>
-<div class="art"><ul class="points"><li>Revenue growth</li><li>Profit growth</li><li>Operating cash flow</li><li>ROCE and ROE</li><li>Debt levels</li><li>Fresh issue or owners selling</li><li>Price against peers</li><li>Institutional subscription</li><li>Promoter background</li><li>Use of funds</li><li>Business risks</li></ul></div>
-<div class="actions"><button id="my-ipo" class="secondary">Research an IPO</button></div></article>
+<article class="tool"><h3>IPO research</h3><p>See which IPOs are open and what you’d keep on listing day.</p>
+<div class="art"><ul class="points"><li>Price and lot size</li><li>Smallest application</li><li>Total bids</li><li>Bidding dates</li><li>Allotment date</li><li>Listing date</li><li>Result after charges</li><li>Strengths and risks</li><li>Recent listings</li></ul></div>
+<div class="actions"><button id="my-ipo" class="secondary">See IPOs</button></div></article>
 <article class="tool"><h3>Backtest check</h3><p>Six checks on the trade list from any backtesting tool. This is the sample’s result.</p>
 <div class="art"><ul class="checks">
 <li>Enough trades?<b class="warn">Caution</b></li>
@@ -813,7 +818,7 @@ dialog .actions{justify-content:end}
 <section class="panel" id="ipo" hidden>
 <h2 tabindex="-1">IPO research</h2>
 <div id="ipo-picker" hidden>
-<p>Choose an IPO to see its details and fill in the form below.</p>
+<p>Choose an IPO to see its details.</p>
 <p class="privacy" id="ipo-updated"></p>
 <div class="filters"><fieldset class="choice"><legend>Stage</legend><label><input type="radio" name="ipo-stage" value="upcoming">Upcoming <span id="ipo-upcoming-count"></span></label><label><input type="radio" name="ipo-stage" value="open" checked>Open <span id="ipo-open-count"></span></label><label><input type="radio" name="ipo-stage" value="closed">Closed, not listed <span id="ipo-closed-count"></span></label><label><input type="radio" name="ipo-stage" value="listed">Listed <span id="ipo-listed-count"></span></label></fieldset>
 <fieldset class="choice"><legend>Type</legend><label><input type="radio" name="ipo-type" value="" checked>All</label><label><input type="radio" name="ipo-type" value="mainboard">Mainboard</label><label><input type="radio" name="ipo-type" value="sme">SME</label></fieldset></div>
@@ -824,7 +829,7 @@ dialog .actions{justify-content:end}
 <p class="privacy" id="ipo-hint">This list may not include every IPO. Check your broker’s app too. On the last day, bidding ends at 5 pm for individuals in a mainboard IPO and 4 pm in an SME one. Approve the UPI request by 5 pm. Brokers can stop earlier. More bids don’t mean a better company.</p>
 <p class="credit" id="ipo-credit"></p>
 <div id="ipo-card" tabindex="-1" hidden></div></div>
-<h3>Research a company</h3>
+<details id="ipo-own"><summary>Check the financials yourself (optional)</summary>
 <p>Review 11 points from the company’s offer document. Add its Abridged Prospectus to fill in the financials, or enter them yourself. <a href="#learn-ipo">How to read an offer document</a></p>
 <details><summary>Where is the full document (RHP)?</summary>
 <p>Search the company’s name with “RHP” (red herring prospectus) on the <a href="https://www.sebi.gov.in/" target="_blank" rel="noopener noreferrer">SEBI</a>, NSE or <a href="https://www.bseindia.com/" target="_blank" rel="noopener noreferrer">BSE</a> website. Your broker’s IPO page usually links to it too.</p>
@@ -857,6 +862,7 @@ dialog .actions{justify-content:end}
 </details>
 </form>
 <div class="actions"><button type="button" class="primary" id="run-ipo">Create notes</button><button type="button" class="secondary" id="ipo-home">Back</button></div>
+</details>
 <p class="privacy">Grey market premiums aren’t shown. They’re unofficial, and SEBI has warned investors not to rely on them.</p>
 <div class="result" id="ipo-result" hidden>
 <h3 class="verdict" id="ipo-verdict" tabindex="-1"></h3>
@@ -1056,6 +1062,7 @@ dialog .actions{justify-content:end}
 <footer class="soft"><div class="cols">
 <div><h2>Trading Research Lab</h2><p>Trade analysis for Indian equity investors.</p></div>
 <nav aria-label="Tools in the footer"><a href="#trades">Trades</a><a href="#plan">Calculator</a><a href="#backtest">Backtest</a><a href="#ipo">IPOs</a><a href="#replay">Replay</a></nav>
+<nav aria-label="Popular pages"><a href="/groww-charges-calculator">Groww charges</a><a href="/zerodha-charges-calculator">Zerodha charges</a><a href="/groww-vs-zerodha-charges">Groww vs Zerodha</a><a href="/ipo">IPO list</a></nav>
 <nav aria-label="Information"><a href="#learn">Learn</a><a href="#mcp">Use in AI apps</a><a href="#about">About</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a><!-- local tools --></nav>
 </div><div class="legal"><p>Files stay in your browser. The calculator downloads once, when you first open a tool (about 10 MB). Refreshing clears your draft.</p>
 <p>For research and learning only. This is not investment advice, and past results don’t predict future ones.</p></div></footer>
@@ -1068,6 +1075,7 @@ dialog .actions{justify-content:end}
 </form>
 </dialog>
 <script src="https://cdn.jsdelivr.net/npm/pyodide@0.29.0/pyodide.js" integrity="sha384-l95tshxQlbjf4kdyWZf10uUL5Dw8/iN9q16SQ+ttOEWA8SN0cLG6BGDGY17GxToh" crossorigin="anonymous"></script>
+<script src="try.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

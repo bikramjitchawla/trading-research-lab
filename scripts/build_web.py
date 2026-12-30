@@ -16,12 +16,15 @@ import shutil
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import build_pages  # noqa: E402
+
 PACKAGE = ROOT / "src" / "ai_trading_report_card"
 MARKER = ".trading-research-lab-build"
 PYTHON_FILES = ("__init__.py", "contracts.py", "numeric.py", "engine.py", "metrics.py", "report.py", "webapp.py",
                 "browser.py", "trades.py", "trust.py", "plan.py", "ipo.py", "ipo_pdf.py",
                 "vendor/pypdf-7.4.2-py3-none-any.whl", "development-stage.json")
-WEB_FILES = ("index.html", "404.html", "app.js", "theme.js", "keep.json", "icon.svg", "og.png", "fonts/ibm-plex-sans-latin.woff2", "fonts/ibm-plex-sans-latin-ext.woff2",
+WEB_FILES = ("index.html", "404.html", "app.js", "theme.js", "try.js", "keep.json", "icon.svg", "og.png", "fonts/ibm-plex-sans-latin.woff2", "fonts/ibm-plex-sans-latin-ext.woff2",
              "fonts/OFL.txt")
 EXAMPLE_FILES = ("decisions.jsonl", "candles.csv", "config.json")
 
@@ -46,6 +49,9 @@ def build(out):
         shutil.copyfile(ROOT / "examples" / "synthetic" / name, out / "examples" / name)
     shutil.copyfile(ROOT / "examples" / "groww" / "order-history.csv", out / "examples" / "order-history.csv")
     shutil.copyfile(ROOT / "examples" / "strategy" / "strategy-trades.csv", out / "examples" / "strategy-trades.csv")
+    for name, text in build_pages.static_pages().items():
+        (out / name).parent.mkdir(exist_ok=True)
+        (out / name).write_text(text, encoding="utf-8")
     entries = []
     for name in PYTHON_FILES:
         data = (PACKAGE / name).read_bytes()

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "active_stage": "mcp",
+  "active_stage": "pages",
   "note": "Stage checks are cumulative. Later acceptance tests fail until implemented. Update packaged development-stage.json when advancing.",
   "stages": {
     "scaffold": {
@@ -100,6 +100,12 @@
         "test_mcp.py"
       ],
       "description": "M20 read-only MCP calculators for AI apps (R31)"
+    },
+    "pages": {
+      "tests": [
+        "test_pages.py"
+      ],
+      "description": "M21 pages for search engines (R32)"
     }
   },
   "requirements": {
@@ -298,6 +304,15 @@
         "src/ai_trading_report_card/mcp_server.py",
         "api/mcp.py",
         "vercel.json"
+      ]
+    },
+    "R32": {
+      "stage": "pages",
+      "evidence": [
+        "tests/test_pages.py",
+        "scripts/build_pages.py",
+        ".github/workflows/deploy.yml",
+        "scripts/check_trades.cjs"
       ]
     }
   }
