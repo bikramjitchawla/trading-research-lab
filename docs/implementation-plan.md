@@ -103,3 +103,7 @@ Add `scripts/fetch_ipos.py`, a scheduled deploy and an IPO box on the form. Gate
 Add `mcp_server.py` on top of `plan.py` and `ipo.py`, the `api/mcp.py` function and the `/mcp` rewrite. Gate with `python3 scripts/check.py --stage mcp`.
 
 The `#mcp` page, footer link and privacy text explain it to visitors. Still to do by the owner: try it in a real AI app, and set the rate limit from [the decision notes](decisions.md).
+
+## M21 — Pages for search engines (R32)
+
+Add `scripts/build_pages.py`, called by `build_web.py` for fixed pages and by the deploy job for IPO pages. Move the sliders to `web/try.js`, shared by the home and broker pages. Gate with `python3 scripts/check.py --stage pages`.

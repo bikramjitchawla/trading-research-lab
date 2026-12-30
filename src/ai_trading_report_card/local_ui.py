@@ -9,6 +9,7 @@ ASSETS = {
     "/app.js": (WEB / "app.js", "text/javascript"),
     "/theme.js": (WEB / "theme.js", "text/javascript"),
     "/local.js": (WEB / "local.js", "text/javascript"),
+    "/try.js": (WEB / "try.js", "text/javascript"),
     "/keep.json": (WEB / "keep.json", "application/json"),
     "/icon.svg": (WEB / "icon.svg", "image/svg+xml"),
     "/fonts/ibm-plex-sans-latin.woff2": (WEB / "fonts" / "ibm-plex-sans-latin.woff2", "font/woff2"),
@@ -32,7 +33,7 @@ def home(token):
     # Keep a single layout. Local scripts and privacy copy replace the hosted runtime.
     page = (WEB / "index.html").read_text(encoding="utf-8")
     page = "\n".join(line for line in page.splitlines()
-                     if not line.startswith(('<meta http-equiv=', '<script src="https://')))
+                     if not line.startswith(('<meta http-equiv=', '<script src="https://', '<nav aria-label="Popular pages">', '<link rel="canonical"')))
     return (page.replace('<meta name="referrer" content="no-referrer">',
                          f'<meta name="form-token" content="{escape(token)}">')
             .replace('<!-- local navigation -->',

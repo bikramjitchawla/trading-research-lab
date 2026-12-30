@@ -199,3 +199,15 @@ AI apps call tools from their own servers, so the calculators need an address. T
 - The home page opens with something to move instead of a picture. The results are worked out beforehand, because the calculator needs a 10 MB download and asking `/mcp` would send a visitor's choices to a server.
 - The fixed ₹200 example further down the page was removed, because it is now the sliders' starting point.
 - Open IPOs sit second on the home page, because they change daily and give people a reason to return.
+
+## 2026-12-30 — Pages for search engines (R32)
+
+- Pages are written by the build instead of a site framework, so the site stays static and has no new dependency.
+- IPO pages are written after `vercel build`, because the list needs secrets that the build must not see. Their addresses without `.html` are added to Vercel's output settings.
+- Old IPO pages are not kept. An archive would store another service's data for longer than the site shows it.
+- The site has no visitor counting. Google Search Console can show searches and clicks without adding anything to the pages except a proof of ownership.
+
+## 2026-12-30 — The prospectus form is folded away (R30)
+
+- The page kept raising the question “why must I add a PDF?”. It was always optional, but its size said otherwise. It now sits behind one closed line, and a picked IPO shows its summary without it.
+- Company financials stay out of the list. No free source we may show has them. IPO Guru's Basic plan lists financials, but its documented sample shows only assets, so its figures need checking before any switch.

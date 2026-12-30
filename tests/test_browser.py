@@ -128,13 +128,17 @@ class BuildTests(unittest.TestCase):
     def test_ships_exactly_the_expected_files(self):
         self.assertEqual(self.run_build(), 0)
         files = set(self.tree(self.out))
-        expected = {'index.html', '404.html', 'app.js', 'theme.js', 'keep.json', 'icon.svg', 'og.png', 'fonts/ibm-plex-sans-latin.woff2',
+        expected = {'index.html', '404.html', 'app.js', 'theme.js', 'try.js', 'keep.json', 'icon.svg', 'og.png', 'fonts/ibm-plex-sans-latin.woff2',
                     'fonts/ibm-plex-sans-latin-ext.woff2', 'fonts/OFL.txt', 'py/manifest.json', self.build.MARKER}
         expected |= {f'py/ai_trading_report_card/{n}' for n in SHIPPED_PY}
         expected |= {f'examples/{n}' for n in ('decisions.jsonl', 'candles.csv', 'config.json', 'order-history.csv',
                                                'strategy-trades.csv')}
+        expected |= {'try.js', 'page.css', 'robots.txt', 'sitemap.xml', 'ipo.html', 'learn.html', 'groww-charges-calculator.html', 'zerodha-charges-calculator.html',
+                     'groww-vs-zerodha-charges.html'}
+        expected |= {f'learn/{name}.html' for name in ('what-a-share-trade-costs', 'breakeven-and-trade-size', 'win-rate-and-average-win',
+                     'stop-loss-gaps-and-slippage', 'how-to-read-a-backtest', 'how-to-read-an-ipo-document', 'glossary')}
         self.assertEqual(files, expected)
-        self.assertFalse(any('sources' in f or 'groww' in f.lower() or 'test' in f for f in files))
+        self.assertFalse(any('sources' in f or 'groww' in f.lower() or 'test' in f for f in files if not f.endswith('.html')))  # page names may contain these words
 
     def test_home_sliders_match_the_calculator(self):
         spec = importlib.util.spec_from_file_location('make_keep', ROOT / 'scripts/make_keep.py')
@@ -183,13 +187,13 @@ class BuildTests(unittest.TestCase):
         page = (self.out / 'index.html').read_text()
         app = (self.out / 'app.js').read_text()
         scripts = re.findall(r'<script\b[^>]*>', page)
-        self.assertEqual(len(scripts), 3)
+        self.assertEqual(len(scripts), 4)
         self.assertEqual(scripts.pop(0), '<script src="theme.js">')  # before the styles, so nothing flashes
         self.assertLess(page.index('src="theme.js"'), page.index('<style>'))
         self.assertRegex(scripts[0], r'src="https://cdn\.jsdelivr\.net/npm/pyodide@0\.29\.0/pyodide\.js"')
         self.assertRegex(scripts[0], r'integrity="sha384-[A-Za-z0-9+/=]{64}"')
         self.assertIn('crossorigin="anonymous"', scripts[0])
-        self.assertIn('src="app.js"', scripts[1])
+        self.assertEqual(scripts[1:], ['<script src="try.js">', '<script src="app.js">'])  # app.js uses try.js's helpers
         self.assertNotRegex(page, r'<script>\s*\S')  # no inline script
         self.assertIn('https://cdn.jsdelivr.net/npm/pyodide@0.29.0/', app)
         # Every runtime file is pinned, and anything else from another site is refused.
@@ -263,7 +267,6 @@ class BuildTests(unittest.TestCase):
             self.assertAlmostEqual(-500 * (height - zero) / (five - zero), point['net'], delta=2)
 
     def test_home_page_tool_cards_match_the_tools(self):
-        from ai_trading_report_card import ipo
         from ai_trading_report_card.plan import plan_trade
         from ai_trading_report_card.trust import check_trades
         page = (ROOT / 'web/index.html').read_text()
@@ -279,8 +282,15 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(re.findall(r'<li>(.*?)<b class="\w+">(.*?)</b>', listed),
                          [(c['title'], words[c['status']]) for c in result['checks']])
         points = re.findall(r'<li>(.*?)</li>', page[page.index('<ul class="points">'):page.index('id="my-ipo"')])
-        source = (ROOT / 'src/ai_trading_report_card/ipo.py').read_text()
-        self.assertEqual(points, re.findall(r'add\("\w+", "([^"]+)"', source) + [row[0] for row in ipo.READING.values()])
+        # Each fact on the card is one that a picked IPO, or the list of listed ones, really shows.
+        shown = {'Price and lot size': '["Shares in one lot"', 'Smallest application': '["Smallest application"', 'Total bids': '["Total bids"',
+                 'Bidding dates': '["Bidding dates"', 'Allotment date': '["Expected allotment"', 'Listing date': '["Expected listing"',
+                 'Result after charges': 'If you get shares and sell on listing day', 'Strengths and risks': 'Strengths, as summarised',
+                 'Recent listings': 'listed above the issue price'}
+        self.assertEqual(points, list(shown))
+        app = (ROOT / 'web/app.js').read_text()
+        for label in shown.values():
+            self.assertIn(label, app)
 
     def test_lesson_figures_match_the_tools(self):
         from decimal import Decimal as D
@@ -353,7 +363,7 @@ class BuildTests(unittest.TestCase):
         self.assertEqual((report.count('@media (prefers-color-scheme:dark)'), report.count('color-scheme:light dark')), (1, 1))
 
     def test_app_js_never_injects_html(self):
-        app = (ROOT / 'web/app.js').read_text()
+        app = (ROOT / 'web/app.js').read_text() + (ROOT / 'web/try.js').read_text()
         for sink in ('innerHTML', 'outerHTML', 'insertAdjacentHTML', 'document.write', 'eval(', 'new Function'):
             self.assertNotIn(sink, app, sink)
         self.assertIn('textContent', app)

@@ -254,18 +254,9 @@ function syncConfigSource() {
 }
 
 // R23. Every figure and sentence below comes from Python. This code only lays them out.
-const make = (tag, text, className) => {
-  const node = document.createElement(tag);
-  // Keep a minus sign on the same line as its amount.
-  if (text !== undefined) node.textContent = String(text).replaceAll("−₹", "−\u2060₹");
-  if (className) node.className = className;
-  return node;
-};
 const INR = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 const inr = value => value == null ? "–" : INR.format(Math.round(value) || 0).replace("-", "−\u2060");
-const PRICE = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const share = value => value == null ? "–" : `${Math.round(value * 100)}%`;
-const tone = value => value > 0 ? "pos" : value < 0 ? "neg" : "";
 const day = text => new Date(text).toLocaleDateString("en-IN",
   { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 const short = text => new Date(text).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
@@ -346,19 +337,6 @@ function drawCurve(figure, points) {
 // The site's own chart: each charge is a step down from the result before charges to the result after them.
 const COMPACT = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", notation: "compact", maximumFractionDigits: 1 });
 const brief = value => Math.abs(value) < 1e5 ? inr(value) : COMPACT.format(value).replace("-", "−\u2060");
-function stepsOf(total) {
-  const costs = total.costs ? [["Brokerage", total.costs.brokerage], ["Taxes and fees", total.costs.taxes], ["DP charge", total.costs.dp]]
-    : [["Charges", total.charges]];
-  const steps = [{ name: "Before charges", from: 0, to: total.gross, kind: "start", value: total.gross }];
-  for (const [name, cost] of costs) {
-    if (cost > 0) steps.push({ name, from: steps.at(-1).to, to: steps.at(-1).to - cost, kind: "cut", value: -cost });
-  }
-  steps.push({ name: "After charges", from: 0, to: total.net, kind: total.net < 0 ? "loss" : "gain", value: total.net });
-  const edges = steps.flatMap(step => [step.from, step.to]), high = Math.max(...edges), low = Math.min(...edges);
-  const place = value => (high - value) * 100 / (high - low || 1);
-  return { steps, place, zero: place(0) };
-}
-
 function drawSteps(figure, total, title) {
   figure.replaceChildren();
   if (!total) return;
@@ -453,48 +431,6 @@ function drawListings(figure, ipos) {
   }
   figure.replaceChildren(make("h3", `${above} of ${ipos.length} listed above the issue price`), chart,
     make("figcaption", "IPOs in this list from the last 30 days. Past listings don’t predict the next one.", "privacy"));
-}
-
-// The home page sliders only look results up. scripts/make_keep.py wrote them with the charges calculator.
-async function setupTry() {
-  let table;
-  try {
-    const res = await fetch("keep.json", { cache: "no-cache" });
-    table = res.ok && await res.json();
-  } catch { table = null; }
-  if (table?.schema_version !== 1) return void ($("try-form").hidden = true); // The example that is already drawn stays.
-  const money = value => `${value < 0 ? "−\u2060" : ""}₹${Math.abs(value) < 1000 ? PRICE.format(Math.abs(value)) : Math.round(Math.abs(value)).toLocaleString("en-IN")}`;
-  const chosen = name => document.querySelector(`[name=try-${name}]:checked`).value;
-  const update = () => {
-    const value = Number($("try-value").value), rise = Number($("try-rise").value), kind = chosen("kind");
-    const cell = table.results[chosen("broker")][kind][value][rise], { steps, place, zero } = stepsOf({ gross: cell.gross, charges: cell.charges, net: cell.net });
-    for (const [id, text] of [["value", `₹${table.values[value].toLocaleString("en-IN")}`], ["rise", `${table.rises[rise]}%`]]) {
-      $(`try-${id}-text`).value = text;
-      $(`try-${id}`).setAttribute("aria-valuetext", text);
-    }
-    const gain = money(cell.gross).replace(".00", "");
-    $("try-lead").textContent = cell.net < 0 ? "You lose" : "You keep";
-    $("try-net").textContent = money(Math.abs(cell.net));
-    $("try-net").className = tone(cell.net);
-    $("try-note").textContent = cell.net < 0 ? `Charges are more than your ${gain} gain.` : `Charges take ${cell.share}% of your ${gain} gain.`;
-    $("try-costs").textContent = `Brokerage ${money(cell.costs.brokerage)}, taxes and fees ${money(cell.costs.taxes)}${cell.costs.dp ? `, DP charge ${money(cell.costs.dp)}` : ""}.`;
-    const chart = $("try-chart").firstElementChild;
-    chart.setAttribute("aria-label", steps.map(item => `${item.name} ${money(item.value)}`).join(", "));
-    steps.forEach((item, i) => {
-      const column = chart.children[i], bar = column.querySelector("i"), link = column.querySelector("s"), amount = column.querySelector("b");
-      bar.className = item.kind;
-      bar.style.top = `${Math.min(place(item.from), place(item.to))}%`;
-      bar.style.height = `${Math.abs(place(item.from) - place(item.to))}%`;
-      column.querySelector("u").style.top = `${zero}%`;
-      if (link) link.style.top = `${place(item.to)}%`;
-      amount.textContent = money(item.value);
-      if (i === 2) amount.className = tone(item.value);
-    });
-  };
-  $("try-form").oninput = update;
-  $("try-form").onsubmit = event => event.preventDefault();
-  update(); // the browser can restore earlier positions
-  $("try-controls").disabled = false;
 }
 
 function showCards(box, cards) {
@@ -680,6 +616,7 @@ function setupIpoPdf() {
 // R30: open and recently closed IPOs from a dated file published with the site. The local app has no such file, so the box stays hidden.
 async function setupIpoList() {
   let list;
+  $("ipo-own").open = true; // without a list, the form is all there is
   try {
     const res = await fetch("data/ipos.json", { cache: "no-cache" });
     if (!res.ok) return;
@@ -743,6 +680,7 @@ async function setupIpoList() {
       ["Total bids", ipo.bids && `${ipo.bids} times, as of ${time(ipo.seen || list.updated_at)}`]].filter(row => row[1]);
     const more = (title, items) => {
       const box = make("details");
+      box.open = true;
       box.append(make("summary", title), ...items.map(text => make("p", text)));
       return items.length ? [box] : [];
     };
@@ -753,11 +691,10 @@ async function setupIpoList() {
         [`₹${PRICE.format(row.price).replace(".00", "")} (${row.move === 0 ? "issue price" : `${Math.abs(row.move)}% ${row.move > 0 ? "above" : "below"}`})`,
           { money: row.groww }, { money: row.zerodha }]), "What you keep after selling charges, by listing price"),
       make("p", "This is what you’d keep on the smallest application, after selling charges. The listing prices are examples, not predictions.", "privacy")] : [];
-    const help = make("p", "To review the business, add the company’s PDF below, then create your notes. ");
-    if (ipo.document) help.append(link("Open the offer document ↗", ipo.document));
-    const run = make("button", "Create notes", "primary"), other = make("button", "Clear", "secondary");
-    run.type = other.type = "button";
-    run.onclick = () => $("run-ipo").click();
+    const help = ipo.document ? [make("p")] : [];
+    help[0]?.append(link("Open the company’s offer document ↗", ipo.document));
+    const other = make("button", "Close", "secondary");
+    other.type = "button";
     other.onclick = () => {
       const row = [...$("ipo-list").querySelectorAll("button")].find(item => item.dataset.id === chosen.id);
       chosen = null;
@@ -765,10 +702,10 @@ async function setupIpoList() {
       row?.focus();
     };
     const actions = make("div", undefined, "actions");
-    actions.append(run, other);
+    actions.append(other);
     card.replaceChildren(make("h3", ipo.name), table(["Detail", "Value"], rows, `${ipo.name} offer details`), ...results,
       ...more("About the company", ipo.about ? [ipo.about] : []), ...more("Strengths, as summarised by ipoalerts", ipo.strengths),
-      ...more("Risks, as summarised by ipoalerts", ipo.risks), help, actions);
+      ...more("Risks, as summarised by ipoalerts", ipo.risks), ...help, actions);
     card.scrollIntoView({ block: "start" });
     card.focus({ preventScroll: true });
   }
@@ -841,6 +778,7 @@ async function setupIpoList() {
   }
   $("ipo-more").onclick = () => { everything = true; show(); };
   show();
+  $("ipo-own").open = false;
   $("ipo-picker").hidden = false;
 }
 
@@ -1135,7 +1073,6 @@ setupForm("plan", renderPlan);
 setupForm("ipo", renderIpo);
 setupIpoPdf();
 setupIpoList();
-setupTry();
 countIpoFields();
 $("backtest-home").onclick = () => navigate("landing");
 $("backtest-sample").onclick = $("backtest-example").onclick = sampleBacktest;

@@ -15,6 +15,7 @@ Version 0.2 draft. Trading Research Lab helps people explore historical stock pr
 | M17 · R28 | IPO notes from the offer document, without grey market data | Cumulative `ipo` gate and browser smoke test |
 | M18 · R29 | Fill IPO financials from the person’s own Abridged Prospectus PDF | Cumulative `ipopdf` gate and browser smoke test |
 | M19 · R30 | Pick an open IPO from a dated list published with the hosted site | Cumulative `ipolive` gate and browser smoke test |
+| M21 · R32 | Pages that search engines can list, built from existing content | Cumulative `pages` gate and browser smoke test |
 | M20 · R31 | Read-only calculators for AI apps at `/mcp` | Cumulative `mcp` gate; checked at the live address, not yet with a real AI app |
 | Remaining M10–M13 · R19–R22 | Proposed research extensions | Separate data and calculation contracts required before implementation |
 
@@ -390,7 +391,7 @@ Show a board of open and recently closed IPOs. Let a visitor pick one and see it
 
 **Data rules.** Keep only the fields the page shows. Leave out grey market figures, and any sentence that mentions them. Leave out debt issues, logos and media links. An IPO without a usable name, price, lot or dates is skipped, and the page says the list may be incomplete. For an SME issue whose quantity costs above ₹2 lakh, the quantity is the two-lot minimum, so one lot is half. Offer document links are kept only for SEBI and BSE hosts.
 
-**On the page.** Always say that the list may not include every IPO, because the source can miss one. Show when the list was updated and where it came from. When it is older than the latest weekday 10:00 in India, say that it is out of date and point to the broker’s app. Never say that no IPO is open now, only that none was open at the update. Each row shows the company, board, last day, smallest application and total bids. **Open** and **Closed, not listed** are separate, with a filter for mainboard and SME. An IPO moves to closed on its last day at 17:00 in India, or 16:00 for an SME issue (NSE circular NSE/IPO/68604 of 18 June 2025), and leaves after its expected listing day, or after 14 days when none is known. The smallest application, and the results of selling on listing day at both brokers, are worked out by R28 in the deploy job on every deploy, never in JavaScript. They show as soon as an IPO is picked, without the runtime. The rest of the form is in four parts that open and close, each with a count of what is filled. Picking an IPO clears figures from the previous one. Summaries are labelled as the source's own. No rating or suggestion. When the list is missing, the box is hidden and R28 and R29 work as before.
+**On the page.** Always say that the list may not include every IPO, because the source can miss one. Show when the list was updated and where it came from. When it is older than the latest weekday 10:00 in India, say that it is out of date and point to the broker’s app. Never say that no IPO is open now, only that none was open at the update. Each row shows the company, board, last day, smallest application and total bids. **Open** and **Closed, not listed** are separate, with a filter for mainboard and SME. An IPO moves to closed on its last day at 17:00 in India, or 16:00 for an SME issue (NSE circular NSE/IPO/68604 of 18 June 2025), and leaves after its expected listing day, or after 14 days when none is known. The smallest application, and the results of selling on listing day at both brokers, are worked out by R28 in the deploy job on every deploy, never in JavaScript. They show as soon as an IPO is picked, without the runtime. The rest of the form is in four parts that open and close, each with a count of what is filled. Picking an IPO clears figures from the previous one. Summaries are labelled as the source's own. No rating or suggestion. The R28 form and the R29 PDF reader wait behind one closed line under the list, because most visitors only want the facts. When the list is missing, the box is hidden, that line is open and both work as before.
 
 **Charts.** Upcoming, open and closed IPOs share one date scale for bidding, expected allotment and expected listing, eight at most. Listed ones start with how many listed how far from their issue price. A picked IPO draws its Groww results from the table below it. Bids are not drawn, because one very large multiple hides the rest and more bids don’t mean a better company. The home page shows up to four open IPOs, or upcoming ones when none is open, with the same credit. It shows none when the list is out of date.
 
@@ -436,6 +437,20 @@ Left-out `arguments` count as empty, so the tool names the missing fields. A not
 **Privacy.** This code logs nothing and stores nothing. The hosting provider may still record facts about each request, such as time, path and status.
 
 **Acceptance** — Buy 100 at ₹250, same day, target ₹252. Groww: charges ₹56.13, net ₹143.87, breakeven ₹250.57. Zerodha: ₹26.70, ₹173.30, ₹250.27, so Zerodha costs ₹29.43 less. An IPO at ₹265 with a lot of 56 at Groww needs ₹14,840, leaves ₹1,424.20 at a 10% higher listing and loses ₹56.51 at the issue price. Buying 32 at ₹35,085.69 overnight at Zerodha with target ₹35,164.31 earns ₹2,515.84 and costs the same, so the target only just covers the charges.
+
+### R32 — M21 · Pages for search engines
+
+The app is one page, so a search engine has one address to list. Give each calculator, lesson and IPO its own address, title, description and canonical link, and list them all in `sitemap.xml`. `robots.txt` leaves out only `/py/` and `/examples/`.
+
+**One source.** `scripts/build_pages.py` cuts lessons, styles, the rate table and the sliders out of `web/index.html`, reads amounts from `web/keep.json` and IPO facts from `data/ipos.json`. Nothing is written twice, and the build stops if a piece it needs has changed. Pages are plain HTML and follow the hosted security policy. Only the two broker pages run the sliders.
+
+**Addresses.** `/groww-charges-calculator`, `/zerodha-charges-calculator`, `/groww-vs-zerodha-charges`, `/learn` with seven lessons, `/ipo` and `/ipo/NAME`. An IPO's address comes from its name without “Limited”, so it stays the same when the source changes after listing. A tool opens on the home page.
+
+**IPO pages.** The deploy job writes them after the IPO list, on every deploy, for open, upcoming and closed IPOs and those listed in the last 30 days. They show the same facts, credit and time as R30, with full dates and never “today”, because a page can be read later. Source summaries are left out. No grey market figure, rating or suggestion. A page disappears when its IPO leaves the list. Without a list, `/ipo` says so. A problem here never stops a deploy.
+
+**Limits.** No page is made for a search phrase alone: each has its own content. The local app has none of these pages.
+
+**Acceptance** — The Zerodha page opens at ₹173.30 kept of ₹200.00, with ₹26.70 of charges (13%). “A & B (India) Limited” becomes `/ipo/a-and-b`.
 
 ## Platform release checks
 

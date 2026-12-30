@@ -29,7 +29,7 @@ const type = file => types[path.extname(file)] || "application/octet-stream";
 
 async function main() {
   const server = http.createServer((req, res) => {
-    const file = path.join(root, path.normalize(new URL(req.url, "http://x").pathname));
+    const file = path.join(root, path.normalize(new URL(req.url, "http://x").pathname.replace(/^\/$/, "/index.html")));
     if (!file.startsWith(root + path.sep) || !fs.existsSync(file)) return res.writeHead(404).end();
     res.setHeader("Content-Type", type(file));
     res.end(fs.readFileSync(file));
@@ -94,6 +94,8 @@ async function main() {
         await fits();
       }
       await page.click('#menu >> text="IPOs"');
+      assert(await page.isHidden("#ipo-form")); // the form waits behind one line
+      await page.click("#ipo-own > summary");
       await page.fill("#ipo-form [name=price]", "77");
       await page.click('#menu >> text="Trades"');
       await page.click('#menu >> text="IPOs"');
@@ -264,7 +266,7 @@ async function main() {
       await page.click("#my-ipo");
       await fits();
       await shot("ipo-form");
-      const openParts = () => page.evaluate(() => { for (const part of document.querySelectorAll("#ipo-form .part")) part.open = true; });
+      const openParts = () => page.evaluate(() => { for (const part of document.querySelectorAll("#ipo-own, #ipo-form .part")) part.open = true; });
       await openParts();
       await page.click("#run-ipo");
       await page.waitForSelector("#error:visible");
@@ -343,7 +345,7 @@ async function main() {
       assert.equal(await page.locator("#ipo-card .outcomes .lane").count(), 2);
       await fits();
       await shot("ipo-pick");
-      await page.click("#ipo-card .primary");
+      await page.click("#run-ipo");
       await done("ipo-result");
       assert.match(await page.locator("#ipo-cards").innerText(), /14,910/);
       await page.setInputFiles("#ipo-pdf", { name: "example.pdf", mimeType: "application/pdf", buffer: PDF });
@@ -400,6 +402,33 @@ async function main() {
       if (shots && now.endsWith("05:30:00Z") && updated.startsWith("2026-12-26")) await page.screenshot({ path: path.join(shots, "ipo-old.png") });
       await page.close();
     }
+    // R32: the broker pages start at their own broker, and every page fits a phone and a desktop.
+    for (const [width, scheme] of [[1280, "light"], [360, "dark"]]) {
+      const page = await browser.newPage({ viewport: { width, height: 800 }, colorScheme: scheme });
+      const problems = [];
+      page.on("pageerror", error => problems.push(String(error)));
+      const site = `http://127.0.0.1:${server.address().port}`;
+      const files = fs.readdirSync(root).filter(name => name.endsWith(".html") && !["index.html", "404.html"].includes(name))
+        .concat(fs.readdirSync(path.join(root, "learn")).map(name => `learn/${name}`));
+      assert.equal(files.length, 12);
+      for (const file of files) {
+        await page.goto(`${site}/${file}`);
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), file);
+        assert.equal(await page.locator("h1").count(), 1);
+        if (shots) await page.screenshot({ path: path.join(shots, `page-${file.replace("/", "-")}-${width}.png`), fullPage: true });
+      }
+      await page.goto(`${site}/zerodha-charges-calculator.html`);
+      await page.waitForSelector("#try-controls:enabled");
+      assert.match(await page.innerText("#try-result"), /You keep ₹173\.30/);
+      await page.check("[name=try-kind][value=delivery]");
+      assert.match(await page.innerText("#try-result"), /You keep ₹128\.83/);
+      await page.click("#theme");
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), scheme === "dark" ? "light" : "dark");
+      await page.click(".begin a.button");
+      await page.waitForSelector("#plan:visible");
+      assert.deepEqual(problems, []);
+      await page.close();
+    }
     if (runtime) {
       // The menu works while the calculator loads. Leaving drops the calculation, and its result never appears.
       const slow = await browser.newPage({ viewport: { width: 360, height: 780 } });
@@ -442,7 +471,7 @@ async function main() {
         await page.close();
       }
     }
-    console.log("R23–R30 journeys passed at 1280 and 360 px, light and dark.");
+    console.log("R23–R32 journeys passed at 1280 and 360 px, light and dark.");
   } finally {
     await browser.close();
     server.close();
