@@ -10,7 +10,7 @@ const IPO = { id: "example-foods", name: "Example Foods Limited", board: "mainbo
   opens: "2026-12-22", closes: "2099-12-24", lists: "2099-12-30", bids: "1.07", about: "Makes <b>snacks</b>.", strengths: ["Known brand"],
   risks: ["Few customers"], document: "https://www.sebi.gov.in/filings/example.html" };
 const IPOS = { schema_version: 1, source: "ipoalerts", updated_at: "2026-12-24T05:17:00Z", complete: true,
-  ipos: [{ ...IPO, least: "14910" }, { ...IPO, id: "small", name: "Small Tools Limited", board: "sme", price_low: "102", price: "108", lot: "1200", least: "259200", bids: "41.30" },
+  ipos: [{ ...IPO, least: "14910", result: [{ move: 0, price: 142, groww: -56.5, zerodha: -30.7 }, { move: 10, price: 156.2, groww: 1431.1, zerodha: 1458.6 }] }, { ...IPO, id: "small", name: "Small Tools Limited", board: "sme", price_low: "102", price: "108", lot: "1200", least: "259200", bids: "41.30" },
     { ...IPO, id: "closed", name: "Closed Limited", closes: "2026-01-01", bids: "3.10", seen: "2026-01-01T09:40:00Z" },
     { ...IPO, id: "listed", name: "Listed Limited", closes: "2026-01-01", lists: "2026-01-06" }] };
 const PDF = require("node:child_process").execFileSync("python3", ["-c", "import sys; sys.path[:0] = ['src', 'tests']; "
@@ -241,6 +241,8 @@ async function main() {
       await page.click("#my-ipo");
       await fits();
       await shot("ipo-form");
+      const openParts = () => page.evaluate(() => { for (const part of document.querySelectorAll("#ipo-form .part")) part.open = true; });
+      await openParts();
       await page.click("#run-ipo");
       await page.waitForSelector("#error:visible");
       assert.match(await page.locator("#error").innerText(), /Enter the issue price/);
@@ -295,6 +297,10 @@ async function main() {
       assert.equal(await page.locator("#ipo-list [aria-pressed=true]").count(), 1);
       assert.equal(await page.inputValue("#ipo-form [name=price]"), "142");
       assert.equal(await page.inputValue("#ipo-form [name=revenue]"), "");
+      // Listing results need no calculation here, and the filled part closes itself.
+      assert.match(await page.innerText("#ipo-card"), /₹156\.20 \(10% above\)\s+₹1,431\s+₹1,459/);
+      assert.equal(await page.locator("#ipo-offer").evaluate(part => part.open), false);
+      assert.equal(await page.innerText("#ipo-offer .count"), "3 of 6 filled");
       assert.match(await page.locator("#ipo-card").innerText(), /₹134 to ₹142[\s\S]*1\.07 times/);
       assert.equal(await page.locator("#ipo-card b").count(), 0);
       await fits();
@@ -344,6 +350,30 @@ async function main() {
       await page.close();
     }
     if (runtime) {
+      // The menu works while the calculator loads. Leaving drops the calculation, and its result never appears.
+      const slow = await browser.newPage({ viewport: { width: 360, height: 780 } });
+      let release;
+      const held = new Promise(resolve => { release = resolve; });
+      await slow.route("https://cdn.jsdelivr.net/**", async route => {
+        const file = path.join(runtime, path.basename(new URL(route.request().url()).pathname));
+        if (file.endsWith(".wasm")) await held;
+        return fs.existsSync(file) ? route.fulfill({ body: fs.readFileSync(file), contentType: type(file), headers: { "Access-Control-Allow-Origin": "*" } }) : route.abort();
+      });
+      await slow.goto(`http://127.0.0.1:${server.address().port}/index.html`);
+      await slow.click("#trades-sample");
+      await slow.waitForSelector("#status.loading");
+      assert.match(await slow.innerText("#status"), /You can keep using the menu/);
+      if (shots) await slow.screenshot({ path: path.join(shots, "loading.png") });
+      await slow.click('#menu >> text="Calculator"');
+      assert(await slow.isVisible("#plan"));
+      assert.equal(await slow.locator("#status.loading").count(), 0);
+      for (const [name, value] of [["entry", "500"], ["quantity", "20"]]) await slow.fill(`#plan-form [name=${name}]`, value);
+      release();
+      await slow.click("#run-plan");
+      await slow.waitForSelector("#plan-result:visible, #error:visible", { timeout: 65000 });
+      assert.equal(await slow.innerText("#plan-verdict"), "Breakeven: ₹501.36");
+      assert(await slow.isHidden("#trade-results"));
+      await slow.close();
       for (const bad of ["pyodide.asm.js", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"]) {
         const page = await browser.newPage();
         await page.route("https://cdn.jsdelivr.net/**", route => {

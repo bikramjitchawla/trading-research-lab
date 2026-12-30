@@ -158,6 +158,12 @@ class RunTests(unittest.TestCase):
             fetch_ipos.clean(item(slug="odd", priceRange="5000", minQty=105))]}
         data, _ = self.run_it(server([], live))  # an ordinary deploy fills it in for a list that has none
         self.assertEqual([i["least"] for i in data["ipos"]], ["14910", "259200", ""])
+        # The listing-day results are the R28 rows, for both brokers.
+        form = {"board": "mainboard", "price": "142", "lot": "105"}
+        rows = {b: json.loads(json.dumps(review_ipo({**form, "broker": b})["listing"])) for b in ("groww", "zerodha")}
+        self.assertEqual(data["ipos"][0]["result"], [{"move": g["move"], "price": g["price"], "groww": g["net"], "zerodha": z["net"]}
+                                                     for g, z in zip(rows["groww"], rows["zerodha"])])
+        self.assertEqual(data["ipos"][2]["result"], [])
 
     def test_key_never_follows_a_redirect(self):
         self.assertIsNone(fetch_ipos._NoRedirect().redirect_request(None, None, 302, "", {}, "https://example.com"))

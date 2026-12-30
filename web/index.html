@@ -79,7 +79,7 @@ iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:8px;bac
 .filters input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
 .filters label:hover{background:var(--tint)}.filters label:has(:checked){border-color:var(--accent);background:var(--tint);color:var(--accent);font-weight:600}
 .filters label:has(:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
-#ipo-card .table td{white-space:normal}
+#ipo-card .table td{white-space:normal}#ipo-card .table td.pos,#ipo-card .table td.neg{white-space:nowrap}
 #ipo-list{list-style:none;margin:14px 0 0;padding:0;border-bottom:1px solid var(--line)}#ipo-list li{border-top:1px solid var(--line)}
 #ipo-list button{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 20px;width:100%;min-height:0;padding:14px 12px;border:0;border-radius:0;background:transparent;color:var(--fg);font-weight:400;text-align:left}
 #ipo-list button:hover{background:var(--tint)}#ipo-list button[aria-pressed=true]{background:var(--tint);box-shadow:inset 0 0 0 2px var(--accent)}
@@ -89,6 +89,8 @@ iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:8px;bac
 #ipo-card{scroll-margin-top:12px;overflow-wrap:anywhere;margin-top:22px}
 #ipo-card a,#ipo-updated a{color:var(--accent)}
 #ipo .actions + .privacy{margin-top:14px}
+.part{border-top:1px solid var(--line)}.part:last-of-type{border-bottom:1px solid var(--line)}.part .count{float:right;font-weight:400;font-size:13.5px;color:var(--muted);line-height:23px}.part[open]{padding-bottom:12px}
+h4{font-size:15px;font-weight:600;margin:20px 0 4px}
 #ipo .tick{align-items:flex-start;padding:8px 0}
 .share canvas{display:block;width:min(100%,420px);height:auto;border:1px solid var(--line);margin:8px 0}
 .tick{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
@@ -519,7 +521,7 @@ dialog .actions{justify-content:end}
 <details><summary>Which files can I use?</summary><p>Trade review reads the stocks order history from Groww and the equity tradebook from Zerodha. Backtest check reads a trade list from any tool, once its columns match the template.</p></details>
 <details><summary>Does the site recommend shares or IPOs?</summary><p>No. It reports facts and points out what to look into. It doesn’t say whether to buy, sell or apply.</p></details>
 <details><summary>Can I use the calculators in Claude or ChatGPT?</summary><p>Yes, for trade charges, comparing brokers and IPO listing results. <a href="#mcp">See how to add them</a>.</p></details>
-<details><summary>Why is the first result slower?</summary><p>Your browser downloads the calculation engine once, about 10 MB. Later results take a few seconds or less.</p></details>
+<details><summary>Why is the first result slower?</summary><p>Your browser downloads the calculator once, about 10 MB, when you first open a tool. You can keep using the menu while it loads.</p></details>
 </div></section>
 <section class="closing" aria-labelledby="closing-title"><div><h2 id="closing-title">Start with last month’s trades</h2><p>Download your order file from Groww or Zerodha. We show you where to find it.</p></div><a class="button" href="#trades">Review my trades</a></section>
 </div>
@@ -820,15 +822,23 @@ dialog .actions{justify-content:end}
 <p>SEBI lists mainboard IPOs. SME documents are on the exchange websites and may not be readable here.</p></details>
 <input type="hidden" name="pdf_figures">
 <div class="notes" id="ipo-read" tabindex="-1" hidden></div>
+<p class="privacy" id="ipo-parts-hint">Everything below is optional except the price and lot size. Empty points stay on your list as “Still to do”.</p>
+<details class="part" id="ipo-offer" open><summary>The offer<span class="count"></span></summary>
 <fieldset class="choice"><legend>Type of IPO</legend><label><input type="radio" name="board" value="mainboard" checked> Mainboard</label><label><input type="radio" name="board" value="sme"> SME</label></fieldset>
 <fieldset class="choice"><legend>Broker, for selling charges</legend><label><input type="radio" name="broker" value="groww" checked> Groww</label><label><input type="radio" name="broker" value="zerodha"> Zerodha</label></fieldset>
-<h3>The offer</h3><div class="grid"><label>Issue price, upper end (₹)<input type="text" name="price" inputmode="decimal" autocomplete="off" placeholder="142"></label><label>Shares in one lot<input type="text" name="lot" inputmode="decimal" autocomplete="off" placeholder="105"></label><label>Total issue size (₹ crore)<input type="text" name="issue" inputmode="decimal" autocomplete="off"></label><label>Offer for sale part (₹ crore)<input type="text" name="ofs" inputmode="decimal" autocomplete="off"></label><label>Shares after the issue (crore)<input type="text" name="shares" inputmode="decimal" autocomplete="off"></label><label>Average P/E of similar companies<input type="text" name="peer_pe" inputmode="decimal" autocomplete="off"></label></div>
-<h3>The business, in ₹ crore</h3><div class="grid"><label>Revenue, latest year<input type="text" name="revenue" inputmode="decimal" autocomplete="off"></label><label>Revenue, year before<input type="text" name="revenue_before" inputmode="decimal" autocomplete="off"></label><label>Profit after tax, latest year<input type="text" name="profit" inputmode="decimal" autocomplete="off"></label><label>Profit after tax, year before<input type="text" name="profit_before" inputmode="decimal" autocomplete="off"></label><label>Operating cash flow, latest year<input type="text" name="cash" inputmode="decimal" autocomplete="off"></label><label>Net worth<input type="text" name="net_worth" inputmode="decimal" autocomplete="off"></label><label>Total borrowings<input type="text" name="debt" inputmode="decimal" autocomplete="off"></label><label>ROCE (%)<input type="text" name="roce" inputmode="decimal" autocomplete="off"></label></div>
-<h3>Bids so far, in times</h3><div class="grid"><label>Institutions (QIB)<input type="text" name="qib" inputmode="decimal" autocomplete="off"></label><label>Individuals (retail)<input type="text" name="individual" inputmode="decimal" autocomplete="off"></label></div>
-<h3>Reading checklist</h3>
+<div class="grid"><label>Issue price, upper end (₹)<input type="text" name="price" inputmode="decimal" autocomplete="off" placeholder="142"></label><label>Shares in one lot<input type="text" name="lot" inputmode="decimal" autocomplete="off" placeholder="105"></label><label>Total issue size (₹ crore)<input type="text" name="issue" inputmode="decimal" autocomplete="off"></label><label>Offer for sale part (₹ crore)<input type="text" name="ofs" inputmode="decimal" autocomplete="off"></label><label>Shares after the issue (crore)<input type="text" name="shares" inputmode="decimal" autocomplete="off"></label><label>Average P/E of similar companies<input type="text" name="peer_pe" inputmode="decimal" autocomplete="off"></label></div>
+</details>
+<details class="part"><summary>The business, in ₹ crore<span class="count"></span></summary>
+<div class="grid"><label>Revenue, latest year<input type="text" name="revenue" inputmode="decimal" autocomplete="off"></label><label>Revenue, year before<input type="text" name="revenue_before" inputmode="decimal" autocomplete="off"></label><label>Profit after tax, latest year<input type="text" name="profit" inputmode="decimal" autocomplete="off"></label><label>Profit after tax, year before<input type="text" name="profit_before" inputmode="decimal" autocomplete="off"></label><label>Operating cash flow, latest year<input type="text" name="cash" inputmode="decimal" autocomplete="off"></label><label>Net worth<input type="text" name="net_worth" inputmode="decimal" autocomplete="off"></label><label>Total borrowings<input type="text" name="debt" inputmode="decimal" autocomplete="off"></label><label>ROCE (%)<input type="text" name="roce" inputmode="decimal" autocomplete="off"></label></div>
+</details>
+<details class="part"><summary>Bids so far, in times<span class="count"></span></summary>
+<div class="grid"><label>Institutions (QIB)<input type="text" name="qib" inputmode="decimal" autocomplete="off"></label><label>Individuals (retail)<input type="text" name="individual" inputmode="decimal" autocomplete="off"></label></div>
+</details>
+<details class="part"><summary>Reading checklist<span class="count"></span></summary>
 <label class="tick"><input type="checkbox" name="promoters"> <span><strong>Promoter background</strong><small>Past record, court cases, pledged shares and deals with their own companies</small></span></label>
 <label class="tick"><input type="checkbox" name="funds"> <span><strong>Use of funds</strong><small>Growth, repaying loans, or vague ‘general corporate purposes’</small></span></label>
 <label class="tick"><input type="checkbox" name="risks"> <span><strong>Business risks</strong><small>Few customers or suppliers, unpaid dues, anything that could stop the business</small></span></label>
+</details>
 </form>
 <div class="actions"><button type="button" class="primary" id="run-ipo">Create notes</button><button type="button" class="secondary" id="ipo-home">Back</button></div>
 <p class="privacy">Grey market premiums aren’t shown. They’re unofficial, and SEBI has warned investors not to rely on them.</p>
@@ -1031,7 +1041,7 @@ dialog .actions{justify-content:end}
 <div><h2>Trading Research Lab</h2><p>Trade analysis for Indian equity investors.</p></div>
 <nav aria-label="Tools in the footer"><a href="#trades">Trades</a><a href="#plan">Calculator</a><a href="#backtest">Backtest</a><a href="#ipo">IPOs</a><a href="#replay">Replay</a></nav>
 <nav aria-label="Information"><a href="#learn">Learn</a><a href="#mcp">Use in AI apps</a><a href="#about">About</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a><!-- local tools --></nav>
-</div><div class="legal"><p>Files stay in your browser. The first analysis downloads the Python runtime (about 10 MB). Refreshing clears your draft.</p>
+</div><div class="legal"><p>Files stay in your browser. The calculator downloads once, when you first open a tool (about 10 MB). Refreshing clears your draft.</p>
 <p>For research and learning only. This is not investment advice, and past results don’t predict future ones.</p></div></footer>
 <dialog id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-note">
 <h2 id="reset-title">Discard this draft?</h2>
