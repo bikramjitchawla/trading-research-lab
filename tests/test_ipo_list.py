@@ -135,6 +135,30 @@ class RunTests(unittest.TestCase):
         self.assertEqual(self.run_it(server([item()]))[0]["ipos"][0]["id"], "example-foods")  # first deploy with a key
         self.assertIsNone(self.run_it(server([item()]), "--fetch", key="")[0])
 
+    def test_closed_ipos_stay_until_their_listing_day(self):
+        old = lambda slug, **change: {**fetch_ipos.clean(item(slug=slug, **change)), "bids": "3.10"}
+        live = {"schema_version": 1, "updated_at": "2026-12-23T09:40:00Z", "complete": True, "ipos": [
+            old("waiting", endDate="2026-12-23"), old("lists-today", endDate="2026-12-22", listingDate="2026-12-24"),
+            old("listed", endDate="2026-12-22", listingDate="2026-12-23"), old("no-date", endDate="2026-12-22", listingDate=None),
+            old("example-foods"), old("withdrawn", endDate="2026-12-28")]}
+        data, _ = self.run_it(server([item()], live), "--fetch")
+        self.assertEqual([i["id"] for i in data["ipos"]], ["example-foods", "waiting", "lists-today", "no-date"])
+        fresh, waiting = data["ipos"][:2]
+        self.assertEqual((fresh["bids"], "seen" in fresh), ("1.07", False))
+        self.assertEqual((waiting["bids"], waiting["seen"]), ("3.10", "2026-12-23T09:40:00Z"))
+        # A later update keeps the time at which the bids were really seen.
+        again = fetch_ipos.keep_closed(data, {"ipos": []}, NOW)
+        self.assertEqual({i["id"]: i.get("seen") for i in again["ipos"]}["waiting"], "2026-12-23T09:40:00Z")
+        ancient = {**live, "ipos": [old("no-date", startDate="2026-12-01", endDate="2026-12-09", listingDate=None)]}
+        self.assertEqual(fetch_ipos.keep_closed(ancient, {"ipos": []}, NOW)["ipos"], [])
+
+    def test_smallest_application_comes_from_the_calculator(self):
+        live = {"schema_version": 1, "updated_at": "2026-12-23T10:17:00Z", "complete": True, "ipos": [
+            fetch_ipos.clean(item()), fetch_ipos.clean(item(slug="small", type="SME", priceRange="102-108", minQty=2400)),
+            fetch_ipos.clean(item(slug="odd", priceRange="5000", minQty=105))]}
+        data, _ = self.run_it(server([], live))  # an ordinary deploy fills it in for a list that has none
+        self.assertEqual([i["least"] for i in data["ipos"]], ["14910", "259200", ""])
+
     def test_key_never_follows_a_redirect(self):
         self.assertIsNone(fetch_ipos._NoRedirect().redirect_request(None, None, 302, "", {}, "https://example.com"))
 

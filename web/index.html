@@ -74,8 +74,19 @@ iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:8px;bac
 #ipo details a{color:var(--accent)}
 #ipo-read{margin:18px 0;scroll-margin-top:12px}
 #ipo-picker{margin:18px 0}
-#ipo-pick{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px 10px;border:1px solid var(--field);border-radius:8px;background:var(--panel);color:var(--fg);font:inherit;font-size:16px;text-overflow:ellipsis}
-#ipo-card{scroll-margin-top:12px;overflow-wrap:anywhere}
+.filters{display:flex;flex-wrap:wrap;gap:4px 32px;margin-top:16px}.filters .choice{gap:6px;margin:0}
+.filters label{position:relative;min-height:44px;padding:8px 14px;gap:5px;border:1px solid var(--line);border-radius:8px;font-size:14.5px}
+.filters input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.filters label:hover{background:var(--tint)}.filters label:has(:checked){border-color:var(--accent);background:var(--tint);color:var(--accent);font-weight:600}
+.filters label:has(:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
+#ipo-card .table td{white-space:normal}
+#ipo-list{list-style:none;margin:14px 0 0;padding:0;border-bottom:1px solid var(--line)}#ipo-list li{border-top:1px solid var(--line)}
+#ipo-list button{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 20px;width:100%;min-height:0;padding:14px 12px;border:0;border-radius:0;background:transparent;color:var(--fg);font-weight:400;text-align:left}
+#ipo-list button:hover{background:var(--tint)}#ipo-list button[aria-pressed=true]{background:var(--tint);box-shadow:inset 0 0 0 2px var(--accent)}
+#ipo-list strong{font-size:16px;font-weight:600}#ipo-list small{font-size:13.5px;color:var(--muted)}#ipo-list .kind{margin-left:8px;font-size:13px;color:var(--muted)}
+#ipo-list .bids{text-align:right;font-variant-numeric:tabular-nums}#ipo-list .bids strong,#ipo-list .bids small{display:block}
+#ipo-none{padding:14px 0;margin:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}#ipo-hint{margin-top:12px}
+#ipo-card{scroll-margin-top:12px;overflow-wrap:anywhere;margin-top:22px}
 #ipo-card a,#ipo-updated a{color:var(--accent)}
 #ipo .actions + .privacy{margin-top:14px}
 #ipo .tick{align-items:flex-start;padding:8px 0}
@@ -786,10 +797,17 @@ dialog .actions{justify-content:end}
 </section>
 <section class="panel" id="ipo" hidden>
 <h2 tabindex="-1">IPO research</h2>
-<p>Review 11 points from the company’s offer document. Add its Abridged Prospectus to fill in the financials, or enter them yourself. <a href="#learn-ipo">How to read an offer document</a></p>
-<div id="ipo-picker" hidden><label>Pick an open IPO<select id="ipo-pick"><option value="">Choose an IPO</option></select></label>
+<div id="ipo-picker" hidden>
+<p>Choose an IPO to see its details and fill in the form below.</p>
 <p class="privacy" id="ipo-updated"></p>
+<div class="filters"><fieldset class="choice"><legend>Bidding</legend><label><input type="radio" name="ipo-stage" value="open" checked>Open <span id="ipo-open-count"></span></label><label><input type="radio" name="ipo-stage" value="closed">Closed, not listed <span id="ipo-closed-count"></span></label></fieldset>
+<fieldset class="choice"><legend>Type</legend><label><input type="radio" name="ipo-type" value="" checked>All</label><label><input type="radio" name="ipo-type" value="mainboard">Mainboard</label><label><input type="radio" name="ipo-type" value="sme">SME</label></fieldset></div>
+<ul id="ipo-list" aria-label="IPOs"></ul>
+<p id="ipo-none" hidden></p>
+<p class="privacy" id="ipo-hint">Bidding usually ends at 5 pm on the last day, and brokers can stop earlier. More bids don’t mean a better company.</p>
 <div id="ipo-card" tabindex="-1" hidden></div></div>
+<h3>Research a company</h3>
+<p>Review 11 points from the company’s offer document. Add its Abridged Prospectus to fill in the financials, or enter them yourself. <a href="#learn-ipo">How to read an offer document</a></p>
 <details><summary>Where is the full document (RHP)?</summary>
 <p>Search the company’s name with “RHP” (red herring prospectus) on the <a href="https://www.sebi.gov.in/" target="_blank" rel="noopener noreferrer">SEBI</a>, NSE or <a href="https://www.bseindia.com/" target="_blank" rel="noopener noreferrer">BSE</a> website. Your broker’s IPO page usually links to it too.</p>
 <p>Check the units. Many documents use ₹ lakh or ₹ million. ₹100 lakh is ₹1 crore, and ₹10 million is ₹1 crore.</p></details>

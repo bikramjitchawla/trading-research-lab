@@ -10,7 +10,9 @@ const IPO = { id: "example-foods", name: "Example Foods Limited", board: "mainbo
   opens: "2026-12-22", closes: "2099-12-24", lists: "2099-12-30", bids: "1.07", about: "Makes <b>snacks</b>.", strengths: ["Known brand"],
   risks: ["Few customers"], document: "https://www.sebi.gov.in/filings/example.html" };
 const IPOS = { schema_version: 1, source: "ipoalerts", updated_at: "2026-12-24T05:17:00Z", complete: true,
-  ipos: [IPO, { ...IPO, id: "closed", name: "Closed Limited", closes: "2026-01-01" }] };
+  ipos: [{ ...IPO, least: "14910" }, { ...IPO, id: "small", name: "Small Tools Limited", board: "sme", price_low: "102", price: "108", lot: "1200", least: "259200", bids: "41.30" },
+    { ...IPO, id: "closed", name: "Closed Limited", closes: "2026-01-01", bids: "3.10", seen: "2026-01-01T09:40:00Z" },
+    { ...IPO, id: "listed", name: "Listed Limited", closes: "2026-01-01", lists: "2026-01-06" }] };
 const PDF = require("node:child_process").execFileSync("python3", ["-c", "import sys; sys.path[:0] = ['src', 'tests']; "
   + "import test_ipo_pdf as t; sys.stdout.buffer.write(t.pdf([t.PLAIN]))"], { cwd: require("node:path").join(__dirname, "..") });
 
@@ -274,8 +276,23 @@ async function main() {
       assert(await page.isHidden("#ipo-read"));
       // R30: pick from the published list. Closed issues are not offered, and old figures are cleared.
       await page.fill("#ipo-form [name=revenue]", "999");
-      assert.equal(await page.locator("#ipo-pick option").count(), 2);
-      await page.selectOption("#ipo-pick", "example-foods");
+      const names = () => page.locator("#ipo-list li button > span:first-child > strong").allInnerTexts();
+      assert.deepEqual(await names(), ["Example Foods Limited", "Small Tools Limited"]);
+      await shot("ipo-board");
+      await page.check("[name=ipo-type][value=sme]");
+      assert.deepEqual(await names(), ["Small Tools Limited"]);
+      assert.match(await page.innerText("#ipo-list"), /minimum ₹2,59,200/);
+      await page.check("[name=ipo-stage][value=closed]");
+      assert.equal(await page.innerText("#ipo-none"), "None of this type in the list.");
+      await page.check('[name=ipo-type][value=""]');
+      assert.deepEqual(await names(), ["Closed Limited"]);
+      assert.match(await page.innerText("#ipo-list"), /Expected to list 30 Dec/);
+      await page.click("#ipo-list button");
+      assert.match(await page.innerText("#ipo-card"), /3\.10 times, as of 1 Jan/);
+      await page.check("[name=ipo-stage][value=open]");
+      await fits();
+      await page.click('#ipo-list button[data-id="example-foods"]');
+      assert.equal(await page.locator("#ipo-list [aria-pressed=true]").count(), 1);
       assert.equal(await page.inputValue("#ipo-form [name=price]"), "142");
       assert.equal(await page.inputValue("#ipo-form [name=revenue]"), "");
       assert.match(await page.locator("#ipo-card").innerText(), /₹134 to ₹142[\s\S]*1\.07 times/);
@@ -288,7 +305,7 @@ async function main() {
       await page.setInputFiles("#ipo-pdf", { name: "example.pdf", mimeType: "application/pdf", buffer: PDF });
       await page.waitForSelector("#ipo-read:visible");
       assert.equal(await page.inputValue("#ipo-form [name=price]"), "142");
-      await page.selectOption("#ipo-pick", "");
+      await page.click("#ipo-card .secondary");
       assert(await page.isHidden("#ipo-card"));
       assert(await page.isHidden("#ipo-read"));
       assert.equal(await page.inputValue("#ipo-form [name=revenue]"), "");
@@ -313,6 +330,16 @@ async function main() {
       await page.goto(`http://127.0.0.1:${server.address().port}/index.html#ipo`);
       await page.waitForFunction(() => document.getElementById("ipo-updated").textContent);
       assert.match(await page.innerText("#ipo-updated"), expected, now);
+      // Bidding ends at 5 pm in India, so the same IPO moves to the other group.
+      if (now === "2026-12-28T05:30:00Z" && ipos.length) for (const [at, stage, text] of [["11:29", "open", /Closes today/], ["11:31", "closed", /Expected to list 30 Dec/]]) {
+        await page.clock.setFixedTime(new Date(`2026-12-28T${at}:00Z`));
+        await page.unroute("**/data/ipos.json");
+        await page.route("**/data/ipos.json", route => route.fulfill({ json: { ...IPOS, updated_at: updated, ipos: [{ ...IPO, closes: "2026-12-28", lists: "2026-12-30" }] } }));
+        await page.reload();
+        await page.waitForFunction(() => document.getElementById("ipo-updated").textContent);
+        await page.check(`[name=ipo-stage][value=${stage}]`);
+        assert.match(await page.innerText("#ipo-list"), text);
+      }
       if (shots && now.endsWith("05:30:00Z") && updated.startsWith("2026-12-26")) await page.screenshot({ path: path.join(shots, "ipo-old.png") });
       await page.close();
     }

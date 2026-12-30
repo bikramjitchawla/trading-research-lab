@@ -374,7 +374,7 @@ Fill the R28 financials from an Abridged Prospectus the person downloads and cho
 
 ### R30 — M19 · Open IPO list on the hosted site
 
-Let a visitor pick an open IPO and see its price band, lot size, issue size, dates, total bids and a short summary of the company. Price, lot, issue size and board fill the R28 form. Financials still come from R29 or typing.
+Show a board of open and recently closed IPOs. Let a visitor pick one and see its price band, lot size, issue size, dates, total bids and a short summary of the company. Price, lot, issue size and board fill the R28 form. Financials still come from R29 or typing.
 
 **Source.** ipoalerts, whose terms allow showing the data to visitors on a website. The site stays static. `scripts/fetch_ipos.py` runs in the deploy job on weekdays after 10:00 and again after 15:00 India time, writes `data/ipos.json` into the site and never writes it to the repository. A visitor's browser only loads that file. The local app has no list and makes no request.
 
@@ -384,7 +384,9 @@ Let a visitor pick an open IPO and see its price band, lot size, issue size, dat
 
 **Data rules.** Keep only the fields the page shows. Leave out grey market figures, and any sentence that mentions them. Leave out debt issues, logos and media links. An IPO without a usable name, price, lot or dates is skipped, and the page says the list may be incomplete. For an SME issue whose quantity costs above ₹2 lakh, the quantity is the two-lot minimum, so one lot is half. Offer document links are kept only for SEBI and BSE hosts.
 
-**On the page.** Show when the list was updated and where it came from. When it is older than the latest weekday 10:00 in India, say that it is out of date and point to the broker’s app. Never say that no IPO is open now, only that none was open at the update. Hide IPOs past their closing date in India. Picking an IPO clears figures from the previous one. Summaries are labelled as the source's own. No rating or suggestion. When the list is missing, the box is hidden and R28 and R29 work as before.
+**On the page.** Show when the list was updated and where it came from. When it is older than the latest weekday 10:00 in India, say that it is out of date and point to the broker’s app. Never say that no IPO is open now, only that none was open at the update. Each row shows the company, board, last day, smallest application and total bids. **Open** and **Closed, not listed** are separate, with a filter for mainboard and SME. An IPO moves to closed at 17:00 in India on its last day and leaves after its expected listing day, or after 14 days when none is known. The smallest application is worked out by R28 in the deploy job, never in JavaScript. Picking an IPO clears figures from the previous one. Summaries are labelled as the source's own. No rating or suggestion. When the list is missing, the box is hidden and R28 and R29 work as before.
+
+**Closed IPOs.** The free plan lists open IPOs only. A fetch therefore keeps closed ones from the previous list, with the time their bids were last seen. The page shows that time, because those are not final figures. An IPO that leaves the source before its last day is dropped.
 
 **Failure.** If fetching fails, publish the previous list with its original time. Never stop a deploy.
 

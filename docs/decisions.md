@@ -179,3 +179,9 @@ AI apps call tools from their own servers, so the calculators need an address. T
 - The difference in charges is taken before rounding to paise, so a real difference is never called equal. It can differ by one paisa from the displayed amounts, and two amounts that look the same can have a difference of less than ₹0.01.
 - The calculators return eight decimals. A smaller difference counts as equal, and a smaller net result counts as zero.
 - The disclosures keep their written date. `RATES_CHECKED` stands beside the rate card, and a test compares the two.
+
+## 2026-12-30 — IPO board (R30)
+
+- Rows replace the drop-down, so a visitor can compare dates, smallest application and bids without opening each IPO.
+- Closed IPOs come from our own previous list. This needs no extra request. An IPO that closed while updates were down for its whole bidding period never appears.
+- Upcoming IPOs, retail bids, listing gains and new filings are left out because the free plan has none of them. Grey market figures stay out.
