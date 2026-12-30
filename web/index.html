@@ -76,7 +76,7 @@ iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:8px;bac
 #ipo-read{margin:18px 0;scroll-margin-top:12px}
 #ipo-picker{margin:18px 0}
 .filters{display:flex;flex-wrap:wrap;gap:4px 32px;margin-top:16px}.filters .choice{gap:6px;margin:0}
-.filters label[hidden]{display:none}#ipo-credit{font-size:14.5px;margin:4px 0 0}#ipo-credit a{color:var(--accent);text-underline-offset:3px}
+.filters label[hidden]{display:none}.credit{font-size:12px;color:var(--muted);margin:8px 0 0}.panel .credit a,.now .credit a{color:inherit;text-underline-offset:2px}
 .filters label{position:relative;min-height:44px;padding:8px 14px;gap:5px;border:1px solid var(--line);border-radius:8px;font-size:14.5px}
 .filters input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;opacity:0;cursor:pointer}
 .filters label:hover{background:var(--tint)}.filters label:has(:checked){border-color:var(--accent);background:var(--tint);color:var(--accent);font-weight:600}
@@ -179,7 +179,7 @@ h3{font-size:16px;font-weight:600;margin-top:22px}
 .slide input{grid-column:1/-1;width:100%;height:36px;margin:0;accent-color:var(--accent);cursor:pointer}
 .pick{display:flex;flex-wrap:wrap;gap:4px 28px}.pick .choice{margin:0;gap:0 18px}
 @media(prefers-reduced-motion:no-preference){.try .steps :is(i,s,u){transition:top .18s ease-out,height .18s ease-out}}
-.now{padding-top:clamp(34px,4vw,52px)}.now a{color:var(--accent);text-underline-offset:3px}.now .privacy{margin:12px 0 0}.now .privacy + p{margin:4px 0 0}
+.now{padding-top:clamp(34px,4vw,52px)}.now a{color:var(--accent);text-underline-offset:3px}.now p{margin:12px 0 0}.now .credit{margin:6px 0 0}
 #home-ipo-list{margin-top:10px}
 #ipo-chart{margin:20px 0}.outcomes{margin:8px 0 16px}#ipo-chart h3{margin:0 0 4px}#ipo-chart .bars{margin:12px 0}#ipo-chart .bars i{min-width:2px;height:18px}#ipo-chart .bars .same{background:var(--field)}
 .dates{display:grid;grid-template-columns:minmax(110px,220px) minmax(0,1fr);gap:0 16px;font-size:14px;margin-top:10px}
@@ -448,8 +448,8 @@ dialog .actions{justify-content:end}
 <section class="home now" id="home-ipos" aria-labelledby="home-ipos-title" hidden>
 <h2 id="home-ipos-title">IPOs open now</h2>
 <ul class="ipo-rows" id="home-ipo-list"></ul>
-<p class="privacy" id="home-ipo-source"></p>
 <p><a href="#ipo">See all IPOs</a></p>
+<p class="credit" id="home-ipo-source"></p>
 </section>
 <section class="stage soft" aria-labelledby="stage-title">
 <h2 id="stage-title" class="visually-hidden">What the report shows</h2>
@@ -815,7 +815,6 @@ dialog .actions{justify-content:end}
 <div id="ipo-picker" hidden>
 <p>Choose an IPO to see its details and fill in the form below.</p>
 <p class="privacy" id="ipo-updated"></p>
-<p id="ipo-credit" hidden></p>
 <div class="filters"><fieldset class="choice"><legend>Stage</legend><label><input type="radio" name="ipo-stage" value="upcoming">Upcoming <span id="ipo-upcoming-count"></span></label><label><input type="radio" name="ipo-stage" value="open" checked>Open <span id="ipo-open-count"></span></label><label><input type="radio" name="ipo-stage" value="closed">Closed, not listed <span id="ipo-closed-count"></span></label><label><input type="radio" name="ipo-stage" value="listed">Listed <span id="ipo-listed-count"></span></label></fieldset>
 <fieldset class="choice"><legend>Type</legend><label><input type="radio" name="ipo-type" value="" checked>All</label><label><input type="radio" name="ipo-type" value="mainboard">Mainboard</label><label><input type="radio" name="ipo-type" value="sme">SME</label></fieldset></div>
 <figure id="ipo-chart" hidden></figure>
@@ -823,6 +822,7 @@ dialog .actions{justify-content:end}
 <button type="button" class="secondary" id="ipo-more" hidden></button>
 <p id="ipo-none" hidden></p>
 <p class="privacy" id="ipo-hint">This list may not include every IPO. Check your broker’s app too. On the last day, bidding ends at 5 pm for individuals in a mainboard IPO and 4 pm in an SME one. Approve the UPI request by 5 pm. Brokers can stop earlier. More bids don’t mean a better company.</p>
+<p class="credit" id="ipo-credit"></p>
 <div id="ipo-card" tabindex="-1" hidden></div></div>
 <h3>Research a company</h3>
 <p>Review 11 points from the company’s offer document. Add its Abridged Prospectus to fill in the financials, or enter them yourself. <a href="#learn-ipo">How to read an offer document</a></p>
