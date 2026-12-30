@@ -159,14 +159,13 @@ def _learn(page):
 
 def _sliders(page, broker, keep):
     """The home page sliders, starting at this broker."""
-    start = page.index('<section class="try soft"')
+    start = page.index('<section class="try"')
     part = page[start:page.index("</section>", start) + 10]
     if broker != "groww":
         old, new = (keep["results"][name]["intraday"][2][2] for name in ("groww", broker))
         swaps = [(f"{old['net']:.2f}", f"{new['net']:.2f}"), (f"{old['charges']:.2f}", f"{new['charges']:.2f}"), (f"take {old['share']}%", f"take {new['share']}%"),
                  (f"Brokerage ₹{old['costs']['brokerage']:.2f}", f"Brokerage ₹{new['costs']['brokerage']:.2f}"), (f"fees ₹{old['costs']['taxes']:.2f}", f"fees ₹{new['costs']['taxes']:.2f}"),
-                 ('height:28.065%', f"height:{100 * new['charges'] / new['gross']:.3f}%"), ("top:28.065%", f"top:{100 * new['charges'] / new['gross']:.3f}%"),
-                 ('height:71.935%', f"height:{100 * new['net'] / new['gross']:.3f}%"), ('value="groww" checked', 'value="groww"'), (f'value="{broker}"', f'value="{broker}" checked')]
+                 ("width:71.935%", f"width:{100 * new['net'] / new['gross']:.3f}%"), ("width:28.065%", f"width:{100 * new['charges'] / new['gross']:.3f}%"), ('value="groww" checked', 'value="groww"'), (f'value="{broker}"', f'value="{broker}" checked')]
         for before, after in swaps:
             if before not in part:
                 raise ValueError(f"the home page example changed: {before}")
@@ -260,24 +259,40 @@ def _short(name):
     return re.sub(r"\s+(limited|ltd\.?)$", "", name.strip(), flags=re.I)
 
 
+def _initials(name):
+    return "".join(word[0] for word in re.findall(r"[^\W_]+", name)[:2]).upper()
+
+
 def slug(name):
     """The same address from both sources, before and after listing."""
-    plain = re.sub(r"\([^)]*\)", " ", _short(name).lower()).replace("&", " and ")
+    plain = _short(re.sub(r"\([^)]*\)", " ", name)).lower().replace("&", " and ")
     return "-".join(re.findall(r"[a-z0-9]+", plain))[:80].strip("-")
 
 
-def _day(text, year=True):
+def _day(text):
     value = date.fromisoformat(text)
-    return f"{value.day} {value:%B %Y}" if year else f"{value.day} {value:%B}"
+    return f"{value.day} {value:%B %Y}"
+
+
+def _brief(text):
+    value = date.fromisoformat(text)
+    return f"{value.day} {value:%b}"
+
+
+def bars(rows):
+    """Losses to the left of a line and gains to the right, as in the app."""
+    high, low = max(0, *(net for _, net in rows)), min(0, *(net for _, net in rows))
+    span, cells = high - low or 1, []
+    for label, net in rows:
+        left, width, zero = ((min(0, net) - low) * 100 / span, abs(net) * 100 / span, -low * 100 / span)
+        cells.append(f'<span>{escape(label)}</span><div class="lane"><u style="left:{zero:.1f}%"></u><i class="{"loss" if net < 0 else "gain"}" style="left:{left:.1f}%;width:{width:.1f}%"></i></div>'
+                     f'<b class="{"neg" if net < 0 else "pos"}">{money(round(net), 0)}</b>')
+    return '<div class="bars split">' + "\n".join(cells) + "</div>\n"
 
 
 def _moment(text):
     value = datetime.fromisoformat(text.replace("Z", "+00:00")).astimezone(IST)
     return f"{value.day} {value:%B %Y}, {value.hour % 12 or 12}:{value:%M} {'am' if value.hour < 12 else 'pm'}"
-
-
-def _period(ipo):
-    return f"{_day(ipo['opens'])} to {_day(ipo['closes'])}"
 
 
 def _gain(ipo):
@@ -300,24 +315,41 @@ def collect(data):
     return found
 
 
+def _company(ipo):
+    """The source's own summary, named as such."""
+    about = re.split(r"(?<=[a-z0-9)%]\.)\s*(?=[A-Z])", ipo.get("about") or "")
+    paragraphs = "".join(f"<p>{escape(' '.join(about[i:i + 2]))}</p>\n" for i in range(0, len(about), 2) if about[i])
+    lists = "".join(f'<div class="{kind}"><h2>{title}</h2>\n<ul>' + "".join(f"<li>{escape(item)}</li>" for item in ipo[key]) + "</ul></div>\n"
+                    for key, title, kind in (("strengths", "Strengths", "good"), ("risks", "Risks", "watch")) if ipo.get(key))
+    if not paragraphs and not lists:
+        return ""
+    return (f"<h2>What the company does</h2>\n{paragraphs}" if paragraphs else "") + (f'<div class="sides">{lists}</div>\n' if lists else "") + '<p class="privacy">Company summary by ipoalerts. The offer document has the full details.</p>\n'
+
+
 def ipo_page(name, ipo, data):
     short, sme, listed = _short(ipo["name"]), ipo["board"] == "sme", bool(ipo.get("listed"))
     price = ipo["price"] and (money(float(ipo["price"]), 0 if float(ipo["price"]).is_integer() else 2) if ipo["price"] == ipo["price_low"] else f"₹{ipo['price_low']} to ₹{ipo['price']}")
     updated = (data.get("calendar") or data)["updated_at"] if listed or ipo.get("from") else data["updated_at"]
-    rows = [("Type", "SME IPO" if sme else "Mainboard IPO"), ("Price band", price), ("Shares in one lot", ipo["lot"]),
-            ("Smallest application", ipo.get("least") and money(float(ipo["least"]), 0)), ("Issue size", ipo["issue"] and f"₹{ipo['issue']} crore"),
-            ("Bidding dates", _period(ipo)), ("Last day to bid", f"{_day(ipo['closes'])}, {'4' if sme else '5'} pm"),
-            ("Allotment" if listed else "Expected allotment", ipo.get("allots") and _day(ipo["allots"])),
-            ("Listed on" if listed else "Expected listing", ipo.get("lists") and _day(ipo["lists"])),
-            ("Listing price", listed and f"₹{ipo['listed']}, {_gain(ipo)} of ₹{ipo['issued']}"),
-            ("Total bids", ipo["bids"] and f"{ipo['bids']}x" + ("" if listed else f", as of {_moment(ipo.get('seen') or updated)}"))]
+    initials = _initials(short)
+    made = (ipo.get("made") or {}).get("groww") or 0
+    tiles = [("Price", price, ipo["issue"] and f"Issue size ₹{ipo['issue']} crore" if listed else "For each share"),
+             ("Listing price", listed and f"₹{ipo['listed']}", listed and f"{_gain(ipo).capitalize()} of ₹{ipo['issued']}"),
+             ("Smallest application", ipo.get("least") and money(float(ipo["least"]), 0), ipo["lot"] and f"{'2 lots' if sme else '1 lot'} of {ipo['lot']} shares"),
+             ("Smallest application made" if made > 0 else "Smallest application lost", listed and made and money(abs(made)), "Sold at the listing price at Groww, after charges"),
+             ("Total bids", ipo["bids"] and f"{ipo['bids']}x", "" if listed else f"As of {_moment(ipo.get('seen') or updated)}"),
+             ("Issue size", not listed and ipo["issue"] and f"₹{ipo['issue']} crore", "Total value of the IPO")]
+    facts = '<dl class="facts">' + "".join(f"<div><dt>{label}</dt><dd>{escape(value)}</dd>{f'<small>{escape(note)}</small>' if note else ''}</div>" for label, value, note in tiles if value) + "</dl>\n"
+    days = [("Opens", ipo["opens"]), ("Closes", ipo["closes"]), ("Allotment", ipo.get("allots")), ("Listing", ipo.get("lists"))]
+    when = '<ol class="when">' + "".join(f'<li{" class=past" if listed else ""}><small>{label}</small>{_brief(day)}</li>' for label, day in days if day) + "</ol>\n"
     outcome = ""
     if not listed and ipo.get("result"):
-        outcome = f"<h2>What you’d keep on listing day</h2>\n<p>This is for the smallest application, sold on listing day, after selling charges. The listing prices are examples, not predictions.</p>\n" + table(
-            "What you keep after selling charges, by listing price", ["If it lists at", "At Groww", "At Zerodha"],
-            [[f"{money(row['price'])} ({'issue price' if row['move'] == 0 else str(abs(row['move'])) + '% ' + ('above' if row['move'] > 0 else 'below')})", money(round(row["groww"]), 0), money(round(row["zerodha"]), 0)] for row in ipo["result"]])
+        name_of = lambda row: "Issue price" if row["move"] == 0 else f"{abs(row['move'])}% {'above' if row['move'] > 0 else 'below'}"
+        outcome = ('<h2>If you get shares and sell on listing day</h2>\n' + bars([(name_of(row), row["groww"]) for row in ipo["result"]])
+                   + '<p class="privacy">What you’d keep on the smallest application at Groww, after selling charges. The listing prices are examples, not predictions.</p>\n<details><summary>Compare Groww and Zerodha</summary>'
+                   + table("What you keep after selling charges, by listing price", ["If it lists at", "At Groww", "At Zerodha"],
+                           [[f"{money(row['price'])} ({name_of(row).lower()})", money(round(row["groww"]), 0), money(round(row["zerodha"]), 0)] for row in ipo["result"]]) + "</details>\n")
     lead = (f"{short} listed on {_day(ipo['lists'])} at ₹{ipo['listed']}, {_gain(ipo)}." if listed
-            else f"Bidding for the {short} {'SME ' if sme else ''}IPO runs from {_period(ipo)}.")
+            else f"{'SME' if sme else 'Mainboard'} IPO. Bidding runs from {_brief(ipo['opens'])} to {_day(ipo['closes'])}, {'4' if sme else '5'} pm.")
     allot = "" if listed or not ipo.get("allots") else (f"<h2>When to check the allotment</h2>\n<p>Allotment is expected on {_day(ipo['allots'])}. After that, look in your broker’s app or on the "
                                                         "website of the IPO’s registrar, which is named in the offer document. Dates can change.</p>\n")
     ending = (f'''<p>One listing doesn’t predict the next. <a href="/ipo">See open and upcoming IPOs</a>.</p>
@@ -325,13 +357,11 @@ def ipo_page(name, ipo, data):
 <p>More bids don’t mean a better company. <a href="/learn/{LESSONS["ipo"][0]}">See where to look in the offer document</a>. Brokers can stop taking bids earlier than the time above.</p>
 <p class="privacy">Updated {_moment(updated)}. This isn’t a recommendation to apply. Check the details in your broker’s app.</p>''')
     title = f"{short} IPO: {'listing price and dates' if listed else 'dates, price, lot size and allotment'}"
-    description = f"{lead} " + ("See the issue price, dates and total bids." if listed else "See the price band, lot size, smallest application, allotment date and total bids.")
+    description = (lead if listed else f"{short} {lead}") + " " + ("See the issue price, dates and total bids." if listed else "See the price band, lot size, smallest application, allotment date and total bids.")
     body = f'''<article class="panel prose lesson page">
-<p class="crumb"><a href="/ipo">All IPOs</a></p>
-<h1>{escape(short)} IPO</h1>
-<p>{escape(lead)}</p>
-{table(f"{short} IPO details", ["Detail", "Value"], [row for row in rows if row[1]], "table wrap")}
-{outcome}{allot}{ending}
+<a class="back" href="/ipo">All IPOs</a>
+<div class="ipo-head"><span class="mono" aria-hidden="true">{escape(initials)}</span><div><h1>{escape(short)} IPO</h1><p>{escape(lead)}</p></div></div>
+{facts}{when}{_company(ipo)}{outcome}{allot}{ending}
 {_credit(data)}
 </article>
 '''
@@ -351,11 +381,18 @@ def ipo_list(data):
               ("Closed, waiting to list", [item for item in current if item[1]["closes"] < today]), ("Listed in the last 30 days", listed)]
 
     def line(name, ipo):
-        facts = ([f"Listed {_day(ipo['lists'], False)} at ₹{ipo['listed']}, {_gain(ipo)}"] if ipo.get("listed") else
-                 [f"{_day(ipo['opens'], False)} to {_day(ipo['closes'], False)}", ipo.get("least") and f"minimum {money(float(ipo['least']), 0)}", ipo["bids"] and f"{ipo['bids']}x total bids"])
-        kind = " <small class=\"kind\">SME</small>" if ipo["board"] == "sme" else ""
-        return f'<li><a href="/ipo/{name}">{escape(_short(ipo["name"]))} IPO</a>{kind}<p>{escape(", ".join(fact for fact in facts if fact))}</p></li>\n'
-    parts = "".join(f"<h2>{heading}</h2>\n<ul class=\"lessons\">\n{''.join(line(*item) for item in items)}</ul>\n" for heading, items in groups if items)
+        short, gain = _short(ipo["name"]), float(ipo["gain"]) if ipo.get("listed") else 0
+        if ipo.get("listed"):
+            facts = f"Listed {_brief(ipo['lists'])} at ₹{ipo['listed']}, issue price ₹{ipo['issued']}"
+            side = f'<strong{(" class=pos" if gain > 0 else " class=neg") if gain else ""}>{"+" if gain > 0 else "−" if gain < 0 else ""}{abs(gain):.1f}%</strong><small>at listing</small>'
+        else:
+            facts = ", ".join(filter(None, [f"{_brief(ipo['opens'])} to {_brief(ipo['closes'])}", ipo.get("least") and f"minimum {money(float(ipo['least']), 0)}"]))
+            side = f'<strong>{escape(ipo["bids"])}x</strong><small>total bids</small>' if ipo["bids"] else ""
+        initials = _initials(short)
+        kind = '<span class="kind">SME</span>' if ipo["board"] == "sme" else ""
+        return (f'<li><a class="row" href="/ipo/{name}"><span class="mono" aria-hidden="true">{escape(initials)}</span><span><strong>{escape(short)}</strong>{kind}<br><small>{escape(facts)}</small></span>'
+                f'<span class="bids">{side}</span></a></li>\n')
+    parts = "".join(f"<h2>{heading}</h2>\n<ul class=\"ipo-rows\">\n{''.join(line(*item) for item in items)}</ul>\n" for heading, items in groups if items)
     body = f'''<article class="panel prose page">
 <h1>IPO list</h1>
 <p>Updated {_moment(data["updated_at"])}. This list may not include every IPO, so check your broker’s app too.</p>
@@ -378,6 +415,9 @@ def add_ipos(site, config=None):
             print(f"::warning::No page for one IPO ({type(exc).__name__}).")
     listing = ipo_list({**data, "ipos": [i for i in data["ipos"] if slug(i["name"]) in pages],
                         **({"calendar": {**data["calendar"], "ipos": [i for i in data["calendar"]["ipos"] if slug(i["name"]) in pages]}} if data.get("calendar") else {})})
+    for ipo in [*data["ipos"], *(data.get("calendar") or {}).get("ipos", [])]:
+        ipo["page"] = slug(ipo["name"]) if slug(ipo["name"]) in pages else ""
+    (site / "data" / "ipos.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     (site / "ipo").mkdir(exist_ok=True)
     for name, text in pages.items():
         (site / "ipo" / f"{name}.html").write_text(text, encoding="utf-8")

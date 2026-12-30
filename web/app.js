@@ -312,7 +312,9 @@ function drawCurve(figure, points) {
     label.style.top = `${y(n * step)}%`;
     scale.append(label);
   }
-  path(values.map((value, i) => `${i ? "L" : "M"}${x(i).toFixed(2)} ${y(value).toFixed(2)}`).join(""), "line");
+  const line = values.map((value, i) => `${i ? "L" : "M"}${x(i).toFixed(2)} ${y(value).toFixed(2)}`).join("");
+  path(`${line}L100 ${y(0)}L0 ${y(0)}Z`, "under");
+  path(line, "line");
   const cross = make("div", undefined, "cross"), tip = make("div", undefined, "tip"), dates = make("div", undefined, "xs");
   cross.hidden = tip.hidden = true;
   area.append(svg, cross, tip);
@@ -399,7 +401,7 @@ function drawDates(figure, ipos, today, date) {
       dot.style.left = middle(text);
       lane.append(dot);
     }
-    chart.append(make("span", ipo.name.replace(/ Limited$/, "")), lane);
+    chart.append(make("span", shortName(ipo.name)), lane);
   }
   const ends = make("div", undefined, "ends"), first = make("span", date(all[0])), last = make("span", date(all.at(-1)));
   first.style.left = "0";
@@ -614,6 +616,13 @@ function setupIpoPdf() {
 }
 
 // R30: open and recently closed IPOs from a dated file published with the site. The local app has no such file, so the box stays hidden.
+const shortName = name => name.replace(/\s+(limited|ltd\.?)$/i, "");
+function monogram(name) {
+  const badge = make("span", (shortName(name).match(/[\p{L}\p{N}]+/gu) || []).slice(0, 2).map(word => word[0]).join("").toUpperCase(), "mono");
+  badge.setAttribute("aria-hidden", "true");
+  return badge;
+}
+
 async function setupIpoList() {
   let list;
   $("ipo-own").open = true; // without a list, the form is all there is
@@ -663,6 +672,7 @@ async function setupIpoList() {
     showError("");
     form.elements.board.value = chosen ? chosen.board : "mainboard";
     card.hidden = !chosen;
+    $("ipo-picker").classList.toggle("picked", !!chosen); // details take the place of the list
     // Price and lot come from the list, so their part can stay closed.
     $("ipo-offer").open = !chosen;
     countIpoFields();
@@ -674,38 +684,61 @@ async function setupIpoList() {
     clear();
     for (const name of ["price", "lot", "issue"]) form.elements[name].value = ipo[name];
     countIpoFields();
-    const rows = [["Price", ipo.price && (ipo.price_low === ipo.price ? `₹${ipo.price}` : `₹${ipo.price_low} to ₹${ipo.price}`)], ["Shares in one lot", ipo.lot],
-      ["Smallest application", ipo.least && inr(Number(ipo.least))], ["Issue size", ipo.issue && `₹${ipo.issue} crore`],
-      ["Bidding dates", `${date(ipo.opens)} to ${date(ipo.closes)}`], ["Expected allotment", ipo.allots && date(ipo.allots)], ["Expected listing", ipo.lists && date(ipo.lists)],
-      ["Total bids", ipo.bids && `${ipo.bids} times, as of ${time(ipo.seen || list.updated_at)}`]].filter(row => row[1]);
-    const more = (title, items) => {
-      const box = make("details");
-      box.open = true;
-      box.append(make("summary", title), ...items.map(text => make("p", text)));
-      return items.length ? [box] : [];
-    };
-    const listing = make("figure", undefined, "outcomes");
-    if (ipo.result?.length) drawBars(listing, "What you’d keep at Groww", ipo.result.map(row => ({ net: row.groww, label: row.move === 0 ? "Issue price" : `${Math.abs(row.move)}% ${row.move > 0 ? "above" : "below"}` })));
-    const results = ipo.result?.length ? [make("h4", "If you get shares and sell on listing day"), listing,
-      table(["If it lists at", "At Groww", "At Zerodha"], ipo.result.map(row =>
-        [`₹${PRICE.format(row.price).replace(".00", "")} (${row.move === 0 ? "issue price" : `${Math.abs(row.move)}% ${row.move > 0 ? "above" : "below"}`})`,
-          { money: row.groww }, { money: row.zerodha }]), "What you keep after selling charges, by listing price"),
-      make("p", "This is what you’d keep on the smallest application, after selling charges. The listing prices are examples, not predictions.", "privacy")] : [];
-    const help = ipo.document ? [make("p")] : [];
-    help[0]?.append(link("Open the company’s offer document ↗", ipo.document));
-    const other = make("button", "Close", "secondary");
-    other.type = "button";
-    other.onclick = () => {
+    const back = make("button", "All IPOs", "back"), head = make("div", undefined, "ipo-head"), title = make("div");
+    back.type = "button";
+    back.onclick = () => {
       const row = [...$("ipo-list").querySelectorAll("button")].find(item => item.dataset.id === chosen.id);
       chosen = null;
       clear();
       row?.focus();
     };
-    const actions = make("div", undefined, "actions");
-    actions.append(other);
-    card.replaceChildren(make("h3", ipo.name), table(["Detail", "Value"], rows, `${ipo.name} offer details`), ...results,
-      ...more("About the company", ipo.about ? [ipo.about] : []), ...more("Strengths, as summarised by ipoalerts", ipo.strengths),
-      ...more("Risks, as summarised by ipoalerts", ipo.risks), ...help, actions);
+    title.append(make("h3", shortName(ipo.name)), make("p", `${ipo.board === "sme" ? "SME" : "Mainboard"} IPO. ${closing(ipo)}.`));
+    head.append(monogram(ipo.name), title);
+    const facts = make("dl", undefined, "facts");
+    for (const [label, value, note] of [["Price", ipo.price && (ipo.price_low === ipo.price ? `₹${ipo.price}` : `₹${ipo.price_low} to ₹${ipo.price}`), "For each share"],
+      ["Smallest application", ipo.least && inr(Number(ipo.least)), `${ipo.board === "sme" ? "2 lots" : "1 lot"} of ${ipo.lot} shares`], ["Total bids", ipo.bids && `${ipo.bids}x`, `As of ${time(ipo.seen || list.updated_at)}`],
+      ["Issue size", ipo.issue && `₹${ipo.issue} crore`, "Total value of the IPO"]]) {
+      if (!value) continue;
+      const tile = make("div");
+      tile.append(make("dt", label), make("dd", value), ...(note ? [make("small", note)] : []));
+      facts.append(tile);
+    }
+    const when = make("ol", undefined, "when");
+    for (const [label, day] of [["Opens", ipo.opens], ["Closes", ipo.closes], ["Allotment", ipo.allots], ["Listing", ipo.lists]]) {
+      if (!day) continue;
+      const item = make("li", date(day), day < today || (label === "Opens" && day === today) ? "past" : "");
+      item.prepend(make("small", label));
+      when.append(item);
+    }
+    const company = [], sides = make("div", undefined, "sides");
+    if (ipo.about) {
+      // Two sentences to a paragraph, because the source sends one long block.
+      const about = ipo.about.split(/(?<=[a-z0-9)%]\.)\s*(?=[A-Z])/);
+      company.push(make("h4", "What the company does", "sub"), ...about.flatMap((_, i) => i % 2 ? [] : [make("p", about.slice(i, i + 2).join(" "))]));
+    }
+    for (const [title, items, kind] of [["Strengths", ipo.strengths, "good"], ["Risks", ipo.risks, "watch"]]) {
+      if (!items.length) continue;
+      const side = make("div", undefined, kind), points = make("ul");
+      points.append(...items.map(text => make("li", text)));
+      side.append(make("h4", title), points);
+      sides.append(side);
+    }
+    if (sides.children.length) company.push(sides);
+    if (company.length) company.push(make("p", "Company summary by ipoalerts. The offer document has the full details.", "privacy"));
+    const results = [];
+    if (ipo.result?.length) {
+      const chart = make("figure", undefined, "outcomes"), both = make("details");
+      drawBars(chart, "If you get shares and sell on listing day", ipo.result.map(row => ({ net: row.groww, label: row.move === 0 ? "Issue price" : `${Math.abs(row.move)}% ${row.move > 0 ? "above" : "below"}` })),
+        "What you’d keep on the smallest application at Groww, after selling charges. The listing prices are examples, not predictions.");
+      chart.firstChild.className = "sub";
+      both.append(make("summary", "Compare Groww and Zerodha"), table(["If it lists at", "At Groww", "At Zerodha"], ipo.result.map(row =>
+        [`₹${PRICE.format(row.price).replace(".00", "")} (${row.move === 0 ? "issue price" : `${Math.abs(row.move)}% ${row.move > 0 ? "above" : "below"}`})`,
+          { money: row.groww }, { money: row.zerodha }]), "What you keep after selling charges, by listing price"));
+      results.push(chart, both);
+    }
+    const help = ipo.document ? [make("p")] : [];
+    help[0]?.append(link("Open the company’s offer document ↗", ipo.document));
+    card.replaceChildren(back, head, facts, when, ...company, ...results, ...help);
     card.scrollIntoView({ block: "start" });
     card.focus({ preventScroll: true });
   }
@@ -715,10 +748,11 @@ async function setupIpoList() {
     const row = make("button"), name = make("span"), bids = make("span", undefined, "bids");
     row.type = "button";
     row.dataset.id = ipo.id;
-    name.append(make("strong", ipo.name), ...(ipo.board === "sme" ? [make("span", "SME", "kind")] : []), make("br"),
-      make("small", [closing(ipo), ipo.least && `minimum ${inr(Number(ipo.least))}`].filter(Boolean).join(", ")));
+    const facts = make("small"), last = closing(ipo);
+    facts.append(make("span", last, isOpen(ipo) && ipo.closes === today ? "soon" : ""), ipo.least ? `, minimum ${inr(Number(ipo.least))}` : "");
+    name.append(make("strong", shortName(ipo.name)), ...(ipo.board === "sme" ? [make("span", "SME", "kind")] : []), make("br"), facts);
     if (ipo.bids) bids.append(make("strong", `${ipo.bids}x`), make("small", "total bids"));
-    row.append(name, bids);
+    row.append(monogram(ipo.name), name, bids);
     return row;
   }
 
@@ -730,12 +764,13 @@ async function setupIpoList() {
     $("ipo-more").textContent = `Show all ${ipos.length}`;
     $("ipo-list").replaceChildren(...some.map(ipo => {
       if (stage === "listed") {
-        const item = make("li"), row = make("div", undefined, "row"), name = make("span"), result = make("span", undefined, "bids");
-        name.append(make("strong", ipo.name), ...(ipo.board === "sme" ? [make("span", "SME", "kind")] : []), make("br"),
+        const item = make("li"), page = /^[a-z0-9-]+$/.test(ipo.page || ""), row = make(page ? "a" : "div", undefined, "row"), name = make("span"), result = make("span", undefined, "bids");
+        name.append(make("strong", shortName(ipo.name)), ...(ipo.board === "sme" ? [make("span", "SME", "kind")] : []), make("br"),
           make("small", `Listed ${date(ipo.lists)} at ₹${ipo.listed}, issue price ₹${ipo.issued}`));
         const gain = Number(ipo.gain);
+        if (page) row.href = `/ipo/${ipo.page}`;
         result.append(make("strong", `${gain > 0 ? "+" : gain < 0 ? "−" : ""}${Math.abs(gain).toFixed(1)}%`, tone(gain)), make("small", "at listing"));
-        row.append(name, result);
+        row.append(monogram(ipo.name), name, result);
         item.append(row);
         return item;
       }
@@ -1093,7 +1128,8 @@ function openPage(page) {
   else start(false);
 }
 for (const tab of document.querySelectorAll("#menu button")) {
-  tab.onclick = () => tab.hasAttribute("aria-current") && !step.startsWith("learn-") ? window.scrollTo(0, 0) : openPage(tab.dataset.tool);
+  tab.onclick = () => tab.dataset.tool === step && step === "ipo" && !$("ipo-card").hidden ? $("ipo-card").querySelector(".back").click()
+    : tab.hasAttribute("aria-current") && !step.startsWith("learn-") ? window.scrollTo(0, 0) : openPage(tab.dataset.tool);
 }
 for (const link of document.querySelectorAll('a[href^="#"]')) {
   link.onclick = event => {

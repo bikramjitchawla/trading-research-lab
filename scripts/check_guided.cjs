@@ -62,7 +62,7 @@ async function exercise(page, root, origin) {
   await page.emulateMedia({colorScheme: "light"});
   await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
   const light = await background();
-  assert.equal(light, "rgb(243, 245, 248)");
+  assert.equal(light, "rgb(246, 248, 252)");
   await page.emulateMedia({colorScheme: "dark", reducedMotion: "reduce"});
   await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
   assert.notEqual(await background(), light);

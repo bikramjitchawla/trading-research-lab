@@ -192,11 +192,10 @@ def _points(v, read):
     return points, pe, value
 
 
-def _listing(price, quantity, broker):
+def _listing(price, quantity, broker, sales=None):
     """Net result if every allotted share is sold at a listing price. An allotment itself has no trading charges."""
     rows = []
-    for move in MOVES:
-        sale = price * (100 + move) / 100
+    for move, sale in sales or [(move, price * (100 + move) / 100) for move in MOVES]:
         when = datetime(2026, 1, 5, 10, tzinfo=IST)
         fill = {"key": "ipo", "side": "SELL", "quantity": quantity, "price": sale, "value": sale * quantity,
                 "time": when, "bse": False, "order": "sell"}
@@ -206,6 +205,12 @@ def _listing(price, quantity, broker):
         gross = (sale - price) * quantity
         rows.append({"move": move, "price": sale, "gross": gross, "charges": charges, "net": gross - charges})
     return rows
+
+
+def listing_day(board, price, lot, sale, broker):
+    """What the smallest application came to, after charges, when it was sold at the actual listing price."""
+    quantity = review_ipo({"board": board, "price": price, "lot": lot, "broker": broker})["application"]["quantity"]
+    return _plain(_listing(Decimal(price), quantity, broker, [(None, Decimal(sale))])[0]["net"])
 
 
 def _chance(times, sme):

@@ -26,7 +26,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from ai_trading_report_card.contracts import InputError  # noqa: E402
-from ai_trading_report_card.ipo import review_ipo  # noqa: E402
+from ai_trading_report_card.ipo import listing_day, review_ipo  # noqa: E402
 
 API = "https://api.ipoalerts.in/ipos?status=open&limit=1&page={}"
 CALENDAR = "https://www.ipoguru.in/api/v2/ipos?months=2"
@@ -39,6 +39,7 @@ KEEP = 14  # days a closed IPO stays when no listing date is known
 RECENT = 30  # days a listed IPO stays
 IST = timezone(timedelta(hours=5, minutes=30))
 DOCUMENT_HOSTS = {"www.sebi.gov.in", "www.bseindia.com", "www.bsesme.com"}
+DETAILS = ("about", "strengths", "risks", "document")  # kept for an IPO after it lists
 UNOFFICIAL = re.compile(r"\bgmp\b|gr[ea]y[- ]market", re.I)
 
 
@@ -198,6 +199,8 @@ def join(data, now):
     for row in (calendar or {}).get("ipos", []):
         match = next((ipo for ipo in ipos if same_issue(ipo, row)), None)
         if row["listed"]:
+            if match:
+                row.update({key: match[key] for key in DETAILS if match.get(key)})
             ipos = [ipo for ipo in ipos if ipo is not match]
         elif match:
             match["allots"], match["lists"] = row["allots"], row["lists"] or match["lists"]
@@ -220,6 +223,14 @@ def worked_out(entry):
     return {"least": str(groww["application"]["amount"]), "result": [
         {"move": a["move"], "price": a["price"], "groww": a["net"], "zerodha": b["net"]}
         for a, b in zip(groww["listing"], zerodha["listing"], strict=True)]}
+
+
+def made(row):
+    """The smallest application sold at the listing price, after charges, at both brokers. Empty when the price and lot don't fit R28."""
+    try:
+        return {broker: float(listing_day(row["board"], row["issued"], row["lot"], row["listed"], broker)) for broker in ("groww", "zerodha")}
+    except (InputError, KeyError, TypeError, ValueError):
+        return {}
 
 
 def keep_closed(live, new, now):
@@ -290,7 +301,10 @@ def main(argv=None, get=_get, sleep=time.sleep, now=None):
     if calendar_key and data and (args.fetch or live is None):
         try:
             if calendar is None or due(calendar, now):
+                before = {row["id"]: row for row in (calendar or {}).get("ipos", [])}
                 calendar = fetch_calendar(calendar_key, now, get)
+                for row in calendar["ipos"]:
+                    row.update({key: value for key, value in before.get(row["id"], {}).items() if key in DETAILS})
         except problems as exc:
             print(f"::warning::The IPO calendar was not updated ({type(exc).__name__} {getattr(exc, 'code', '')}). Keeping the previous one.")
     if data is None:
@@ -301,6 +315,9 @@ def main(argv=None, get=_get, sleep=time.sleep, now=None):
         data = join(data, now)
     for ipo in data["ipos"]:
         ipo.update(worked_out(ipo))  # on every deploy, so a change in charges reaches the page
+    for row in (data.get("calendar") or {}).get("ipos", []):
+        if row["listed"]:
+            row["made"] = made(row)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"IPO list: {len(data['ipos'])} IPOs, updated {data['updated_at']}.")

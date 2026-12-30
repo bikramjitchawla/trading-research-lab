@@ -60,14 +60,14 @@ async function main() {
       await shot("home");
       // R25 on the home page: the sliders look up results without the runtime.
       const slide = async (id, steps, key = "ArrowRight") => { await page.focus(id); for (let i = 0; i < steps; i++) await page.keyboard.press(key); };
-      assert.match(await page.innerText("#try-result"), /You keep ₹143\.87\s+Charges take 28% of your ₹200 gain/);
+      assert.match(await page.innerText("#try-result"), /You keep\s+₹143\.87\s+Charges take 28% of your ₹200 gain/);
       await page.check("[name=try-broker][value=zerodha]");
       assert.match(await page.innerText("#try-result"), /₹173\.30/);
       await page.check("[name=try-broker][value=groww]");
       await slide("#try-value", 2, "ArrowLeft");
       await slide("#try-rise", 2, "ArrowLeft");
-      assert.match(await page.innerText("#try-result"), /You lose ₹3\.59\s+Charges are more than your ₹10 gain/);
-      assert.match(await page.getAttribute("#try-chart .steps", "aria-label"), /Charges −\u2060?₹13\.59/);
+      assert.match(await page.innerText("#try-result"), /You lose\s+₹3\.59\s+Charges are more than your ₹10 gain/);
+      assert.match(await page.getAttribute("#try-chart", "aria-label"), /You lose ₹3\.59\. Charges take ₹13\.59/);
       await fits();
       assert.equal(await page.isVisible("#home-ipos"), false); // this list is older than today, so it isn't offered as current
       // The button switches modes, a reload keeps the choice, and switching back forgets it.
@@ -303,25 +303,29 @@ async function main() {
       assert(await page.isHidden("#ipo-read"));
       // R30: pick from the published list. Closed issues are not offered, and old figures are cleared.
       await page.fill("#ipo-form [name=revenue]", "999");
-      const names = () => page.locator("#ipo-list li button > span:first-child > strong").allInnerTexts();
-      assert.deepEqual(await names(), ["Example Foods Limited", "Small Tools Limited"]);
+      const names = () => page.locator("#ipo-list li button > span:nth-child(2) > strong").allInnerTexts();
+      assert.deepEqual(await names(), ["Example Foods", "Small Tools"]);
       await shot("ipo-board");
       await page.check("[name=ipo-type][value=sme]");
-      assert.deepEqual(await names(), ["Small Tools Limited"]);
+      assert.deepEqual(await names(), ["Small Tools"]);
       assert.match(await page.innerText("#ipo-list"), /minimum ₹2,59,200/);
       await page.check("[name=ipo-stage][value=closed]");
       assert.equal(await page.innerText("#ipo-none"), "None of this type in the list.");
       await page.check('[name=ipo-type][value=""]');
-      assert.deepEqual(await names(), ["Closed Limited"]);
+      assert.deepEqual(await names(), ["Closed"]);
       assert.match(await page.innerText("#ipo-list"), /Expected to list 30 Dec/);
       await page.click("#ipo-list button");
-      assert.match(await page.innerText("#ipo-card"), /3\.10 times, as of 1 Jan/);
+      assert.match(await page.innerText("#ipo-card"), /3\.10x\s+As of 1 Jan/);
+      assert(await page.isHidden("#ipo-list")); // details take the place of the list
+      await page.click("#ipo-card .back");
       await page.check("[name=ipo-stage][value=upcoming]");
-      assert.match(await page.innerText("#ipo-list"), /Soon Limited\s+Opens 22 Dec, closes 24 Dec/);
+      assert.match(await page.innerText("#ipo-list"), /Soon\s+Opens 22 Dec, closes 24 Dec/);
       await page.click("#ipo-list button");
       assert.doesNotMatch(await page.innerText("#ipo-card"), /₹|undefined|Price/);
+      await page.click('#menu >> text="IPOs"'); // the menu also leads back to the list
+      assert(await page.isVisible("#ipo-list"));
       await page.check("[name=ipo-stage][value=listed]");
-      assert.match((await page.innerText("#ipo-list")).replace(/\s+/g, " "), /Down Limited Listed 18 Dec at ₹113\.6, issue price ₹142 −20\.0% at listing Up Limited ?SME Listed 17 Dec at ₹149\.1, issue price ₹142 \+5\.0% at listing/);
+      assert.match((await page.innerText("#ipo-list")).replace(/\s+/g, " "), /Down Listed 18 Dec at ₹113\.6, issue price ₹142 −20\.0% at listing (?:U )?Up ?SME Listed 17 Dec at ₹149\.1, issue price ₹142 \+5\.0% at listing/);
       assert.match(await page.innerText("#ipo-credit"), /IPO data by IPO Guru/);
       await shot("ipo-listed");
       assert.match(await page.innerText("#ipo-chart"), /1 of 12 listed above the issue price/);
@@ -337,11 +341,12 @@ async function main() {
       assert.equal(await page.inputValue("#ipo-form [name=price]"), "142");
       assert.equal(await page.inputValue("#ipo-form [name=revenue]"), "");
       // Listing results need no calculation here, and the filled part closes itself.
+      await page.click("#ipo-card summary");
       assert.match(await page.innerText("#ipo-card"), /₹156\.20 \(10% above\)\s+₹1,431\s+₹1,459/);
       assert.equal(await page.locator("#ipo-offer").evaluate(part => part.open), false);
       assert.equal(await page.innerText("#ipo-offer .count"), "3 of 6 filled");
-      assert.match(await page.locator("#ipo-card").innerText(), /₹134 to ₹142[\s\S]*1\.07 times/);
-      assert.equal(await page.locator("#ipo-card details b").count(), 0); // the source's text is never HTML
+      assert.match(await page.locator("#ipo-card").innerText(), /₹134 to ₹142[\s\S]*1\.07x[\s\S]*Strengths\s+Known brand/);
+      assert.equal(await page.locator("#ipo-card p b").count(), 0); // the source's text is never HTML
       assert.equal(await page.locator("#ipo-card .outcomes .lane").count(), 2);
       await fits();
       await shot("ipo-pick");
@@ -351,7 +356,7 @@ async function main() {
       await page.setInputFiles("#ipo-pdf", { name: "example.pdf", mimeType: "application/pdf", buffer: PDF });
       await page.waitForSelector("#ipo-read:visible");
       assert.equal(await page.inputValue("#ipo-form [name=price]"), "142");
-      await page.click("#ipo-card .secondary");
+      await page.click("#ipo-card .back");
       assert(await page.isHidden("#ipo-card"));
       assert(await page.isHidden("#ipo-read"));
       assert.equal(await page.inputValue("#ipo-form [name=revenue]"), "");
@@ -394,9 +399,9 @@ async function main() {
         await page.reload();
         await page.waitForFunction(() => document.getElementById("ipo-updated").textContent);
         await page.click("#home");
-        assert.match(await page.innerText("#home-ipos"), /IPOs open now[\s\S]*Example Foods Limited[\s\S]*IPO data by IPO Guru/);
+        assert.match(await page.innerText("#home-ipos"), /IPOs open now[\s\S]*Example Foods[\s\S]*IPO data by IPO Guru/);
         await page.click("#home-ipo-list button");
-        assert.match(await page.innerText("#ipo-card h3"), /Example Foods Limited/);
+        assert.match(await page.innerText("#ipo-card h3"), /Example Foods/);
         assert.equal(await page.locator("#ipo-list [aria-pressed=true]").count(), 1);
       }
       if (shots && now.endsWith("05:30:00Z") && updated.startsWith("2026-12-26")) await page.screenshot({ path: path.join(shots, "ipo-old.png") });
@@ -419,9 +424,9 @@ async function main() {
       }
       await page.goto(`${site}/zerodha-charges-calculator.html`);
       await page.waitForSelector("#try-controls:enabled");
-      assert.match(await page.innerText("#try-result"), /You keep ₹173\.30/);
+      assert.match(await page.innerText("#try-result"), /You keep\s+₹173\.30/);
       await page.check("[name=try-kind][value=delivery]");
-      assert.match(await page.innerText("#try-result"), /You keep ₹128\.83/);
+      assert.match(await page.innerText("#try-result"), /You keep\s+₹128\.83/);
       await page.click("#theme");
       assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), scheme === "dark" ? "light" : "dark");
       await page.click(".begin a.button");
