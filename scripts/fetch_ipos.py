@@ -192,7 +192,7 @@ def same_issue(one, two):
 
 
 def join(data, now):
-    """Add the calendar to the list. The first source wins where both have an IPO. Repeating this changes nothing."""
+    """Add the calendar to the list. Where both have an IPO, only the dates and the newer bids come from the calendar. Repeating this changes nothing."""
     calendar, today = data.get("calendar"), now.astimezone(IST).date().isoformat()
     ipos = [ipo for ipo in data["ipos"] if ipo.get("from") != "ipoguru"]
     for row in (calendar or {}).get("ipos", []):
@@ -201,6 +201,8 @@ def join(data, now):
             ipos = [ipo for ipo in ipos if ipo is not match]
         elif match:
             match["allots"], match["lists"] = row["allots"], row["lists"] or match["lists"]
+            if row["bids"] and calendar["updated_at"] >= match.get("seen", data["updated_at"]):  # its bids run ahead of the first source's
+                match["bids"], match["seen"] = row["bids"], calendar["updated_at"]
         elif row["closes"] >= today or (row["lists"] or (date.fromisoformat(row["closes"]) + timedelta(days=KEEP)).isoformat()) >= today:
             shown = {key: value for key, value in row.items() if key not in ("issued", "listed", "gain")}
             ipos.append({**shown, "from": "ipoguru", "seen": calendar["updated_at"], "about": "", "strengths": [], "risks": [], "document": ""})

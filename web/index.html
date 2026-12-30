@@ -86,7 +86,7 @@ iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:8px;bac
 #ipo-list button:hover{background:var(--tint)}#ipo-list button[aria-pressed=true]{background:var(--tint);box-shadow:inset 0 0 0 2px var(--accent)}
 #ipo-list strong{font-size:16px;font-weight:600}#ipo-list small{font-size:13.5px;color:var(--muted)}#ipo-list .kind{margin-left:8px;font-size:13px;color:var(--muted)}
 #ipo-list .bids{text-align:right;font-variant-numeric:tabular-nums}#ipo-list .bids strong,#ipo-list .bids small{display:block}
-#ipo-none{padding:14px 0;margin:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}#ipo-hint{margin-top:12px}
+#ipo-more{margin-top:14px}#ipo-none{padding:14px 0;margin:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}#ipo-hint{margin-top:12px}
 #ipo-card{scroll-margin-top:12px;overflow-wrap:anywhere;margin-top:22px}
 #ipo-card a,#ipo-updated a{color:var(--accent)}
 #ipo .actions + .privacy{margin-top:14px}
@@ -787,6 +787,7 @@ dialog .actions{justify-content:end}
 <div class="filters"><fieldset class="choice"><legend>Stage</legend><label><input type="radio" name="ipo-stage" value="upcoming">Upcoming <span id="ipo-upcoming-count"></span></label><label><input type="radio" name="ipo-stage" value="open" checked>Open <span id="ipo-open-count"></span></label><label><input type="radio" name="ipo-stage" value="closed">Closed, not listed <span id="ipo-closed-count"></span></label><label><input type="radio" name="ipo-stage" value="listed">Listed <span id="ipo-listed-count"></span></label></fieldset>
 <fieldset class="choice"><legend>Type</legend><label><input type="radio" name="ipo-type" value="" checked>All</label><label><input type="radio" name="ipo-type" value="mainboard">Mainboard</label><label><input type="radio" name="ipo-type" value="sme">SME</label></fieldset></div>
 <ul id="ipo-list" aria-label="IPOs"></ul>
+<button type="button" class="secondary" id="ipo-more" hidden></button>
 <p id="ipo-none" hidden></p>
 <p class="privacy" id="ipo-hint">This list may not include every IPO. Check your broker’s app too. On the last day, bidding ends at 5 pm for individuals in a mainboard IPO and 4 pm in an SME one. Approve the UPI request by 5 pm. Brokers can stop earlier. More bids don’t mean a better company.</p>
 <div id="ipo-card" tabindex="-1" hidden></div></div>
