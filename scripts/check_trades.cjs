@@ -58,6 +58,18 @@ async function main() {
       await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
       await fits();
       await shot("home");
+      // R25 on the home page: the sliders look up results without the runtime.
+      const slide = async (id, steps, key = "ArrowRight") => { await page.focus(id); for (let i = 0; i < steps; i++) await page.keyboard.press(key); };
+      assert.match(await page.innerText("#try-result"), /You keep ₹143\.87\s+Charges take 28% of your ₹200 gain/);
+      await page.check("[name=try-broker][value=zerodha]");
+      assert.match(await page.innerText("#try-result"), /₹173\.30/);
+      await page.check("[name=try-broker][value=groww]");
+      await slide("#try-value", 2, "ArrowLeft");
+      await slide("#try-rise", 2, "ArrowLeft");
+      assert.match(await page.innerText("#try-result"), /You lose ₹3\.59\s+Charges are more than your ₹10 gain/);
+      assert.match(await page.getAttribute("#try-chart .steps", "aria-label"), /Charges −\u2060?₹13\.59/);
+      await fits();
+      assert.equal(await page.isVisible("#home-ipos"), false); // this list is older than today, so it isn't offered as current
       // The button switches modes, a reload keeps the choice, and switching back forgets it.
       const mode = () => page.evaluate(() => [document.documentElement.dataset.theme, localStorage.getItem("theme"),
         getComputedStyle(document.body).backgroundColor]);
@@ -310,12 +322,14 @@ async function main() {
       assert.match((await page.innerText("#ipo-list")).replace(/\s+/g, " "), /Down Limited Listed 18 Dec at ₹113\.6, issue price ₹142 −20\.0% at listing Up Limited ?SME Listed 17 Dec at ₹149\.1, issue price ₹142 \+5\.0% at listing/);
       assert.match(await page.innerText("#ipo-credit"), /IPO data by IPO Guru/);
       await shot("ipo-listed");
+      assert.match(await page.innerText("#ipo-chart"), /1 of 12 listed above the issue price/);
       assert.equal(await page.locator("#ipo-list li").count(), 10);
       await page.click("#ipo-more");
       assert.equal(await page.locator("#ipo-list li").count(), 12);
       assert(await page.isHidden("#ipo-more"));
       await page.check("[name=ipo-stage][value=open]");
       await fits();
+      assert.match(await page.locator("#ipo-chart .lane").first().getAttribute("aria-label"), /Bidding 22 Dec to 24 Dec, listing expected 30 Dec/);
       await page.click('#ipo-list button[data-id="example-foods"]');
       assert.equal(await page.locator("#ipo-list [aria-pressed=true]").count(), 1);
       assert.equal(await page.inputValue("#ipo-form [name=price]"), "142");
@@ -325,7 +339,8 @@ async function main() {
       assert.equal(await page.locator("#ipo-offer").evaluate(part => part.open), false);
       assert.equal(await page.innerText("#ipo-offer .count"), "3 of 6 filled");
       assert.match(await page.locator("#ipo-card").innerText(), /₹134 to ₹142[\s\S]*1\.07 times/);
-      assert.equal(await page.locator("#ipo-card b").count(), 0);
+      assert.equal(await page.locator("#ipo-card details b").count(), 0); // the source's text is never HTML
+      assert.equal(await page.locator("#ipo-card .outcomes .lane").count(), 2);
       await fits();
       await shot("ipo-pick");
       await page.click("#ipo-card .primary");
@@ -369,6 +384,18 @@ async function main() {
         await page.waitForFunction(() => document.getElementById("ipo-updated").textContent);
         await page.check(`[name=ipo-stage][value=${stage}]`);
         assert.match(await page.innerText("#ipo-list"), text);
+      }
+      if (now === "2026-12-28T05:30:00Z" && updated.startsWith("2026-12-28") && ipos.length) {
+        await page.clock.setFixedTime(new Date(now));
+        await page.unroute("**/data/ipos.json");
+        await page.route("**/data/ipos.json", route => route.fulfill({ json: { ...IPOS, updated_at: updated, ipos } }));
+        await page.reload();
+        await page.waitForFunction(() => document.getElementById("ipo-updated").textContent);
+        await page.click("#home");
+        assert.match(await page.innerText("#home-ipos"), /IPOs open now[\s\S]*Example Foods Limited[\s\S]*IPO data by IPO Guru/);
+        await page.click("#home-ipo-list button");
+        assert.match(await page.innerText("#ipo-card h3"), /Example Foods Limited/);
+        assert.equal(await page.locator("#ipo-list [aria-pressed=true]").count(), 1);
       }
       if (shots && now.endsWith("05:30:00Z") && updated.startsWith("2026-12-26")) await page.screenshot({ path: path.join(shots, "ipo-old.png") });
       await page.close();

@@ -193,3 +193,9 @@ AI apps call tools from their own servers, so the calculators need an address. T
 - The charge steps are the site's identity: they show its one idea, what is left after charges. The logo is the same chart with three bars. Amber means a charge and is used for nothing else.
 - The home page lost its closing banner, its method section and three lesson links, because each repeated something else on the page.
 - IPO Guru's free calendar was added as a second source, because ipoalerts missed an open SME issue and has no upcoming or listed ones on its free plan. If the site ever earns money, IPO Guru needs a paid plan.
+
+## 2026-12-30 — Home page sliders and IPO charts
+
+- The home page opens with something to move instead of a picture. The results are worked out beforehand, because the calculator needs a 10 MB download and asking `/mcp` would send a visitor's choices to a server.
+- The fixed ₹200 example further down the page was removed, because it is now the sliders' starting point.
+- Open IPOs sit second on the home page, because they change daily and give people a reason to return.
