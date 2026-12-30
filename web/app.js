@@ -402,6 +402,101 @@ function drawBars(figure, title, rows, note = "") {
   if (note) figure.append(make("figcaption", note, "privacy"));
 }
 
+// Bidding, allotment and listing dates of up to eight IPOs on one scale.
+function drawDates(figure, ipos, today, date) {
+  const day = text => Date.parse(text), rows = ipos.slice(0, 8), all = rows.flatMap(ipo => [ipo.opens, ipo.closes, ipo.allots, ipo.lists]).filter(Boolean).sort();
+  const from = day(all[0]), to = day(all.at(-1)) + 864e5, at = time => `${(time - from) * 100 / (to - from)}%`, middle = text => at(day(text) + 432e5);
+  const chart = make("div", undefined, "dates"), now = day(today) + 432e5, shown = now > from && now < to;
+  for (const ipo of rows) {
+    const lane = make("div", undefined, "lane"), bar = make("i");
+    lane.setAttribute("role", "img");
+    lane.setAttribute("aria-label", [`Bidding ${date(ipo.opens)} to ${date(ipo.closes)}`, ipo.allots && `allotment expected ${date(ipo.allots)}`, ipo.lists && `listing expected ${date(ipo.lists)}`].filter(Boolean).join(", "));
+    if (shown) { const line = make("u"); line.style.left = at(now); lane.append(line); }
+    bar.style.left = at(day(ipo.opens));
+    bar.style.width = `${(day(ipo.closes) + 864e5 - day(ipo.opens)) * 100 / (to - from)}%`;
+    lane.append(bar);
+    for (const [text, kind] of [[ipo.allots, ""], [ipo.lists, "list"]]) {
+      if (!text) continue;
+      const dot = make("b", undefined, kind);
+      dot.style.left = middle(text);
+      lane.append(dot);
+    }
+    chart.append(make("span", ipo.name.replace(/ Limited$/, "")), lane);
+  }
+  const ends = make("div", undefined, "ends"), first = make("span", date(all[0])), last = make("span", date(all.at(-1)));
+  first.style.left = "0";
+  last.style.left = "100%";
+  const share = (now - from) / (to - from);
+  if (shown && share > 0.2 && share < 0.8) { const label = make("span", "Today"); label.style.left = at(now); ends.append(first, label, last); } else ends.append(first, last);
+  chart.append(make("span", undefined, "gap"), ends);
+  const key = make("p", undefined, "key");
+  for (const [tag, kind, text] of [["i", "", "Bidding"], ["b", "", "Expected allotment"], ["b", "list", "Expected listing"]]) {
+    const item = make("span");
+    item.append(make(tag, undefined, kind), text);
+    key.append(item);
+  }
+  figure.replaceChildren(make("h3", "Dates at a glance"), key, chart);
+}
+
+// How many IPOs listed how far from their issue price.
+function drawListings(figure, ipos) {
+  const groups = [["Up more than 20%", g => g > 20], ["Up 5% to 20%", g => g > 5 && g <= 20], ["Up to 5% higher", g => g > 0 && g <= 5], ["At the issue price", g => g === 0],
+    ["Up to 5% lower", g => g < 0 && g >= -5], ["Down 5% to 20%", g => g < -5 && g >= -20], ["Down more than 20%", g => g < -20]]
+    .map(([label, test], i) => ({ label, kind: i < 3 ? "gain" : i > 3 ? "loss" : "same", count: ipos.filter(ipo => test(Number(ipo.gain))).length }));
+  const most = Math.max(...groups.map(group => group.count)), chart = make("div", undefined, "bars"), above = ipos.filter(ipo => Number(ipo.gain) > 0).length;
+  for (const group of groups) {
+    const lane = make("div"), bar = make("i", undefined, group.kind);
+    bar.style.width = `${group.count * 100 / most}%`;
+    if (!group.count) bar.hidden = true;
+    lane.append(bar);
+    chart.append(make("span", group.label), lane, make("b", group.count));
+  }
+  figure.replaceChildren(make("h3", `${above} of ${ipos.length} listed above the issue price`), chart,
+    make("figcaption", "IPOs in this list from the last 30 days. Past listings don’t predict the next one.", "privacy"));
+}
+
+// The home page sliders only look results up. scripts/make_keep.py wrote them with the charges calculator.
+async function setupTry() {
+  let table;
+  try {
+    const res = await fetch("keep.json", { cache: "no-cache" });
+    table = res.ok && await res.json();
+  } catch { table = null; }
+  if (table?.schema_version !== 1) return void ($("try-form").hidden = true); // The example that is already drawn stays.
+  const money = value => `${value < 0 ? "−\u2060" : ""}₹${Math.abs(value) < 1000 ? PRICE.format(Math.abs(value)) : Math.round(Math.abs(value)).toLocaleString("en-IN")}`;
+  const chosen = name => document.querySelector(`[name=try-${name}]:checked`).value;
+  const update = () => {
+    const value = Number($("try-value").value), rise = Number($("try-rise").value), kind = chosen("kind");
+    const cell = table.results[chosen("broker")][kind][value][rise], { steps, place, zero } = stepsOf({ gross: cell.gross, charges: cell.charges, net: cell.net });
+    for (const [id, text] of [["value", `₹${table.values[value].toLocaleString("en-IN")}`], ["rise", `${table.rises[rise]}%`]]) {
+      $(`try-${id}-text`).value = text;
+      $(`try-${id}`).setAttribute("aria-valuetext", text);
+    }
+    const gain = money(cell.gross).replace(".00", "");
+    $("try-lead").textContent = cell.net < 0 ? "You lose" : "You keep";
+    $("try-net").textContent = money(Math.abs(cell.net));
+    $("try-net").className = tone(cell.net);
+    $("try-note").textContent = cell.net < 0 ? `Charges are more than your ${gain} gain.` : `Charges take ${cell.share}% of your ${gain} gain.`;
+    $("try-costs").textContent = `Brokerage ${money(cell.costs.brokerage)}, taxes and fees ${money(cell.costs.taxes)}${cell.costs.dp ? `, DP charge ${money(cell.costs.dp)}` : ""}.`;
+    const chart = $("try-chart").firstElementChild;
+    chart.setAttribute("aria-label", steps.map(item => `${item.name} ${money(item.value)}`).join(", "));
+    steps.forEach((item, i) => {
+      const column = chart.children[i], bar = column.querySelector("i"), link = column.querySelector("s"), amount = column.querySelector("b");
+      bar.className = item.kind;
+      bar.style.top = `${Math.min(place(item.from), place(item.to))}%`;
+      bar.style.height = `${Math.abs(place(item.from) - place(item.to))}%`;
+      column.querySelector("u").style.top = `${zero}%`;
+      if (link) link.style.top = `${place(item.to)}%`;
+      amount.textContent = money(item.value);
+      if (i === 2) amount.className = tone(item.value);
+    });
+  };
+  $("try-form").oninput = update;
+  $("try-form").onsubmit = event => event.preventDefault();
+  update(); // the browser can restore earlier positions
+  $("try-controls").disabled = false;
+}
+
 function showCards(box, cards) {
   box.replaceChildren(...cards.map(([label, value, color]) => {
     const card = make("div", undefined, "card");
@@ -651,7 +746,9 @@ async function setupIpoList() {
       box.append(make("summary", title), ...items.map(text => make("p", text)));
       return items.length ? [box] : [];
     };
-    const results = ipo.result?.length ? [make("h4", "If you get shares and sell on listing day"),
+    const listing = make("figure", undefined, "outcomes");
+    if (ipo.result?.length) drawBars(listing, "What you’d keep at Groww", ipo.result.map(row => ({ net: row.groww, label: row.move === 0 ? "Issue price" : `${Math.abs(row.move)}% ${row.move > 0 ? "above" : "below"}` })));
+    const results = ipo.result?.length ? [make("h4", "If you get shares and sell on listing day"), listing,
       table(["If it lists at", "At Groww", "At Zerodha"], ipo.result.map(row =>
         [`₹${PRICE.format(row.price).replace(".00", "")} (${row.move === 0 ? "issue price" : `${Math.abs(row.move)}% ${row.move > 0 ? "above" : "below"}`})`,
           { money: row.groww }, { money: row.zerodha }]), "What you keep after selling charges, by listing price"),
@@ -676,6 +773,18 @@ async function setupIpoList() {
     card.focus({ preventScroll: true });
   }
 
+  // One row for the board and the home page.
+  function rowFor(ipo) {
+    const row = make("button"), name = make("span"), bids = make("span", undefined, "bids");
+    row.type = "button";
+    row.dataset.id = ipo.id;
+    name.append(make("strong", ipo.name), ...(ipo.board === "sme" ? [make("span", "SME", "kind")] : []), make("br"),
+      make("small", [closing(ipo), ipo.least && `minimum ${inr(Number(ipo.least))}`].filter(Boolean).join(", ")));
+    if (ipo.bids) bids.append(make("strong", `${ipo.bids}x`), make("small", "total bids"));
+    row.append(name, bids);
+    return row;
+  }
+
   function show() {
     const stage = document.querySelector("[name=ipo-stage]:checked").value, type = document.querySelector("[name=ipo-type]:checked").value;
     const ipos = groups[stage].filter(ipo => !type || ipo.board === type);
@@ -693,18 +802,17 @@ async function setupIpoList() {
         item.append(row);
         return item;
       }
-      const row = make("button"), name = make("span"), bids = make("span", undefined, "bids"), item = make("li");
-      row.type = "button";
-      row.dataset.id = ipo.id;
+      const row = rowFor(ipo), item = make("li");
       row.setAttribute("aria-pressed", String(ipo.id === chosen?.id));
-      name.append(make("strong", ipo.name), ...(ipo.board === "sme" ? [make("span", "SME", "kind")] : []), make("br"),
-        make("small", [closing(ipo), ipo.least && `minimum ${inr(Number(ipo.least))}`].filter(Boolean).join(", ")));
-      if (ipo.bids) bids.append(make("strong", `${ipo.bids}x`), make("small", "total bids"));
-      row.append(name, bids);
       row.onclick = () => choose(ipo);
       item.append(row);
       return item;
     }));
+    const chart = $("ipo-chart");
+    chart.hidden = !ipos.length;
+    // The list comes first, except that the listed ones start with their summary.
+    if (stage === "listed") $("ipo-list").before(chart); else $("ipo-more").after(chart);
+    if (ipos.length) stage === "listed" ? drawListings(chart, ipos) : drawDates(chart, ipos, today, date);
     $("ipo-list").hidden = !ipos.length;
     $("ipo-none").hidden = !!ipos.length;
     $("ipo-none").textContent = groups[stage].length ? "None of this type in the list."
@@ -713,6 +821,25 @@ async function setupIpoList() {
   }
   for (const stage of Object.keys(groups)) $(`ipo-${stage}-count`).textContent = `(${groups[stage].length})`;
   for (const input of document.querySelectorAll("[name=ipo-stage], [name=ipo-type]")) input.onchange = show;
+  // The home page shows what can be bid for now, or else what opens next. An old list shows nothing there.
+  const next = groups.open.length ? "open" : "upcoming", first = [...groups[next]].sort((a, b) => a.closes < b.closes ? -1 : 1).slice(0, 4);
+  if (first.length && !old) {
+    $("home-ipos-title").textContent = next === "open" ? "IPOs open now" : "Upcoming IPOs";
+    $("home-ipo-list").replaceChildren(...first.map(ipo => {
+      const item = make("li"), row = rowFor(ipo);
+      row.onclick = () => {
+        openPage("ipo");
+        document.querySelector(`[name=ipo-stage][value=${next}]`).checked = document.querySelector("[name=ipo-type]").checked = true;
+        show();
+        choose(ipo);
+      };
+      item.append(row);
+      return item;
+    }));
+    $("home-ipo-source").append(...(calendar ? [link("IPO data by IPO Guru", "https://www.ipoguru.in/"), " and ", link("ipoalerts", "https://ipoalerts.in/")] : ["From ", link("ipoalerts", "https://ipoalerts.in/")]),
+      `, updated ${time(list.updated_at)}. This list may not include every IPO.`);
+    $("home-ipos").hidden = false;
+  }
   $("ipo-more").onclick = () => { everything = true; show(); };
   show();
   $("ipo-picker").hidden = false;
@@ -1009,6 +1136,7 @@ setupForm("plan", renderPlan);
 setupForm("ipo", renderIpo);
 setupIpoPdf();
 setupIpoList();
+setupTry();
 countIpoFields();
 $("backtest-home").onclick = () => navigate("landing");
 $("backtest-sample").onclick = $("backtest-example").onclick = sampleBacktest;

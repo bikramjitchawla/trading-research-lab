@@ -128,13 +128,30 @@ class BuildTests(unittest.TestCase):
     def test_ships_exactly_the_expected_files(self):
         self.assertEqual(self.run_build(), 0)
         files = set(self.tree(self.out))
-        expected = {'index.html', '404.html', 'app.js', 'theme.js', 'icon.svg', 'og.png', 'fonts/ibm-plex-sans-latin.woff2',
+        expected = {'index.html', '404.html', 'app.js', 'theme.js', 'keep.json', 'icon.svg', 'og.png', 'fonts/ibm-plex-sans-latin.woff2',
                     'fonts/ibm-plex-sans-latin-ext.woff2', 'fonts/OFL.txt', 'py/manifest.json', self.build.MARKER}
         expected |= {f'py/ai_trading_report_card/{n}' for n in SHIPPED_PY}
         expected |= {f'examples/{n}' for n in ('decisions.jsonl', 'candles.csv', 'config.json', 'order-history.csv',
                                                'strategy-trades.csv')}
         self.assertEqual(files, expected)
         self.assertFalse(any('sources' in f or 'groww' in f.lower() or 'test' in f for f in files))
+
+    def test_home_sliders_match_the_calculator(self):
+        spec = importlib.util.spec_from_file_location('make_keep', ROOT / 'scripts/make_keep.py')
+        keep = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(keep)
+        text = (ROOT / 'web/keep.json').read_text()
+        self.assertEqual(text, keep.text(), 'run python3 scripts/make_keep.py')
+        table = json.loads(text)
+        cells = table['results']['groww']['intraday']
+        # Hand-checked: 100 shares, 250 to 252. Then 20 shares, 250 to 250.50.
+        self.assertEqual((table['values'][2], table['rises'][2]), (25000, 0.8))
+        self.assertEqual([cells[2][2][k] for k in ('gross', 'charges', 'net', 'share')], [200, 56.13, 143.87, 28])
+        self.assertEqual([cells[0][0][k] for k in ('gross', 'charges', 'net')], [10, 13.59, -3.59])
+        page = (ROOT / 'web/index.html').read_text()
+        self.assertIn('max="6" value="2"', page)
+        self.assertIn('max="7" value="2"', page)
+        self.assertEqual((len(table['values']), len(table['rises'])), (7, 8))
 
     def test_manifest_hashes_match_shipped_files(self):
         self.run_build()
@@ -192,8 +209,10 @@ class BuildTests(unittest.TestCase):
         target = plan_trade({'side': 'BUY', 'kind': 'intraday', 'broker': 'groww', 'entry': '250', 'quantity': '100',
                              'target': '252'})['target']
         self.assertEqual(Decimal(str(target['net'])).quantize(Decimal('0.01')), Decimal('143.87'))
-        self.assert_steps(page[page.index('<div id="example-steps">'):page.index('id="learn-title"')], target, 2)
-        self.assertIn('leaves ₹143.87 after charges', page)
+        charges = {**target, 'costs': {'brokerage': sum(target['costs'].values()), 'taxes': 0, 'dp': 0}}  # drawn as one step
+        self.assert_steps(page[page.index('<div id="try-chart">'):page.index('<form id="try-form"')], charges, 2)
+        for text in ('class="pos">₹143.87</b>', 'Charges take 28% of your ₹200 gain.', 'Brokerage ₹40.00, taxes and fees ₹16.13.'):
+            self.assertIn(text, page)
 
     def assert_steps(self, part, total, digits=0):
         """The drawn steps start at the result before charges, lose each charge and end at the result after them."""
@@ -339,7 +358,7 @@ class BuildTests(unittest.TestCase):
             self.assertNotIn(sink, app, sink)
         self.assertIn('textContent', app)
         self.assertIn('Integrity check failed', app)
-        self.assertNotRegex(app, r'fetch\((?!["`]py/|`examples/|`py/|"data/ipos\.json")')  # only the site's own files
+        self.assertNotRegex(app, r'fetch\((?!["`]py/|`examples/|`py/|"data/ipos\.json"|"keep\.json")')  # only the site's own files
 
     def test_vercel_config_matches_spec(self):
         config = json.loads((ROOT / 'vercel.json').read_text())
