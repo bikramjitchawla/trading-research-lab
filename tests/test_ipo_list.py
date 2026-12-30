@@ -44,6 +44,112 @@ def server(items, live=None, seen=None):
     return get
 
 
+def row(**change):
+    """One IPO Guru calendar row, in the documented format."""
+    return {"slug": "example-foods-ipo", "name": "Example Foods Ltd. IPO", "display_name": "Example Foods", "type": "Mainboard", "sub_type": "Equity",
+            "status": "Open", "stage": "open", "dates_tba": False, "is_listed": False, "open_date": "2026-12-22", "close_date": "2026-12-24",
+            "allotment_date": "2026-12-28", "listing_date": "2026-12-30", "price_min": 134, "price_max": 142, "issue_price": "142", "issue_size": "400.00",
+            "lot_size": 105, "min_investment": 14910, "subscription_total": "1.20", "listing_price": None, "cmp": "9", "gmp": 7, **change}
+
+
+class CalendarTests(unittest.TestCase):
+    """R30: the second source. All companies are made up."""
+    TODAY = "2026-12-24"
+
+    def clean(self, **change):
+        return fetch_ipos.clean_row(row(**change), self.TODAY)
+
+    def test_only_shown_fields(self):
+        self.assertEqual(self.clean(), {"id": "guru-example-foods-ipo", "name": "Example Foods Ltd.", "board": "mainboard", "price_low": "134", "price": "142",
+                                        "lot": "105", "issue": "400", "opens": "2026-12-22", "closes": "2026-12-24", "allots": "2026-12-28", "lists": "2026-12-30",
+                                        "bids": "1.20", "issued": "", "listed": "", "gain": ""})
+        self.assertEqual(self.clean(type="SME", price_max=108, price_min=102, lot_size=2400)["lot"], "1200")
+        self.assertEqual(self.clean(type="SME", price_max=108, price_min=102, lot_size=1200)["lot"], "1200")
+
+    def test_listing_gain_is_worked_out_from_the_two_prices(self):
+        """Issued at 142 and listed at 149.10, so +5.0%. At 113.60 it is −20.0%."""
+        past = {"is_listed": True, "open_date": "2026-12-10", "close_date": "2026-12-14", "listing_date": "2026-12-17"}
+        out = self.clean(**past, listing_price="₹149.10", listing_gain_percent=99)
+        self.assertEqual((out["issued"], out["listed"], out["gain"]), ("142", "149.1", "5.0"))
+        self.assertEqual(self.clean(**past, listing_price="113.60")["gain"], "-20.0")
+        self.assertEqual(self.clean(**past, listing_price=None)["gain"], "")
+        self.assertIsNone(self.clean(**{**past, "open_date": "2026-11-01", "close_date": "2026-11-04", "listing_date": "2026-11-09"}, listing_price="150"))
+
+    def test_skips_what_has_no_place_or_cannot_be_trusted(self):
+        for change in ({"open_date": None}, {"sub_type": "InvIT Trust"}, {"type": "Debt"}, {"status": "Withdrawn"}):
+            self.assertIsNone(self.clean(**change), change)
+        for change in ({"type": "New"}, {"name": None, "display_name": ""}, {"slug": "../x"}, {"close_date": "2026-12-01"}, {"listing_date": "2026-12-23"},
+                       {"price_max": None}, {"lot_size": 0}, {"lot_size": True}, {"price_max": "to be decided"}):
+            with self.assertRaises(ValueError, msg=change):
+                self.clean(**change)
+        # An upcoming IPO can be shown before its price is known.
+        soon = self.clean(open_date="2026-12-29", close_date="2026-12-31", allotment_date=None, listing_date=None, price_min=None, price_max=None, lot_size=None)
+        self.assertEqual((soon["price"], soon["lot"], soon["lists"]), ("", "", ""))
+
+    def run_it(self, rows, live=None, items=None, keys=None, reply=None):
+        seen = []
+        first = server([item()] if items is None else items, live, seen)
+
+        def get(url, key=None):
+            if url != fetch_ipos.CALENDAR:
+                return first(url, key)
+            seen.append((url, key))
+            if isinstance(reply, Exception):
+                raise reply
+            return reply or {"success": True, "plan": "free", "count": len(rows), "data": rows}
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict("os.environ", keys or {"IPOALERTS_KEY": KEY, "IPOGURU_KEY": "second-key"}):
+            out, log = Path(tmp) / "ipos.json", io.StringIO()
+            with redirect_stdout(log):
+                self.assertEqual(fetch_ipos.main(["--out", str(out), "--fetch"], get=get, sleep=lambda s: None, now=NOW), 0)
+            self.assertNotIn("second-key", log.getvalue() + out.read_text())
+            return json.loads(out.read_text()), seen, log.getvalue()
+
+    ROWS = [row(), row(slug="extra", name="Extra Tools (India) Limited", type="SME", price_min=60, price_max=63, lot_size=2000, subscription_total="2.5"),
+            row(slug="soon", name="Soon Limited", open_date="2026-12-29", close_date="2026-12-31", listing_date="2027-01-05", allotment_date="2027-01-01"),
+            row(slug="done", name="Done Limited", is_listed=True, open_date="2026-12-10", close_date="2026-12-14", listing_date="2026-12-17", listing_price="150"),
+            row(slug="bad", name="Bad Limited", lot_size=None)]
+
+    def test_adds_missing_ipos_and_allotment_dates(self):
+        data, seen, log = self.run_it(self.ROWS)
+        self.assertEqual([i["id"] for i in data["ipos"]], ["example-foods", "guru-extra", "guru-soon"])
+        first, extra, _ = data["ipos"]
+        self.assertEqual((first["allots"], first["bids"], first["about"]), ("2026-12-28", "1.07", "Makes snacks."))  # the first source still wins
+        self.assertEqual((extra["least"], extra["from"], extra["seen"]), ("252000", "ipoguru", data["calendar"]["updated_at"]))
+        self.assertEqual([i["id"] for i in data["calendar"]["ipos"] if i["listed"]], ["guru-done"])
+        self.assertIn("5 received, 4 kept, 1 unusable ['price']", log)
+        # Each key goes to its own service only, and one request is enough.
+        self.assertEqual([k for u, k in seen if u == fetch_ipos.CALENDAR], ["second-key"])
+        self.assertTrue(all(k in (None, KEY) for u, k in seen if u != fetch_ipos.CALENDAR))
+        self.assertNotIn("gmp", json.dumps(data).lower())
+        # A later deploy with both lists still fresh asks nobody and changes nothing.
+        again, seen, _ = self.run_it([], live=json.loads(json.dumps(data)))
+        self.assertEqual((again, len(seen)), (data, 1))
+
+    def test_a_listed_ipo_leaves_the_closed_group(self):
+        closed = fetch_ipos.clean(item(startDate="2026-12-15", endDate="2026-12-17", listingDate="2026-12-24"))
+        live = {"schema_version": 1, "updated_at": "2026-12-23T09:40:00Z", "complete": True, "ipos": [closed]}
+        rows = [row(open_date="2026-12-15", close_date="2026-12-17", allotment_date="2026-12-18", listing_date="2026-12-24", is_listed=True, listing_price="150")]
+        self.assertEqual([i["id"] for i in self.run_it(rows, live, items=[])[0]["ipos"]], [])
+
+    def test_different_companies_are_not_joined(self):
+        one = {"name": "Shree Foods Limited", "board": "sme", "opens": "2026-12-22", "closes": "2026-12-24"}
+        self.assertTrue(fetch_ipos.same_issue(one, {**one, "name": "Shree Foods (India) Ltd"}))
+        for change in ({"name": "Shree Tools Limited"}, {"board": "mainboard"}, {"closes": "2026-12-26"}, {"name": "Limited"}):
+            self.assertFalse(fetch_ipos.same_issue(one, {**one, **change}), change)
+
+    def test_a_problem_keeps_the_first_list_and_the_old_calendar(self):
+        data, *_ = self.run_it(self.ROWS)
+        stale = {**json.loads(json.dumps(data)), "updated_at": "2026-12-23T10:00:00Z"}
+        stale["calendar"]["updated_at"] = "2026-12-23T10:00:00Z"
+        for reply in (URLError("down"), {"success": False, "error": "daily_quota_reached"}):
+            out, _, log = self.run_it([], live=json.loads(json.dumps(stale)), reply=reply)
+            self.assertEqual((len(out["ipos"]), out["calendar"]["updated_at"]), (3, "2026-12-23T10:00:00Z"))
+            self.assertIn("calendar was not updated", log)
+        alone, seen, _ = self.run_it(self.ROWS, keys={"IPOALERTS_KEY": KEY, "IPOGURU_KEY": ""})
+        self.assertNotIn("calendar", alone)
+        self.assertNotIn(fetch_ipos.CALENDAR, [u for u, _ in seen])
+
+
 class CleanTests(unittest.TestCase):
     def test_only_shown_fields_and_no_grey_market(self):
         out = fetch_ipos.clean(item())

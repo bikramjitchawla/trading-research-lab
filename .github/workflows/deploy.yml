@@ -84,10 +84,11 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: vercel build --prod --token="$VERCEL_TOKEN"
-      - name: Add the open IPO list
+      - name: Add the IPO list
         if: steps.secrets.outputs.ready == 'true'
         env:
           IPOALERTS_KEY: ${{ secrets.IPOALERTS_KEY }}
+          IPOGURU_KEY: ${{ secrets.IPOGURU_KEY }}
         run: python scripts/fetch_ipos.py --out .vercel/output/static/data/ipos.json ${{ github.event_name != 'push' && '--fetch' || '' }}
       - name: Deploy
         id: deploy

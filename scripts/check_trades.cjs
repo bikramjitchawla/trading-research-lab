@@ -12,7 +12,12 @@ const IPO = { id: "example-foods", name: "Example Foods Limited", board: "mainbo
 const IPOS = { schema_version: 1, source: "ipoalerts", updated_at: "2026-12-24T05:17:00Z", complete: true,
   ipos: [{ ...IPO, least: "14910", result: [{ move: 0, price: 142, groww: -56.5, zerodha: -30.7 }, { move: 10, price: 156.2, groww: 1431.1, zerodha: 1458.6 }] }, { ...IPO, id: "small", name: "Small Tools Limited", board: "sme", price_low: "102", price: "108", lot: "1200", least: "259200", bids: "41.30" },
     { ...IPO, id: "closed", name: "Closed Limited", closes: "2026-01-01", bids: "3.10", seen: "2026-01-01T09:40:00Z" },
-    { ...IPO, id: "listed", name: "Listed Limited", closes: "2026-01-01", lists: "2026-01-06" }] };
+    { ...IPO, id: "listed", name: "Listed Limited", closes: "2026-01-01", lists: "2026-01-06" },
+    { ...IPO, id: "guru-soon", name: "Soon Limited", opens: "2099-12-22", price: "", price_low: "", lot: "", issue: "", bids: "", lists: "", from: "ipoguru", about: "", strengths: [], risks: [], document: "" }],
+  calendar: { updated_at: "2026-12-24T05:17:00Z", complete: true, ipos: [
+    { id: "guru-up", name: "Up Limited", board: "sme", lists: "2026-12-17", issued: "142", listed: "149.1", gain: "5.0" },
+    { id: "guru-down", name: "Down Limited", board: "mainboard", lists: "2026-12-18", issued: "142", listed: "113.6", gain: "-20.0" },
+    { id: "guru-wait", name: "Waiting Limited", board: "mainboard", lists: "2026-12-30", issued: "", listed: "", gain: "" }] } };
 const PDF = require("node:child_process").execFileSync("python3", ["-c", "import sys; sys.path[:0] = ['src', 'tests']; "
   + "import test_ipo_pdf as t; sys.stdout.buffer.write(t.pdf([t.PLAIN]))"], { cwd: require("node:path").join(__dirname, "..") });
 
@@ -296,6 +301,14 @@ async function main() {
       assert.match(await page.innerText("#ipo-list"), /Expected to list 30 Dec/);
       await page.click("#ipo-list button");
       assert.match(await page.innerText("#ipo-card"), /3\.10 times, as of 1 Jan/);
+      await page.check("[name=ipo-stage][value=upcoming]");
+      assert.match(await page.innerText("#ipo-list"), /Soon Limited\s+Opens 22 Dec, closes 24 Dec/);
+      await page.click("#ipo-list button");
+      assert.doesNotMatch(await page.innerText("#ipo-card"), /₹|undefined|Price/);
+      await page.check("[name=ipo-stage][value=listed]");
+      assert.match((await page.innerText("#ipo-list")).replace(/\s+/g, " "), /Down Limited Listed 18 Dec at ₹113\.6, issue price ₹142 −20\.0% at listing Up Limited ?SME Listed 17 Dec at ₹149\.1, issue price ₹142 \+5\.0% at listing/);
+      assert.match(await page.innerText("#ipo-credit"), /IPO data by IPO Guru/);
+      await shot("ipo-listed");
       await page.check("[name=ipo-stage][value=open]");
       await fits();
       await page.click('#ipo-list button[data-id="example-foods"]');
