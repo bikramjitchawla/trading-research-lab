@@ -37,7 +37,7 @@ def _result(entry, exit_price, quantity, direction, kind, broker):
     _charge_pairs([pair["buy"], pair["sell"]], [pair], [], broker)
     gross = (exit_price - entry) * quantity * direction
     charges = sum(pair["costs"].values())
-    return {"price": exit_price, "gross": gross, "charges": charges, "net": gross - charges}
+    return {"price": exit_price, "gross": gross, "costs": pair["costs"], "charges": charges, "net": gross - charges}
 
 
 def _breakeven(entry, *rest):

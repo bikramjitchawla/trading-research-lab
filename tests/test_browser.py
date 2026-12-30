@@ -186,21 +186,32 @@ class BuildTests(unittest.TestCase):
 
     def test_home_page_example_matches_the_calculator(self):
         """The opening claim is fixed text, so it must equal what the calculator says."""
-        from datetime import datetime, timedelta
         from decimal import Decimal
         from ai_trading_report_card.plan import plan_trade
-        from ai_trading_report_card.trades import IST, _charge_pairs
         page = (ROOT / 'web/index.html').read_text()
-        slip = page[page.index('<table class="slip">'):page.index('</table>', page.index('<table class="slip">'))]
-        result = plan_trade({'side': 'BUY', 'kind': 'intraday', 'broker': 'groww', 'entry': '250', 'quantity': '100',
-                             'target': '252', 'stop': '248'})
-        target = json.loads(json.dumps(result, default=str))['target']
+        target = plan_trade({'side': 'BUY', 'kind': 'intraday', 'broker': 'groww', 'entry': '250', 'quantity': '100',
+                             'target': '252'})['target']
         self.assertEqual(Decimal(str(target['net'])).quantize(Decimal('0.01')), Decimal('143.87'))
-        shown = [Decimal(n) for n in re.findall(r'<td>−?₹([\d.]+)</td>', slip)]
-        gross, *charges, kept = shown
-        self.assertEqual((gross, kept), (Decimal(200), Decimal('143.87')))
-        self.assertEqual(gross - sum(charges), kept)
+        self.assert_steps(page[page.index('<div id="example-steps">'):page.index('id="learn-title"')], target, 2)
         self.assertIn('leaves ₹143.87 after charges', page)
+
+    def assert_steps(self, part, total, digits=0):
+        """The drawn steps start at the result before charges, lose each charge and end at the result after them."""
+        money = lambda n: ('−' if n < 0 else '') + f'₹{abs(n):,.{digits}f}'
+        costs = [total['costs'][k] for k in ('brokerage', 'taxes', 'dp') if total['costs'][k] > 0]
+        amounts = [total['gross'], *(-c for c in costs), total['net']]
+        self.assertEqual(re.findall(r'</div><b[^>]*>(.*?)</b><small>', part), [money(n) for n in amounts])
+        levels = [total['gross']]
+        for cost in costs:
+            levels.append(levels[-1] - cost)
+        self.assertAlmostEqual(levels[-1], total['net'], 5)
+        spans = [(0, levels[0]), *zip(levels, levels[1:]), (0, levels[-1])]
+        high, low = max(0, *levels), min(0, *levels)
+        drawn = [(float(a), float(b)) for a, b in re.findall(r'<i class="\w+" style="top:([\d.]+)%;height:([\d.]+)%"', part)]
+        self.assertEqual(len(drawn), len(spans))
+        for (top, height), (a, b) in zip(drawn, spans):
+            self.assertAlmostEqual(top, (high - max(a, b)) * 100 / (high - low), delta=.06)
+            self.assertAlmostEqual(height, abs(a - b) * 100 / (high - low), delta=.06)
 
     def test_home_page_sample_report_matches_the_sample_file(self):
         from ai_trading_report_card.trades import review_orders
@@ -209,12 +220,14 @@ class BuildTests(unittest.TestCase):
         review = review_orders((ROOT / 'examples/groww/order-history.csv').read_bytes())
         total = review['total']
         money = lambda n: ('−' if round(n) < 0 else '') + f'₹{abs(round(n)):,}'
-        cards = re.findall(r'<div class="v[^"]*">([^<]+)</div>', sheet)
-        self.assertEqual(cards, [money(total['gross']), money(total['charges']), money(total['net']),
-                                 f"{total['wins']} of {total['trades']}"])
-        cells = re.findall(r'<td[^>]*>([^<]+)</td>', sheet)
-        self.assertEqual(cells, [cell for g in review['groups']['Entry time'] for cell in (
-            g['label'], money(g['net']), str(g['trades']), f"{round(g['win_rate'] * 100)}%", money(g['charges']))])
+        self.assert_steps(sheet[:sheet.index('Running total')], total)
+        slots, across = review['groups']['Entry time'], sheet[sheet.index('<div class="across">'):]
+        self.assertEqual(re.findall(r'<span>(.*?)</span>', across), [g['label'] for g in slots])
+        self.assertEqual(re.findall(r'<b class="\w+">(.*?)</b>', across), [money(g['net']) for g in slots])
+        widths = [float(w) for w in re.findall(r'width:([\d.]+)%', across)]
+        reach = max(0, *(g['net'] for g in slots)) - min(0, *(g['net'] for g in slots))
+        for width, g in zip(widths, slots, strict=True):
+            self.assertAlmostEqual(width, abs(g['net']) * 100 / reach, delta=.06)
         # The line has one point per trade and falls as far as the result does on the printed scale.
         heights = [float(y) for y in re.findall(r'[ML][\d.]+ ([\d.]+)', re.search(r'class="line" d="([^"]+)"', sheet).group(1))]
         self.assertEqual(len(heights), total['trades'] + 1)

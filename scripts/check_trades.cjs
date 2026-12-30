@@ -132,6 +132,10 @@ async function main() {
       await fits();
       await shot("result");
       const headline = await page.locator("#verdict").innerText();
+      assert.match(await page.getAttribute("#trade-steps .steps", "aria-label"), /^Before charges .*Brokerage .*Taxes and fees .*DP charge .*After charges /);
+      assert.equal(await page.locator("#trade-best .lane").count(), 6);
+      assert.equal(await page.locator("#trade-times .lane").count(), 4);
+      assert(await page.evaluate(() => [...document.querySelectorAll(".steps b")].filter(b => b.offsetParent).every(b => b.scrollWidth <= b.parentElement.clientWidth + 6)));
       assert.match(await page.locator("#comparison").innerText(), /same trades would have cost ₹[\d,]+ less at Zerodha/);
       await page.click("#trade-share summary");
       const cardText = () => page.getAttribute("#trade-share canvas", "aria-label");
@@ -230,6 +234,7 @@ async function main() {
       await done("plan-result");
       assert.equal(await page.locator("#plan-verdict").innerText(), "Breakeven: ₹501.36");
       assert.match(await page.locator("#plan-text").innerText(), /more than 42% of trades/);
+      assert.equal(await page.locator("#plan-steps .steps > div").count(), 4);
       await fits();
       await shot("plan");
       await page.check("#plan-form [value=zerodha]");

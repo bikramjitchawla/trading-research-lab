@@ -185,3 +185,10 @@ AI apps call tools from their own servers, so the calculators need an address. T
 - Rows replace the drop-down, so a visitor can compare dates, smallest application and bids without opening each IPO.
 - Closed IPOs come from our own previous list. This needs no extra request. An IPO that closed while updates were down for its whole bidding period never appears.
 - Upcoming IPOs, retail bids, listing gains and new filings are left out because the free plan has none of them. Grey market figures stay out.
+- Listing-day results for listed IPOs are worked out in the deploy job with R28, so picking an IPO needs no 10 MB download.
+
+## 2026-12-30 — Menu, charts and home page
+
+- The menu used to be locked during every calculation, which included the first runtime download. Now leaving a page drops its calculation. The runtime itself keeps loading, so the wait isn't repeated. It still runs on the main thread, because the security policy has no safe way to load the pinned runtime with integrity checks inside a worker.
+- The charge steps are the site's identity: they show its one idea, what is left after charges. The logo is the same chart with three bars. Amber means a charge and is used for nothing else.
+- The home page lost its closing banner, its method section and three lesson links, because each repeated something else on the page.
