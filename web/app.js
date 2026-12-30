@@ -464,7 +464,7 @@ function setupIpoPdf() {
     box.replaceChildren(make("h3", `Read from ${file.name}`), ...read.notes.map(text => make("p", text)),
       table(["Figure", "₹ crore", "PDF page"], read.figures.map(item => [item.label, item.value, String(item.page)]),
         "Figures read from your PDF"),
-      make("p", form.elements.price.value && form.elements.lot.value ? "Now choose “See my notes”." : "Now add the issue price and lot size below."));
+      make("p", form.elements.price.value && form.elements.lot.value ? "Now choose “Create notes”." : "Now add the issue price and lot size below."));
     box.hidden = false;
     setStatus("Your PDF was read on this device.");
     box.scrollIntoView({ block: "start" });
@@ -472,7 +472,7 @@ function setupIpoPdf() {
   };
 }
 
-// R30: open IPOs from a dated file published with the site. The local app has no such file, so the box stays hidden.
+// R30: open and recently closed IPOs from a dated file published with the site. The local app has no such file, so the box stays hidden.
 async function setupIpoList() {
   let list;
   try {
@@ -481,41 +481,48 @@ async function setupIpoList() {
     list = await res.json();
     if (list.schema_version !== 1 || !Array.isArray(list.ipos)) return;
   } catch { return; } // Typing and the PDF still work.
-  const form = $("ipo-form"), pick = $("ipo-pick"), card = $("ipo-card");
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  const form = $("ipo-form"), card = $("ipo-card"), shift = 5.5 * 3600e3;
+  const india = new Date(Date.now() + shift), today = india.toISOString().slice(0, 10);
   const date = text => new Date(text).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
-  const open = list.ipos.filter(ipo => ipo.closes >= today);
-  for (const ipo of open) {
-    const option = make("option", `${ipo.name}${ipo.board === "sme" ? " (SME)" : ""} · closes ${ipo.closes === today ? "today" : date(ipo.closes)}`);
-    option.value = ipo.id;
-    pick.append(option);
-  }
+  const time = text => new Date(text).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
   const link = (text, href) => Object.assign(make("a", text), { href, target: "_blank", rel: "noopener noreferrer" });
-  const updated = new Date(list.updated_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+  // Bidding ends at 5 pm on the last day. A closed IPO stays until its expected listing day.
+  const isOpen = ipo => ipo.closes > today || (ipo.closes === today && india.getUTCHours() < 17);
+  const lastDay = ipo => ipo.lists || new Date(Date.parse(ipo.closes) + 14 * 864e5).toISOString().slice(0, 10);
+  const groups = { open: list.ipos.filter(isOpen),
+    closed: list.ipos.filter(ipo => !isOpen(ipo) && lastDay(ipo) >= today).sort((a, b) => lastDay(a) < lastDay(b) ? -1 : 1) };
   // Bidding opens at 10:00 on weekdays in India. A list from before the latest such time can miss new IPOs.
-  const shift = 5.5 * 3600e3, latest = new Date(Date.now() + shift);
+  const latest = new Date(india);
   if (latest.getUTCHours() < 10) latest.setUTCDate(latest.getUTCDate() - 1);
   while ([0, 6].includes(latest.getUTCDay())) latest.setUTCDate(latest.getUTCDate() - 1);
   latest.setUTCHours(10, 0, 0, 0);
   const old = Date.parse(list.updated_at) + shift < latest;
   $("ipo-updated").append(old ? "This list is out of date, so newer IPOs may be missing. Your broker’s app shows what’s open now. "
-    : open.length ? "" : "No IPO was open for bidding when this list was updated. ", list.complete ? "" : "Some IPOs may be missing. ",
-    `Updated ${updated}, from `, link("ipoalerts", "https://ipoalerts.in/"), ".");
-  pick.disabled = !open.length;
-  pick.onchange = () => {
-    const ipo = open.find(item => item.id === pick.value);
+    : groups.open.length ? "" : "No IPO was open for bidding when this list was updated. ", list.complete ? "" : "Some IPOs may be missing. ",
+    `Updated ${time(list.updated_at)}, from `, link("ipoalerts", "https://ipoalerts.in/"), ".");
+  const closing = ipo => !isOpen(ipo) ? (ipo.lists === today ? "Expected to list today" : ipo.lists ? `Expected to list ${date(ipo.lists)}` : `Closed ${date(ipo.closes)}`)
+    : ipo.closes === today ? "Closes today" : `Closes ${date(ipo.closes)}`;
+  let chosen = null;
+
+  function clear() {
     // Start clean, so one company's figures never mix with another's.
     for (const el of form.querySelectorAll("input[type=text], input[type=hidden], input[type=file]")) el.value = "";
     for (const el of form.querySelectorAll("input[type=checkbox]")) el.checked = false;
     $("ipo-read").hidden = $("ipo-result").hidden = true;
     showError("");
-    form.elements.board.value = ipo ? ipo.board : "mainboard";
-    card.hidden = !ipo;
-    if (!ipo) return;
+    form.elements.board.value = chosen ? chosen.board : "mainboard";
+    card.hidden = !chosen;
+    for (const row of $("ipo-list").querySelectorAll("button")) row.setAttribute("aria-pressed", String(row.dataset.id === chosen?.id));
+  }
+
+  function choose(ipo) {
+    chosen = ipo;
+    clear();
     for (const name of ["price", "lot", "issue"]) form.elements[name].value = ipo[name];
     const rows = [["Price", ipo.price_low === ipo.price ? `₹${ipo.price}` : `₹${ipo.price_low} to ₹${ipo.price}`], ["Shares in one lot", ipo.lot],
-      ["Issue size", ipo.issue && `₹${ipo.issue} crore`], ["Open", `${date(ipo.opens)} to ${date(ipo.closes)}`],
-      ["Expected listing", ipo.lists && date(ipo.lists)], ["Total bids so far", ipo.bids && `${ipo.bids} times`]].filter(row => row[1]);
+      ["Smallest application", ipo.least && inr(Number(ipo.least))], ["Issue size", ipo.issue && `₹${ipo.issue} crore`],
+      ["Bidding dates", `${date(ipo.opens)} to ${date(ipo.closes)}`], ["Expected listing", ipo.lists && date(ipo.lists)],
+      ["Total bids", ipo.bids && `${ipo.bids} times, as of ${time(ipo.seen || list.updated_at)}`]].filter(row => row[1]);
     const more = (title, items) => {
       const box = make("details");
       box.append(make("summary", title), ...items.map(text => make("p", text)));
@@ -523,15 +530,48 @@ async function setupIpoList() {
     };
     const help = make("p", "Next, add the financials from the company’s PDF below. ");
     if (ipo.document) help.append(link("Open the offer document ↗", ipo.document));
-    const run = make("button", "See my notes", "primary");
-    run.type = "button";
+    const run = make("button", "Create notes", "primary"), other = make("button", "Clear", "secondary");
+    run.type = other.type = "button";
     run.onclick = () => $("run-ipo").click();
+    other.onclick = () => {
+      const row = [...$("ipo-list").querySelectorAll("button")].find(item => item.dataset.id === chosen.id);
+      chosen = null;
+      clear();
+      row?.focus();
+    };
     const actions = make("div", undefined, "actions");
-    actions.append(run);
-    card.replaceChildren(make("h3", ipo.name), table(["Detail", ""], rows, `${ipo.name} offer details`),
+    actions.append(run, other);
+    card.replaceChildren(make("h3", ipo.name), table(["Detail", "Value"], rows, `${ipo.name} offer details`),
       ...more("About the company", ipo.about ? [ipo.about] : []), ...more("Strengths, as summarised by ipoalerts", ipo.strengths),
       ...more("Risks, as summarised by ipoalerts", ipo.risks), help, actions);
-  };
+    card.scrollIntoView({ block: "start" });
+    card.focus({ preventScroll: true });
+  }
+
+  function show() {
+    const stage = document.querySelector("[name=ipo-stage]:checked").value, type = document.querySelector("[name=ipo-type]:checked").value;
+    const ipos = groups[stage].filter(ipo => !type || ipo.board === type);
+    $("ipo-list").replaceChildren(...ipos.map(ipo => {
+      const row = make("button"), name = make("span"), bids = make("span", undefined, "bids"), item = make("li");
+      row.type = "button";
+      row.dataset.id = ipo.id;
+      row.setAttribute("aria-pressed", String(ipo.id === chosen?.id));
+      name.append(make("strong", ipo.name), ...(ipo.board === "sme" ? [make("span", "SME", "kind")] : []), make("br"),
+        make("small", [closing(ipo), ipo.least && `minimum ${inr(Number(ipo.least))}`].filter(Boolean).join(", ")));
+      if (ipo.bids) bids.append(make("strong", `${ipo.bids}x`), make("small", "total bids"));
+      row.append(name, bids);
+      row.onclick = () => choose(ipo);
+      item.append(row);
+      return item;
+    }));
+    $("ipo-list").hidden = !ipos.length;
+    $("ipo-none").hidden = !!ipos.length;
+    $("ipo-none").textContent = groups[stage].length ? "None of this type in the list."
+      : stage === "open" ? "No open IPO in this list." : "No closed IPO is waiting to list. They appear here after bidding ends.";
+  }
+  for (const stage of ["open", "closed"]) $(`ipo-${stage}-count`).textContent = `(${groups[stage].length})`;
+  for (const input of document.querySelectorAll("[name=ipo-stage], [name=ipo-type]")) input.onchange = show;
+  show();
   $("ipo-picker").hidden = false;
 }
 

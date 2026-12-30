@@ -4,6 +4,7 @@
 The key comes from IPOALERTS_KEY and is never printed or written. The plan allows 25 requests a day and one IPO per
 request, so the list is fetched at most once after 10:00 and once after 15:00 in India. GitHub can start a scheduled run
 late or not at all, so the workflow tries several times and a run that finds a fresh list only carries it forward.
+The plan lists open IPOs only, so a closed one is kept from the previous list until its expected listing day.
 A problem here never stops a deploy: the previous list is kept, or the page shows no list.
 """
 
@@ -20,12 +21,18 @@ from urllib.error import URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from ai_trading_report_card.contracts import InputError  # noqa: E402
+from ai_trading_report_card.ipo import review_ipo  # noqa: E402
+
 API = "https://api.ipoalerts.in/ipos?status=open&limit=1&page={}"
 LIVE = "https://trading-research-lab-jade.vercel.app/data/ipos.json"
 ROUNDS = (10, 15)  # hours in India; bidding opens at 10:00
 MAX_PAGES = 12  # one fetch a round stays under 25 requests a day
 PAUSE = 11  # seconds; the plan allows 6 requests a minute
 LIMIT = 1_000_000
+KEEP = 14  # days a closed IPO stays when no listing date is known
 IST = timezone(timedelta(hours=5, minutes=30))
 DOCUMENT_HOSTS = {"www.sebi.gov.in", "www.bseindia.com", "www.bsesme.com"}
 UNOFFICIAL = re.compile(r"\bgmp\b|gr[ea]y[- ]market", re.I)
@@ -102,6 +109,25 @@ def clean(item):
             "strengths": points("strengths"), "risks": points("risks"), "document": link}
 
 
+def least(entry):
+    """Rupees for the smallest application, from the R28 calculator. Empty when the price and lot don't fit its rules."""
+    try:
+        form = {"broker": "groww", **{key: entry[key] for key in ("board", "price", "lot")}}
+        return str(review_ipo(form)["application"]["amount"])
+    except (InputError, KeyError, TypeError):
+        return ""
+
+
+def keep_closed(live, new, now):
+    """Add IPOs from the previous list that have closed but not yet reached their listing day, as they were last seen."""
+    today, listed = now.astimezone(IST).date(), {ipo["id"] for ipo in new["ipos"]}
+    for ipo in (live or {}).get("ipos", []):
+        last = _day(ipo.get("lists")) or (date.fromisoformat(ipo["closes"]) + timedelta(days=KEEP)).isoformat()
+        if ipo["id"] not in listed and ipo["closes"] < today.isoformat() <= last:
+            new["ipos"].append({"seen": live["updated_at"], **ipo})
+    return new
+
+
 def fetch(key, now, get=_get, sleep=time.sleep):
     """The list of IPOs open today, one request each."""
     ipos, complete, page, total = {}, True, 1, 1
@@ -153,15 +179,17 @@ def main(argv=None, get=_get, sleep=time.sleep, now=None):
     data = live
     if key and stale and (args.fetch or live is None):
         try:
-            data = fetch(key, now, get, sleep)
+            data = keep_closed(live, fetch(key, now, get, sleep), now)
         except problems as exc:
             print(f"::warning::The IPO list was not updated ({type(exc).__name__}). Keeping the previous one.")
     if data is None:
         print("::notice::No IPO list to publish." + ("" if key else " IPOALERTS_KEY is not set."))
         return 0
+    for ipo in data["ipos"]:
+        ipo.setdefault("least", least(ipo))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-    print(f"IPO list: {len(data['ipos'])} open, updated {data['updated_at']}.")
+    print(f"IPO list: {len(data['ipos'])} IPOs, updated {data['updated_at']}.")
     return 0
 
 
