@@ -54,6 +54,7 @@ document.addEventListener("themechange", () => {
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-change")));
 });
 let runtimePromise = null;
+let loading = ""; // what the runtime is doing, shown only to someone who is waiting for it
 let objectUrls = [];
 const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -83,6 +84,11 @@ function showError(text) {
   }
 }
 
+function showLoading(text) {
+  loading = text;
+  if (job && text) setStatus(text, true);
+}
+
 async function sha256Hex(buffer) {
   const digest = await crypto.subtle.digest("SHA-256", buffer);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -94,13 +100,13 @@ function getRuntime() {
       if (typeof loadPyodide !== "function") {
         throw new Error("The Python runtime could not be loaded (blocked or offline). Check your connection and reload.");
       }
-      setStatus("Loading the Python runtime (first time only, about 10 MB)…", true);
+      showLoading("Getting the calculator ready. This happens once and downloads about 10 MB. You can keep using the menu.");
       await loadRuntimeScript();
       const failed = new Promise((_, reject) => { runtimeFailed = reject; });
       const py = await Promise.race([loadPyodide({ indexURL: PYODIDE_INDEX, packageBaseUrl: PYODIDE_PACKAGES }), failed]);
       runtimeFailed = () => {};
       await py.loadPackage("tzdata");
-      setStatus("Loading the evaluator…", true);
+      showLoading("Starting the calculator…");
       const response = await fetch("py/manifest.json", { cache: "no-cache" });
       if (!response.ok) throw new Error(`Could not load py/manifest.json (HTTP ${response.status}).`);
       const manifest = await response.json();
@@ -116,10 +122,26 @@ function getRuntime() {
         py.FS.writeFile(dest, new Uint8Array(buffer));
       }
       py.runPython("import sys\nif '/home/pyodide' not in sys.path:\n    sys.path.insert(0, '/home/pyodide')");
-      return { py, mod: py.pyimport("ai_trading_report_card.browser") };
-    })().catch((err) => { runtimePromise = null; throw err; });
+      const ready = { py, mod: py.pyimport("ai_trading_report_card.browser") };
+      loading = "";
+      return ready;
+    })().catch((err) => { runtimePromise = null; loading = ""; throw err; });
   }
   return runtimePromise;
+}
+
+// Start the download when a tool opens, so it's often done by the time it's needed. A failure is reported on use.
+function prepare() {
+  if (typeof processLocalFile === "function" || navigator.connection?.saveData) return;
+  (window.requestIdleCallback || setTimeout)(() => getRuntime().catch(() => {}));
+}
+
+async function runtime(mine) {
+  const ready = getRuntime();
+  if (loading) setStatus(loading, true);
+  const found = await ready;
+  stillWanted(mine);
+  return found;
 }
 
 async function readInput(input) {
@@ -441,6 +463,15 @@ function renderIpo(files) {
   setStatus("Done. Everything ran on this device.");
 }
 
+// Say how much of each part is filled, so a closed part still shows its progress.
+function countIpoFields() {
+  for (const part of document.querySelectorAll("#ipo-form .part")) {
+    const boxes = [...part.querySelectorAll("input[type=text], input[type=checkbox]")];
+    const filled = boxes.filter(box => box.type === "checkbox" ? box.checked : box.value.trim()).length;
+    part.querySelector(".count").textContent = `${filled} of ${boxes.length} ${boxes[0].type === "checkbox" ? "done" : "filled"}`;
+  }
+}
+
 // R29: read the person's own PDF on this device. Python picks the figures; this only puts them in the boxes.
 function setupIpoPdf() {
   const form = $("ipo-form"), input = $("ipo-pdf"), box = $("ipo-read");
@@ -456,11 +487,15 @@ function setupIpoPdf() {
     clear();
     if (!file) return;
     let read;
-    await perform(async () => { read = JSON.parse((await processFile("ipo-pdf", await readInput(input)))["ipo-pdf.json"]); });
-    if (!read) return;
+    await perform(async mine => { read = JSON.parse((await processFile("ipo-pdf", await readInput(input), {}, mine))["ipo-pdf.json"]); });
+    if (!read) {
+      if ($("error").hidden) input.value = ""; // the person left before it was read
+      return;
+    }
     for (const name of names) form.elements[name].value = "";
     for (const { name, value } of read.figures) form.elements[name].value = value;
     form.elements.pdf_figures.value = JSON.stringify(read.figures.map(({ name, value, page }) => ({ name, value, page })));
+    countIpoFields();
     box.replaceChildren(make("h3", `Read from ${file.name}`), ...read.notes.map(text => make("p", text)),
       table(["Figure", "₹ crore", "PDF page"], read.figures.map(item => [item.label, item.value, String(item.page)]),
         "Figures read from your PDF"),
@@ -512,6 +547,9 @@ async function setupIpoList() {
     showError("");
     form.elements.board.value = chosen ? chosen.board : "mainboard";
     card.hidden = !chosen;
+    // Price and lot come from the list, so their part can stay closed.
+    $("ipo-offer").open = !chosen;
+    countIpoFields();
     for (const row of $("ipo-list").querySelectorAll("button")) row.setAttribute("aria-pressed", String(row.dataset.id === chosen?.id));
   }
 
@@ -519,6 +557,7 @@ async function setupIpoList() {
     chosen = ipo;
     clear();
     for (const name of ["price", "lot", "issue"]) form.elements[name].value = ipo[name];
+    countIpoFields();
     const rows = [["Price", ipo.price_low === ipo.price ? `₹${ipo.price}` : `₹${ipo.price_low} to ₹${ipo.price}`], ["Shares in one lot", ipo.lot],
       ["Smallest application", ipo.least && inr(Number(ipo.least))], ["Issue size", ipo.issue && `₹${ipo.issue} crore`],
       ["Bidding dates", `${date(ipo.opens)} to ${date(ipo.closes)}`], ["Expected listing", ipo.lists && date(ipo.lists)],
@@ -528,7 +567,12 @@ async function setupIpoList() {
       box.append(make("summary", title), ...items.map(text => make("p", text)));
       return items.length ? [box] : [];
     };
-    const help = make("p", "Next, add the financials from the company’s PDF below. ");
+    const results = ipo.result?.length ? [make("h4", "If you get shares and sell on listing day"),
+      table(["If it lists at", "At Groww", "At Zerodha"], ipo.result.map(row =>
+        [`₹${PRICE.format(row.price).replace(".00", "")} (${row.move === 0 ? "issue price" : `${Math.abs(row.move)}% ${row.move > 0 ? "above" : "below"}`})`,
+          { money: row.groww }, { money: row.zerodha }]), "What you keep after selling charges, by listing price"),
+      make("p", "This is what you’d keep on the smallest application, after selling charges. The listing prices are examples, not predictions.", "privacy")] : [];
+    const help = make("p", "To review the business, add the company’s PDF below, then create your notes. ");
     if (ipo.document) help.append(link("Open the offer document ↗", ipo.document));
     const run = make("button", "Create notes", "primary"), other = make("button", "Clear", "secondary");
     run.type = other.type = "button";
@@ -541,7 +585,7 @@ async function setupIpoList() {
     };
     const actions = make("div", undefined, "actions");
     actions.append(run, other);
-    card.replaceChildren(make("h3", ipo.name), table(["Detail", "Value"], rows, `${ipo.name} offer details`),
+    card.replaceChildren(make("h3", ipo.name), table(["Detail", "Value"], rows, `${ipo.name} offer details`), ...results,
       ...more("About the company", ipo.about ? [ipo.about] : []), ...more("Strengths, as summarised by ipoalerts", ipo.strengths),
       ...more("Risks, as summarised by ipoalerts", ipo.risks), help, actions);
     card.scrollIntoView({ block: "start" });
@@ -585,13 +629,14 @@ function setupForm(kind, render) {
     for (const el of form.querySelectorAll("input")) {
       if (el.name && (!["radio", "checkbox"].includes(el.type) || el.checked)) options[el.name] = el.value;
     }
-    await perform(async () => render(await processFile(kind, null, options)));
+    await perform(async mine => render(await processFile(kind, null, options, mine)));
     if (!result.hidden) {
       result.scrollIntoView({ block: "start" });
       $(`${kind}-verdict`).focus({ preventScroll: true });
     }
   };
-  form.addEventListener("input", () => { result.hidden = true; showError(""); });
+  form.addEventListener("input", () => { result.hidden = true; showError(""); if (kind === "ipo") countIpoFields(); });
+  form.addEventListener("focusin", prepare, { once: true });
   form.addEventListener("submit", event => event.preventDefault());
   form.addEventListener("keydown", event => {
     if (event.key !== "Enter") return;
@@ -696,11 +741,15 @@ function renderTrades(files, name, sample) {
 }
 
 // kind is "trades" (R23), "backtest" (R24, with options) or "plan" and "ipo" (R25, R28, options only).
-async function processFile(kind, bytes, options = {}) {
+async function processFile(kind, bytes, options, mine) {
+  stillWanted(mine);
   let out;
-  if (typeof processLocalFile === "function") out = await processLocalFile(kind, bytes, options);
+  if (typeof processLocalFile === "function") {
+    out = await processLocalFile(kind, bytes, options);
+    stillWanted(mine);
+  }
   else {
-    const { py, mod } = await getRuntime();
+    const { py, mod } = await runtime(mine);
     setStatus(kind === "ipo-pdf" ? "Reading your PDF…" : "Checking your trades…", true);
     let input, result;
     try {
@@ -726,12 +775,12 @@ async function sampleFile(name) {
 }
 
 function sampleTrades() {
-  perform(async () => renderTrades(await processFile("trades", await sampleFile("order-history.csv")), "", true));
+  perform(async mine => renderTrades(await processFile("trades", await sampleFile("order-history.csv"), {}, mine), "", true));
 }
 
 function sampleBacktest() {
-  perform(async () => renderBacktest(await processFile("backtest", await sampleFile("strategy-trades.csv"),
-    { versions: "1", broker: "groww" }), "", true));
+  perform(async mine => renderBacktest(await processFile("backtest", await sampleFile("strategy-trades.csv"),
+    { versions: "1", broker: "groww" }, mine), "", true));
 }
 
 // One draft lives in the form. Preview and run use the same captured bytes.
@@ -740,9 +789,23 @@ let step = "landing";
 let draftStep = "data";
 let snapshot = null;
 let dirty = false;
-let busy = false;
+let job = null; // the running calculation, if any
 let comparing = false;
 let returnStep = "landing";
+
+// Leaving a page drops its calculation. The menu stays usable, and a late result never replaces what is on screen.
+class Dropped extends Error {}
+function stillWanted(mine) {
+  if (mine !== job) throw new Dropped();
+}
+
+function release() {
+  if (!job) return;
+  for (const control of job.controls) control.disabled = false;
+  $("evaluate").disabled = !snapshot || !$("confirm").checked;
+  $("form").setAttribute("aria-busy", "false");
+  job = null;
+}
 
 function clearResults() {
   $("results").hidden = true;
@@ -778,6 +841,7 @@ const titles = { trades: "Trade review", backtest: "Backtest check", plan: "Char
 const homeTitle = document.title;
 
 function navigate(next) {
+  release();
   // Each page has its own address, so links, bookmarks and the Back button work.
   const page = steps.includes(next) ? "replay" : next === "landing" ? "" : next;
   if (location.hash.slice(1) !== page) history.pushState(null, "", page ? `#${page}` : location.pathname + location.search);
@@ -804,6 +868,7 @@ function navigate(next) {
   }
   $(next).querySelector("h1,h2").focus();
   window.scrollTo(0, 0);
+  if (["trades", "backtest", "plan", ...steps].includes(next)) prepare();
 }
 
 function start(strategy) {
@@ -832,13 +897,14 @@ $("trades-sample").onclick = $("orders-example").onclick = sampleTrades;
 $("review-orders").onclick = () => {
   const file = $("orders").files[0];
   if (!file) return showError("Choose your Groww or Zerodha file first.");
-  perform(async () => renderTrades(await processFile("trades", await readInput($("orders"))), file.name, false));
+  perform(async mine => renderTrades(await processFile("trades", await readInput($("orders")), {}, mine), file.name, false));
 };
 $("my-backtest").onclick = $("backtest-back").onclick = () => navigate("backtest");
 setupForm("plan", renderPlan);
 setupForm("ipo", renderIpo);
 setupIpoPdf();
 setupIpoList();
+countIpoFields();
 $("backtest-home").onclick = () => navigate("landing");
 $("backtest-sample").onclick = $("backtest-example").onclick = sampleBacktest;
 $("run-backtest").onclick = () => {
@@ -846,7 +912,7 @@ $("run-backtest").onclick = () => {
   if (!file) return showError("Choose your backtest's trade list first.");
   const options = { versions: $("versions").value || "1",
     broker: document.querySelector('input[name="backtest_broker"]:checked').value };
-  perform(async () => renderBacktest(await processFile("backtest", await readInput($("backtest-file")), options), file.name, false));
+  perform(async mine => renderBacktest(await processFile("backtest", await readInput($("backtest-file")), options, mine), file.name, false));
 };
 $("backtest-file").addEventListener("change", () => showError(""));
 $("orders").addEventListener("change", () => showError(""));
@@ -864,10 +930,10 @@ for (const link of document.querySelectorAll('a[href^="#"]')) {
   link.onclick = event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey) return;
     event.preventDefault();
-    if (!busy) openPage(link.hash.slice(1));
+    openPage(link.hash.slice(1));
   };
 }
-window.addEventListener("popstate", () => { if (!busy) openPage(location.hash.slice(1)); });
+window.addEventListener("popstate", () => openPage(location.hash.slice(1)));
 $("mcp-copy").onclick = async () => {
   try {
     await navigator.clipboard.writeText($("mcp-address").value);
@@ -953,37 +1019,41 @@ function describe(preview) {
   $("warning").textContent = preview.warnings.join(" · ") + ". Check these assumptions before continuing.";
 }
 
-// Lock navigation and editable inputs across every await, including file reads.
-// A second attempt cannot race the first or replace the draft under review.
+// Lock the inputs across every await, including file reads, so a second attempt cannot race the first or replace
+// the draft under review. The header and the links stay usable, and leaving drops the calculation.
 async function perform(task) {
-  if (busy) return;
-  busy = true;
+  if (job) return;
+  const mine = job = { controls: [] };
   clearResults();
   showError("");
   setStatus("Preparing inputs…", true);
-  const controls = [...document.querySelectorAll("button:enabled, input:enabled, select:enabled")];
-  for (const control of controls) control.disabled = true;
+  mine.controls = [...document.querySelectorAll("main :is(button, input, select):enabled")];
+  for (const control of mine.controls) control.disabled = true;
   $("form").setAttribute("aria-busy", "true");
   $("status").focus({preventScroll:true});
   window.scrollTo(0, 0);
   try {
-    await task();
+    await task(mine);
   } catch (error) {
+    if (mine !== job) return;
     clearResults();
     setStatus("");
     showError(`${error.message || error}\nCheck the inputs or connection and try again.`);
     if (step === "settings" && !$("config-form").hidden) $("market").open = true;
+    if (step === "ipo") for (const part of document.querySelectorAll("#ipo-form .part")) part.open = true;
   } finally {
-    for (const control of controls) control.disabled = false;
-    $("evaluate").disabled = !snapshot || !$("confirm").checked;
-    $("form").setAttribute("aria-busy", "false");
-    busy = false;
+    if (mine === job) release();
   }
 }
 
-async function processInputs(inputs, preview) {
-  if (typeof processLocal === "function") return processLocal(inputs, preview);
-  const { py, mod } = await getRuntime();
+async function processInputs(inputs, preview, mine) {
+  stillWanted(mine);
+  if (typeof processLocal === "function") {
+    const out = await processLocal(inputs, preview);
+    stillWanted(mine);
+    return out;
+  }
+  const { py, mod } = await runtime(mine);
   setStatus(preview ? "Validating inputs…" : "Simulating trades…", true);
   let formPy, result;
   try {
@@ -1004,7 +1074,7 @@ async function processInputs(inputs, preview) {
 $("form").onsubmit = event => {
   event.preventDefault();
   if (step !== "settings") return;
-  perform(async () => {
+  perform(async mine => {
     invalidate();
     const upload = $("config-form").hidden;
     const inputs = {
@@ -1014,7 +1084,7 @@ $("form").onsubmit = event => {
       form: upload ? null : formValues()
     };
     if (upload && !inputs.config) throw new Error("Choose a config.json file.");
-    const preview = await processInputs(inputs, true);
+    const preview = await processInputs(inputs, true, mine);
     describe(preview);
     snapshot = inputs;
     navigate("check");
@@ -1022,8 +1092,8 @@ $("form").onsubmit = event => {
   });
 };
 
-async function results(inputs, sample) {
-  const out = await processInputs(inputs, false);
+async function results(inputs, sample, mine) {
+  const out = await processInputs(inputs, false, mine);
   returnStep = step;
   $("title").textContent = sample ? "How two trades lost ₹4 in fees" : "Step 5 of 5 · Simulation results";
   $("source").textContent = sample
@@ -1041,10 +1111,10 @@ async function results(inputs, sample) {
   window.scrollTo(0, 0);
 }
 $("evaluate").onclick = () => {
-  if (snapshot && $("confirm").checked && step === "check") perform(() => results(snapshot, false));
+  if (snapshot && $("confirm").checked && step === "check") perform(mine => results(snapshot, false, mine));
 };
 function onExample() {
-  perform(async () => {
+  perform(async mine => {
     const load = async name => {
       const res = await fetch(`examples/${name}`, { cache: "no-cache" });
       if (!res.ok) throw new Error(`Could not load ${name} (HTTP ${res.status}).`);
@@ -1052,7 +1122,7 @@ function onExample() {
     };
     const [decisions, candles, config] = await Promise.all(
       ["decisions.jsonl", "candles.csv", "config.json"].map(load));
-    await results({ decisions, candles, config }, true);
+    await results({ decisions, candles, config }, true, mine);
   });
 }
 $("demo").onclick = $("example").onclick = $("example-top").onclick = onExample;

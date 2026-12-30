@@ -109,13 +109,16 @@ def clean(item):
             "strengths": points("strengths"), "risks": points("risks"), "document": link}
 
 
-def least(entry):
-    """Rupees for the smallest application, from the R28 calculator. Empty when the price and lot don't fit its rules."""
+def worked_out(entry):
+    """Smallest application and listing-day results from the R28 calculator. Empty when the price and lot don't fit its rules."""
     try:
-        form = {"broker": "groww", **{key: entry[key] for key in ("board", "price", "lot")}}
-        return str(review_ipo(form)["application"]["amount"])
+        form = {key: entry[key] for key in ("board", "price", "lot")}
+        groww, zerodha = (review_ipo({**form, "broker": broker}) for broker in ("groww", "zerodha"))
     except (InputError, KeyError, TypeError):
-        return ""
+        return {"least": "", "result": []}
+    return {"least": str(groww["application"]["amount"]), "result": [
+        {"move": a["move"], "price": a["price"], "groww": a["net"], "zerodha": b["net"]}
+        for a, b in zip(groww["listing"], zerodha["listing"], strict=True)]}
 
 
 def keep_closed(live, new, now):
@@ -186,7 +189,7 @@ def main(argv=None, get=_get, sleep=time.sleep, now=None):
         print("::notice::No IPO list to publish." + ("" if key else " IPOALERTS_KEY is not set."))
         return 0
     for ipo in data["ipos"]:
-        ipo.setdefault("least", least(ipo))
+        ipo.update(worked_out(ipo))  # on every deploy, so a change in charges reaches the page
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"IPO list: {len(data['ipos'])} IPOs, updated {data['updated_at']}.")

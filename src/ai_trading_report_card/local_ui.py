@@ -41,6 +41,6 @@ def home(token):
             .replace('<!-- local privacy -->',
                      '<p><strong>You are using the local app. Your files are processed on this computer. '
                      'The rest of this page describes the public website.</strong></p>')
-            .replace('Files stay in your browser. The first analysis downloads the Python runtime (about 10 MB).',
+            .replace('Files stay in your browser. The calculator downloads once, when you first open a tool (about 10 MB).',
                      'Your files are processed on this computer.')
             .replace('<script src="app.js">', '<script src="local.js"></script>\n<script src="app.js">'))
