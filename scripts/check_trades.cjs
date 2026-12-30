@@ -341,11 +341,12 @@ async function main() {
       await page.goto(`http://127.0.0.1:${server.address().port}/index.html#ipo`);
       await page.waitForFunction(() => document.getElementById("ipo-updated").textContent);
       assert.match(await page.innerText("#ipo-updated"), expected, now);
-      // Bidding ends at 5 pm in India, so the same IPO moves to the other group.
-      if (now === "2026-12-28T05:30:00Z" && ipos.length) for (const [at, stage, text] of [["11:29", "open", /Closes today/], ["11:31", "closed", /Expected to list 30 Dec/]]) {
+      // Bidding ends at 5 pm in India, or 4 pm for an SME issue, so the same IPO moves to the other group.
+      if (now === "2026-12-28T05:30:00Z" && ipos.length) for (const [at, stage, text, board] of [["11:29", "open", /Closes today, 5 pm/, "mainboard"], ["11:31", "closed", /Expected to list 30 Dec/, "mainboard"],
+        ["10:29", "open", /Closes today, 4 pm/, "sme"], ["10:31", "closed", /Expected to list 30 Dec/, "sme"]]) {
         await page.clock.setFixedTime(new Date(`2026-12-28T${at}:00Z`));
         await page.unroute("**/data/ipos.json");
-        await page.route("**/data/ipos.json", route => route.fulfill({ json: { ...IPOS, updated_at: updated, ipos: [{ ...IPO, closes: "2026-12-28", lists: "2026-12-30" }] } }));
+        await page.route("**/data/ipos.json", route => route.fulfill({ json: { ...IPOS, updated_at: updated, ipos: [{ ...IPO, board, closes: "2026-12-28", lists: "2026-12-30" }] } }));
         await page.reload();
         await page.waitForFunction(() => document.getElementById("ipo-updated").textContent);
         await page.check(`[name=ipo-stage][value=${stage}]`);
