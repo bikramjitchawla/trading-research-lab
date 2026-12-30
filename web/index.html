@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="description" content="See what your Groww or Zerodha trades earned after charges, check a backtest, plan a trade and research an IPO. Free, no account, and your files stay on your device.">
-<meta name="theme-color" content="#10263f" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#f3f5f8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1a2b" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Trading Research Lab">
@@ -22,8 +22,8 @@
 <style>
 @font-face{font-family:"IBM Plex Sans";src:url(fonts/ibm-plex-sans-latin.woff2) format("woff2");font-weight:100 700;font-display:swap;unicode-range:U+20-7E,U+A0-FF,U+131,U+152-153,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2191,U+2193,U+2212}
 @font-face{font-family:"IBM Plex Sans";src:url(fonts/ibm-plex-sans-latin-ext.woff2) format("woff2");font-weight:100 700;font-display:swap;unicode-range:U+100-130,U+132-151,U+154-17F,U+20A8-20AB,U+20B8-20BA}
-:root{color-scheme:light;overflow-y:scroll;--brand:#10263f;--on-brand:#fff;--bg:#f3f5f8;--fg:#17212e;--display:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--tint:#e8eef6;--warn:#8a5300;--muted:#53606f;--line:#d9dfe6;--field:#7b8794;--panel:#fff;--input:#fff;--pos:#0a6b45;--neg:#b3261e;--accent:#1a5aa8;--on-accent:#fff;--cut:#c2660c}
-.dark{--bg:#0c1c30;--fg:#f4f7fb;--panel:#132943;--input:#0f2238;--line:#2b4563;--field:#6f87a1;--muted:#b7c5d5;--accent:#8fb8ea;--on-accent:#0b1a2b;--pos:#6fd3a3;--neg:#ff9a91;--cut:#f0a24e;--tint:#1b3551;color:var(--fg);background:var(--bg)}
+:root{color-scheme:light;overflow-y:scroll;--brand:#10263f;--on-brand:#fff;--bg:#f3f5f8;--fg:#17212e;--display:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--tint:#e8eef6;--warn:#8a5300;--muted:#53606f;--line:#d9dfe6;--field:#7b8794;--panel:#fff;--input:#fff;--pos:#0a6b45;--neg:#b3261e;--accent:#1a5aa8;--on-accent:#fff;--cut:#cc6d12;--up:#1f9163;--down:#d4493f}
+.soft{--bg:#e4eefa;--line:#c8d8eb;--muted:#46566a;color:var(--fg);background:var(--bg)}
 body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:15px/1.55 var(--display);overflow-wrap:anywhere}
 *{box-sizing:border-box}
 label{display:block;margin:8px 0}
@@ -132,23 +132,23 @@ h4{font-size:15px;font-weight:600;margin:20px 0 4px}
 .privacy{color:var(--muted);font-size:13.5px}
 [hidden],body:not(.pro) .expert,.pro .simple{display:none!important}
 main,.bar{max-width:1216px;margin:auto;padding:0 28px}
-header{background:var(--brand);color:var(--on-brand);width:min(1216px,100% - 32px);margin:14px auto 0;border-radius:12px;box-shadow:0 8px 24px #0c1c3026}
+header{background:var(--panel);color:var(--fg);border:1px solid var(--line);width:min(1216px,100% - 32px);margin:14px auto 0;border-radius:12px;box-shadow:0 6px 18px #0c1c3012}
 .bar,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .bar{min-height:56px;padding-block:0}
 #home{display:flex;align-items:center;gap:10px;font-size:17px;border:none;border-radius:0;background:none;color:inherit;padding:0}
 #home svg{width:24px}
-#theme{display:grid;place-items:center;width:44px;padding:0;border:none;border-radius:8px;background:none;color:#c3cfdc}
+#theme{display:grid;place-items:center;width:44px;padding:0;border:none;border-radius:8px;background:none;color:var(--muted)}
 #theme svg{width:21px}
-@media(hover:hover){#theme:enabled:hover{color:#fff}}
+@media(hover:hover){#theme:enabled:hover{color:var(--fg)}}
 html{scroll-padding-top:90px}
 header{position:sticky;top:14px;z-index:5}
 #menu{display:flex;margin-left:auto}
-#menu button{min-height:56px;padding:0 16px;border:none;border-radius:0;background:none;color:#c3cfdc;font-size:15px;font-weight:500;box-shadow:inset 0 -3px transparent}
-#menu button[aria-current]{color:#fff;box-shadow:inset 0 -3px #8fb8ea}
+#menu button{min-height:56px;padding:0 16px;border:none;border-radius:0;background:none;color:var(--muted);font-size:15px;font-weight:500;box-shadow:inset 0 -3px transparent}
+#menu button[aria-current]{color:var(--fg);box-shadow:inset 0 -3px var(--accent)}
 header .bar{padding-inline:20px 8px}
 [tabindex="-1"]:focus-visible{outline:none}
-header :focus-visible{outline-color:#fff!important;outline-offset:-4px!important}
-@media(hover:hover){#menu button:enabled:hover{color:#fff}}
+header :focus-visible{outline-offset:-4px!important}
+@media(hover:hover){#menu button:enabled:hover{color:var(--fg)}}
 @media(max-width:780px){
   .bar{min-height:0;padding:4px 0 0;gap:0}#home{padding-inline:16px;min-height:44px}
   #theme{order:1;margin-left:auto;margin-right:6px}#menu{order:2;flex-basis:100%;gap:0;padding-inline:4px}
@@ -174,7 +174,7 @@ h3{font-size:16px;font-weight:600;margin-top:22px}
 .hero button,a.button{font-size:16px;padding:12px 24px}
 #resume{margin-top:12px}
 a.button{display:inline-block;min-height:44px;border-radius:8px;background:var(--accent);color:var(--on-accent);font-weight:600;text-decoration:none}
-.stage{border-radius:20px;padding:clamp(14px,2.6vw,36px) clamp(12px,5vw,72px) 0;background:radial-gradient(70% 60% at 50% 0,#1c4673,transparent) #0c1c30;overflow:hidden}
+.stage{border-radius:20px;padding:clamp(14px,2.6vw,36px) clamp(12px,5vw,72px) 0;overflow:hidden}
 .stage>h2,.stage>p{text-align:center;max-width:62ch;margin-inline:auto;text-wrap:balance}
 .stage>h2,.home h2{font:500 clamp(25px,3vw,36px)/1.2 var(--display);letter-spacing:-.015em}
 .stage>p{color:var(--muted);font-size:16px;margin-bottom:28px}
@@ -202,7 +202,7 @@ a.button{display:inline-block;min-height:44px;border-radius:8px;background:var(-
 .steps{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0 8px;font-variant-numeric:tabular-nums;margin:14px 0}
 .steps .field{position:relative;height:180px;margin-bottom:10px}
 .steps i,.steps u,.steps s{position:absolute;display:block}.steps i{left:0;right:0;min-height:3px;border-radius:3px;background:var(--field)}
-.steps .cut{background:var(--cut)}.gain{background:var(--pos)!important}.loss{background:var(--neg)!important}
+.steps .cut{background:var(--cut)}.gain{background:var(--up)!important}.loss{background:var(--down)!important}
 .steps u{left:-4px;right:-4px;height:1px;background:var(--line)}.steps s{left:100%;width:8px;height:1px;background:var(--field)}
 .steps b{display:block;font-size:15px;line-height:1.3;white-space:nowrap}.steps small{font-size:13px;line-height:1.3;overflow-wrap:normal}
 .split{gap:8px 14px;font-size:14px;margin:14px 0}.split b{text-align:right}.split .lane{position:relative;height:22px}
@@ -214,7 +214,7 @@ a.button{display:inline-block;min-height:44px;border-radius:8px;background:var(-
 .home>.lead{color:var(--muted);font-size:17px;max-width:60ch;margin-bottom:24px}
 .deck{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px}
 .tool{grid-column:span 5;display:flex;flex-direction:column;border-radius:16px;border:1px solid var(--line);background:var(--panel);padding:26px 28px 28px;min-width:0}
-.tool.dark{grid-column:span 7;border-color:transparent;background:radial-gradient(80% 90% at 0 0,#1a4169,transparent) #0c1c30}
+.tool.soft{grid-column:span 7;border-color:transparent;background:var(--bg)}
 .tool h3{font-size:21px;font-weight:600;margin:0 0 6px}
 .tool>p{color:var(--muted);margin:0 0 4px;max-width:52ch}
 .tool .need{font-size:13.5px}
@@ -222,7 +222,7 @@ a.button{display:inline-block;min-height:44px;border-radius:8px;background:var(-
 .tool .actions{margin:0}
 .rail{position:relative;height:104px;margin:0 34px;font-size:13px;font-variant-numeric:tabular-nums}
 .rail::before,.rail i{content:"";position:absolute;top:50px;height:4px;left:0;right:0;border-radius:2px;background:var(--line)}
-.rail i.win{left:42.4%;background:var(--pos)}.rail i.lose{right:57.6%;background:var(--neg)}
+.rail i.win{left:42.4%;background:var(--up)}.rail i.lose{right:57.6%;background:var(--down)}
 .rail span{position:absolute;translate:-50% 0;text-align:center;white-space:nowrap;color:var(--muted);line-height:1.35}
 .rail span b{display:block;color:var(--fg);font-size:15px}
 .rail .up{bottom:62px}.rail .down{top:62px}
@@ -236,7 +236,7 @@ a.button{display:inline-block;min-height:44px;border-radius:8px;background:var(-
 .paths{width:100%;height:auto;font:13px var(--display)}
 .paths path{fill:none;stroke:var(--fg);stroke-width:2.5;stroke-linejoin:round}
 .paths .lvl{stroke:var(--field);stroke-width:1;stroke-dasharray:4 4}
-.paths circle{stroke:#0c1c30;stroke-width:2}
+.paths circle{stroke:var(--bg);stroke-width:2}
 .paths text{fill:var(--muted)}.paths .hit{fill:var(--fg);font-weight:600}
 .example{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px 56px;align-items:start}
 .example p{max-width:52ch;color:var(--muted)}
@@ -340,7 +340,7 @@ dialog .actions{justify-content:end}
 @media(max-width:780px){
   main{padding-inline:20px}footer{padding-inline:20px}
   .rules{grid-template-columns:1fr}
-  .overview{grid-template-columns:minmax(0,1fr)}.tool,.tool.dark{grid-column:1/-1;padding:22px 18px}.stage{border-radius:16px;margin-inline:-8px}
+  .overview{grid-template-columns:minmax(0,1fr)}.tool,.tool.soft{grid-column:1/-1;padding:22px 18px}.stage{border-radius:16px;margin-inline:-8px}
   body{font-size:16px}
   #mode span{padding:8px 12px}#home{font-size:16px}#home svg{width:22px}
 }
@@ -365,7 +365,7 @@ dialog .actions{justify-content:end}
 .guide ol{padding-left:22px}
 .guide a{color:var(--accent);text-underline-offset:3px}
 .guide code{font-size:14px;overflow-wrap:anywhere}
-.explore-link{font-size:15px;font-weight:500;color:#c3cfdc;margin-left:auto;text-decoration:none;padding:10px 16px}
+.explore-link{font-size:15px;font-weight:500;color:var(--muted);margin-left:auto;text-decoration:none;padding:10px 16px}
 .explore-link+#menu{margin-left:0}
 
 @media(max-width:620px){
@@ -374,8 +374,8 @@ dialog .actions{justify-content:end}
   #mode span{padding-inline:9px}
   #home{gap:6px}
 }
-[data-theme=dark]{color-scheme:dark;--brand:#0b1a2b;--bg:#0f161f;--fg:#e8edf3;--panel:#18222e;--input:#111a24;--line:#2f3c4b;--field:#7f8d9d;--muted:#aab6c4;--accent:#93bdec;--on-accent:#0b1a2b;--pos:#6fd3a3;--neg:#ff9a91;--cut:#f0a24e;--tint:#212e3c}
-[data-theme=dark] .dark{--bg:#12263e}[data-theme=dark] .stage{background:radial-gradient(70% 60% at 50% 0,#1c4673,transparent) #12263e}
+[data-theme=dark]{color-scheme:dark;--brand:#0b1a2b;--bg:#19212c;--fg:#e8edf3;--panel:#222c39;--input:#1c2531;--line:#3a4757;--field:#8794a4;--muted:#b0bbc8;--accent:#93bdec;--on-accent:#0b1a2b;--pos:#6fd3a3;--neg:#ff9a91;--cut:#f0a24e;--up:#6fd3a3;--down:#ff9a91;--tint:#2c394a}
+[data-theme=dark] .soft{--bg:#223349;--line:#3b4f68;--muted:#b9c5d3}
 [data-theme=dark]{--warn:#f0c36a}
 [data-theme=dark] .guide details[open],[data-theme=dark] #settings-help[open]{background:var(--input)}
 [data-theme=dark] #warning{background:#473415;color:#ffe7b2}
@@ -383,7 +383,7 @@ dialog .actions{justify-content:end}
 </head>
 <body>
 <header><div class="bar">
-<button id="home" aria-label="Trading Research Lab home"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4.4 21V3" stroke="#8fb8ea" stroke-width="4.6"/><path d="M12 9.5V3" stroke="#f0a24e" stroke-width="4.6"/><path d="M19.6 21V9.5" stroke="#fff" stroke-width="4.6"/></svg>Trading Research Lab</button>
+<button id="home" aria-label="Trading Research Lab home"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4.4 21V3" stroke="var(--accent)" stroke-width="4.6"/><path d="M12 9.5V3" stroke="var(--cut)" stroke-width="4.6"/><path d="M19.6 21V9.5" stroke="currentColor" stroke-width="4.6"/></svg>Trading Research Lab</button>
 <!-- local navigation -->
 <nav id="menu" aria-label="Tools">
 <button type="button" data-tool="trades">Trades</button>
@@ -407,7 +407,7 @@ dialog .actions{justify-content:end}
 <p class="hint">Free to use, with no account. Your files stay on your device.</p>
 <button id="resume" class="secondary" hidden>Resume draft</button>
 </div>
-<section class="stage dark" aria-labelledby="stage-title">
+<section class="stage soft" aria-labelledby="stage-title">
 <h2 id="stage-title" class="visually-hidden">What the report shows</h2>
 <figure class="sheet"><figcaption><span>Sample report<span>Fictional trades, October 2026</span></span>
 <span class="tabs" role="radiogroup" aria-label="Part of the sample report"><label><input type="radio" name="preview" class="see-overview" checked>Overview</label><label><input type="radio" name="preview" class="see-findings">Findings</label><label><input type="radio" name="preview" class="see-brokers">Brokers</label></span></figcaption>
@@ -452,7 +452,7 @@ dialog .actions{justify-content:end}
 <h2 id="before-title">Before and after every trade</h2>
 <p class="lead">Plan it, test it, then see whether another exit would have done better.</p>
 <div class="deck">
-<article class="tool dark"><h3>Charges calculator</h3><p>Find the breakeven price of a planned trade, and what you’d keep at your stop and target.</p>
+<article class="tool soft"><h3>Charges calculator</h3><p>Find the breakeven price of a planned trade, and what you’d keep at your stop and target.</p>
 <div class="art"><div class="rail" role="img" aria-label="Example: 20 shares bought at ₹500. Breakeven is ₹501.36. A target of ₹510 keeps ₹173. A stop at ₹495 loses ₹127."><i class="lose"></i><i class="win"></i>
 <u style="left:0"></u><u style="left:33.3%"></u><u style="left:42.4%"></u><u style="left:100%"></u>
 <span class="down" style="left:0"><b>₹495</b>Stop: −₹127</span><span class="up" style="left:33.3%">You buy 20 at<b>₹500</b></span><span class="down" style="left:42.4%"><b>₹501.36</b>Breakeven</span><span class="down" style="left:100%"><b>₹510</b>Target: ₹173</span></div></div>
@@ -470,8 +470,8 @@ dialog .actions{justify-content:end}
 <li>Better than luck?<b class="neg">Failed</b></li>
 </ul></div>
 <div class="actions"><button id="my-backtest" class="secondary">Check a backtest</button><button id="backtest-sample" class="secondary">View sample</button></div></article>
-<article class="tool dark"><h3>Trade replay</h3><p>Replay saved decisions on past prices and compare exit rules.</p>
-<div class="art"><svg class="paths" viewBox="0 0 600 210" role="img" aria-label="Illustration: a share bought at ₹100 rises to ₹104, then falls. A stop moved to breakeven exits at ₹100. A fixed stop exits at ₹98."><path class="lvl" d="M44 110H590M44 170H590"/><path d="M44 110L90 92L130 104L190 58L240 72L300 20L350 52L392 40L450 110L486 142L508 170"/><circle cx="44" cy="110" r="6" fill="#f4f7fb"/><circle cx="450" cy="110" r="7" fill="#6fd3a3"/><circle cx="508" cy="170" r="7" fill="#ff9a91"/><text x="4" y="115">₹100</text><text x="4" y="175">₹98</text><text x="312" y="18">High of ₹104</text><text class="hit" x="466" y="102">Breakeven stop</text><text class="hit" x="488" y="196">Fixed stop</text></svg></div>
+<article class="tool soft"><h3>Trade replay</h3><p>Replay saved decisions on past prices and compare exit rules.</p>
+<div class="art"><svg class="paths" viewBox="0 0 600 210" role="img" aria-label="Illustration: a share bought at ₹100 rises to ₹104, then falls. A stop moved to breakeven exits at ₹100. A fixed stop exits at ₹98."><path class="lvl" d="M44 110H590M44 170H590"/><path d="M44 110L90 92L130 104L190 58L240 72L300 20L350 52L392 40L450 110L486 142L508 170"/><circle cx="44" cy="110" r="6" fill="currentColor"/><circle cx="450" cy="110" r="7" fill="var(--up)"/><circle cx="508" cy="170" r="7" fill="var(--down)"/><text x="4" y="115">₹100</text><text x="4" y="175">₹98</text><text x="312" y="18">High of ₹104</text><text class="hit" x="466" y="102">Breakeven stop</text><text class="hit" x="488" y="196">Fixed stop</text></svg></div>
 <div class="actions"><button id="review" class="primary">Replay decisions</button><button id="strategy" class="secondary">Compare exit rules</button><button id="example-top" class="secondary">View example</button></div></article>
 </div></section>
 <section class="home example" aria-labelledby="example-title">
@@ -1020,7 +1020,7 @@ dialog .actions{justify-content:end}
 </details>
 </section>
 </main>
-<footer class="dark"><div class="cols">
+<footer class="soft"><div class="cols">
 <div><h2>Trading Research Lab</h2><p>Trade analysis for Indian equity investors.</p></div>
 <nav aria-label="Tools in the footer"><a href="#trades">Trades</a><a href="#plan">Calculator</a><a href="#backtest">Backtest</a><a href="#ipo">IPOs</a><a href="#replay">Replay</a></nav>
 <nav aria-label="Information"><a href="#learn">Learn</a><a href="#mcp">Use in AI apps</a><a href="#about">About</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a><!-- local tools --></nav>
