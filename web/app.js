@@ -268,6 +268,7 @@ const share = value => value == null ? "–" : `${Math.round(value * 100)}%`;
 const tone = value => value > 0 ? "pos" : value < 0 ? "neg" : "";
 const day = text => new Date(text).toLocaleDateString("en-IN",
   { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+const short = text => new Date(text).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 const moment = text => new Date(text).toLocaleString("en-IN",
   { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" });
 
@@ -342,6 +343,65 @@ function drawCurve(figure, points) {
     make("figcaption", `Trade by trade, from ₹0 to ${inr(values.at(-1))}. Highest ${inr(high)}, lowest ${inr(low)}.`, "privacy"));
 }
 
+// The site's own chart: each charge is a step down from the result before charges to the result after them.
+const COMPACT = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", notation: "compact", maximumFractionDigits: 1 });
+const brief = value => Math.abs(value) < 1e5 ? inr(value) : COMPACT.format(value).replace("-", "−\u2060");
+function stepsOf(total) {
+  const costs = total.costs ? [["Brokerage", total.costs.brokerage], ["Taxes and fees", total.costs.taxes], ["DP charge", total.costs.dp]]
+    : [["Charges", total.charges]];
+  const steps = [{ name: "Before charges", from: 0, to: total.gross, kind: "start", value: total.gross }];
+  for (const [name, cost] of costs) {
+    if (cost > 0) steps.push({ name, from: steps.at(-1).to, to: steps.at(-1).to - cost, kind: "cut", value: -cost });
+  }
+  steps.push({ name: "After charges", from: 0, to: total.net, kind: total.net < 0 ? "loss" : "gain", value: total.net });
+  const edges = steps.flatMap(step => [step.from, step.to]), high = Math.max(...edges), low = Math.min(...edges);
+  const place = value => (high - value) * 100 / (high - low || 1);
+  return { steps, place, zero: place(0) };
+}
+
+function drawSteps(figure, total, title) {
+  figure.replaceChildren();
+  if (!total) return;
+  const { steps, place, zero } = stepsOf(total);
+  const chart = make("div", undefined, "steps");
+  chart.setAttribute("role", "img");
+  chart.setAttribute("aria-label", steps.map(step => `${step.name} ${inr(step.value)}`).join(", "));
+  steps.forEach((step, i) => {
+    const column = make("div"), field = make("div", undefined, "field"), bar = make("i", undefined, step.kind), base = make("u");
+    const top = Math.min(place(step.from), place(step.to));
+    bar.style.top = `${top}%`;
+    bar.style.height = `${Math.abs(place(step.from) - place(step.to))}%`;
+    base.style.top = `${zero}%`;
+    field.append(base, bar);
+    if (i < steps.length - 1) {
+      const link = make("s"); // carries this level across to the next bar
+      link.style.top = `${place(step.to)}%`;
+      field.append(link);
+    }
+    column.append(field, make("b", brief(step.value), step.kind === "gain" ? "pos" : step.kind === "loss" ? "neg" : ""), make("small", step.name));
+    chart.append(column);
+  });
+  figure.append(make("h3", title), chart);
+}
+
+// Bars to the left lost money and bars to the right made money. At most eight, the largest ones.
+function drawBars(figure, title, rows, note = "") {
+  figure.replaceChildren();
+  if (!rows.length) return;
+  const nets = rows.map(row => row.net), high = Math.max(0, ...nets), low = Math.min(0, ...nets), span = high - low || 1;
+  const chart = make("div", undefined, "bars split");
+  for (const row of rows) {
+    const lane = make("div", undefined, "lane"), bar = make("i", undefined, row.net < 0 ? "loss" : "gain"), zero = make("u");
+    bar.style.left = `${(Math.min(0, row.net) - low) * 100 / span}%`;
+    bar.style.width = `${Math.abs(row.net) * 100 / span}%`;
+    zero.style.left = `${-low * 100 / span}%`;
+    lane.append(zero, bar);
+    chart.append(make("span", row.label), lane, make("b", inr(row.net), tone(row.net)));
+  }
+  figure.append(make("h3", title), chart);
+  if (note) figure.append(make("figcaption", note, "privacy"));
+}
+
 function showCards(box, cards) {
   box.replaceChildren(...cards.map(([label, value, color]) => {
     const card = make("div", undefined, "card");
@@ -362,14 +422,17 @@ function wrap(ctx, text, width) {
   return [...lines, line];
 }
 
-function drawCard(canvas, card, sample) {
+function drawCard(canvas, card, sample, total) {
   const ctx = canvas.getContext("2d");
   ctx.fillStyle = "#10263f";
   ctx.fillRect(0, 0, 1080, 1080);
   ctx.fillStyle = "#8fb8ea";
-  ctx.fillRect(80, 92, 14, 44);
-  ctx.fillRect(104, 72, 14, 64);
-  ctx.fillRect(128, 52, 14, 84);
+  ctx.fillRect(80, 52, 18, 84);
+  ctx.fillStyle = "#f0a24e";
+  ctx.fillRect(104, 52, 18, 30);
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(128, 82, 18, 54);
+  ctx.fillStyle = "#8fb8ea";
   ctx.font = "600 34px IBM Plex Sans, system-ui, sans-serif";
   ctx.textBaseline = "alphabetic";
   ctx.fillText(sample ? "Trading Research Lab · Fictional sample" : "Trading Research Lab", 168, 124);
@@ -389,6 +452,17 @@ function drawCard(canvas, card, sample) {
     for (const line of wrap(ctx, text, 920)) { ctx.fillText(line, 80, y); y += 50; }
     y += 12;
   }
+  // The same steps as the report, without amounts. A long headline leaves no room for them.
+  const room = 880 - y;
+  if (total && room > 90) {
+    const { steps, place } = stepsOf(total), gap = 12, wide = (920 - gap * (steps.length - 1)) / steps.length;
+    const colors = { start: "#8fb8ea", cut: "#f0a24e", gain: "#6fd3a3", loss: "#ff9a91" }, tall = Math.min(room, 260);
+    steps.forEach((step, i) => {
+      const top = Math.min(place(step.from), place(step.to)), size = Math.abs(place(step.from) - place(step.to));
+      ctx.fillStyle = colors[step.kind];
+      ctx.fillRect(80 + i * (wide + gap), y + top * tall / 100, wide, Math.max(4, size * tall / 100));
+    });
+  }
   ctx.fillStyle = "#c3cfdc";
   ctx.font = "30px IBM Plex Sans, system-ui, sans-serif";
   ctx.fillText(card.note, 80, 952);
@@ -398,7 +472,7 @@ function drawCard(canvas, card, sample) {
   canvas.setAttribute("aria-label", [sample ? "Fictional sample" : "", card.headline, ...card.lines, card.note].filter(Boolean).join(". "));
 }
 
-function setupShare(box, share, sample) {
+function setupShare(box, share, sample, total) {
   box.hidden = !share;
   box.open = false;
   const canvas = box.querySelector("canvas"), amounts = box.querySelector(".amounts");
@@ -408,7 +482,7 @@ function setupShare(box, share, sample) {
   canvas.getContext("2d").clearRect(0, 0, 1080, 1080);
   canvas.removeAttribute("aria-label");
   if (!share) return;
-  const draw = () => drawCard(canvas, amounts.checked ? share.amounts : share.private, sample);
+  const draw = () => drawCard(canvas, amounts.checked ? share.amounts : share.private, sample, total);
   amounts.onchange = draw;
   draw();
   box.querySelector(".save").onclick = () => canvas.toBlob(async blob => {
@@ -433,6 +507,7 @@ function renderPlan(files) {
   if (plan.target) cards.push(["At your target", inr(plan.target.net), tone(plan.target.net)]);
   if (plan.stop) cards.push(["At your stop", inr(plan.stop.net), tone(plan.stop.net)]);
   showCards($("plan-cards"), cards);
+  drawSteps($("plan-steps"), plan.target, "What you keep at your target");
   $("plan-text").replaceChildren(...plan.text.map(text => make("p", text)));
   $("plan-notes").replaceChildren(...plan.disclosures.map(text => make("p", text)));
   $("plan-result").hidden = false;
@@ -690,7 +765,8 @@ function renderBacktest(files, name, sample) {
     return item;
   }));
   drawCurve($("backtest-curve"), result.curve);
-  setupShare($("backtest-share"), result.share, sample);
+  drawSteps($("backtest-steps"), total.trades ? total : null, "What charges took");
+  setupShare($("backtest-share"), result.share, sample, total);
   $("backtest-slippage").replaceChildren(table(["Worse by, each side", "After charges"],
     result.slippage.map(row => [`${(row.rate * 100).toFixed(2)}%`, { money: row.net }]), "Result at worse prices"));
   $("backtest-trades").replaceChildren(tradeTable(result.trades));
@@ -719,11 +795,16 @@ function renderTrades(files, name, sample) {
     return item;
   }));
   drawCurve($("curve"), review.curve);
-  setupShare($("trade-share"), review.share, sample);
+  drawSteps($("trade-steps"), total.trades ? total : null, "What charges took");
+  const slots = review.groups["Entry time"] || [];
+  drawBars($("trade-times"), "Result by entry time", slots);
+  const ranked = [...review.trades].sort((a, b) => b.net - a.net), few = ranked.length > 6;
+  drawBars($("trade-best"), few ? "Biggest wins and losses" : "Every trade", (few ? [...ranked.slice(0, 3), ...ranked.slice(-3)] : ranked)
+    .map(trade => ({ label: `${trade.symbol}, ${short(trade.exit_time)}`, net: trade.net })));
+  setupShare($("trade-share"), review.share, sample, total);
   showComparison(review.comparison);
-  $("breakdowns").replaceChildren(...Object.entries(review.groups).map(([title, rows], i) => {
+  $("breakdowns").replaceChildren(...Object.entries(review.groups).map(([title, rows]) => {
     const box = document.createElement("details");
-    box.open = i === 0;
     box.append(make("summary", title), table([title, "After charges", "Trades", "Winners", "Charges"],
       rows.map(row => [row.label, { money: row.net }, row.trades, share(row.win_rate), inr(row.charges)]), title));
     return box;
@@ -821,7 +902,7 @@ function clearResults() {
   for (const id of ["trade-source", "verdict", "trade-cards", "trade-warnings", "findings", "curve", "breakdowns",
     "trade-table", "trade-notes", "trade-downloads", "backtest-source", "backtest-verdict", "backtest-text", "backtest-cards",
     "backtest-warnings", "backtest-checks", "backtest-curve", "backtest-slippage", "backtest-trades", "backtest-notes",
-    "backtest-downloads", "comparison", "plan-verdict", "plan-cards", "plan-text", "plan-notes",
+    "backtest-downloads", "comparison", "trade-steps", "trade-times", "trade-best", "backtest-steps", "plan-steps", "plan-verdict", "plan-cards", "plan-text", "plan-notes",
     "ipo-verdict", "ipo-cards", "ipo-chance", "ipo-points", "ipo-listing", "ipo-notes"]) $(id).replaceChildren();
   for (const url of objectUrls) URL.revokeObjectURL(url);
   objectUrls = [];
