@@ -169,6 +169,9 @@ class RunTests(unittest.TestCase):
         self.assertNotIn("VERCEL_TOKEN", holding[0])
         self.assertNotIn("ipoalerts", (ROOT / "scripts/build_web.py").read_text())
 
+    def test_page_says_the_list_can_miss_an_ipo(self):
+        self.assertIn("This list may not include every IPO.", (ROOT / "web/index.html").read_text())
+
     def test_local_app_has_no_list(self):
         self.assertEqual(App(port=8765).handle("GET", "/data/ipos.json", {"Host": "127.0.0.1:8765"})[0], 404)
 
