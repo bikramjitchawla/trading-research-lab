@@ -213,8 +213,11 @@ class BuildTests(unittest.TestCase):
         target = plan_trade({'side': 'BUY', 'kind': 'intraday', 'broker': 'groww', 'entry': '250', 'quantity': '100',
                              'target': '252'})['target']
         self.assertEqual(Decimal(str(target['net'])).quantize(Decimal('0.01')), Decimal('143.87'))
-        charges = {**target, 'costs': {'brokerage': sum(target['costs'].values()), 'taxes': 0, 'dp': 0}}  # drawn as one step
-        self.assert_steps(page[page.index('<div id="try-chart">'):page.index('<form id="try-form"')], charges, 2)
+        share = 100 * Decimal(str(target['charges'])) / Decimal(str(target['gross']))
+        bar = page[page.index('id="try-chart"'):page.index('<form id="try-form"')]
+        for width, part in zip(re.findall(r'width:([\d.]+)%', bar), (100 - share, share), strict=True):
+            self.assertAlmostEqual(float(width), float(part), 2)
+        self.assertIn('You keep ₹143.87. Charges take ₹56.13.', bar)
         for text in ('class="pos">₹143.87</b>', 'Charges take 28% of your ₹200 gain.', 'Brokerage ₹40.00, taxes and fees ₹16.13.'):
             self.assertIn(text, page)
 
@@ -283,9 +286,9 @@ class BuildTests(unittest.TestCase):
                          [(c['title'], words[c['status']]) for c in result['checks']])
         points = re.findall(r'<li>(.*?)</li>', page[page.index('<ul class="points">'):page.index('id="my-ipo"')])
         # Each fact on the card is one that a picked IPO, or the list of listed ones, really shows.
-        shown = {'Price and lot size': '["Shares in one lot"', 'Smallest application': '["Smallest application"', 'Total bids': '["Total bids"',
-                 'Bidding dates': '["Bidding dates"', 'Allotment date': '["Expected allotment"', 'Listing date': '["Expected listing"',
-                 'Result after charges': 'If you get shares and sell on listing day', 'Strengths and risks': 'Strengths, as summarised',
+        shown = {'Price and lot size': '["Price"', 'Smallest application': '["Smallest application"', 'Total bids': '["Total bids"',
+                 'Bidding dates': '["Opens"', 'Allotment date': '["Allotment"', 'Listing date': '["Listing"',
+                 'Result after charges': 'If you get shares and sell on listing day', 'Strengths and risks': '["Strengths"',
                  'Recent listings': 'listed above the issue price'}
         self.assertEqual(points, list(shown))
         app = (ROOT / 'web/app.js').read_text()

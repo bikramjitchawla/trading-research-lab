@@ -211,3 +211,10 @@ AI apps call tools from their own servers, so the calculators need an address. T
 
 - The page kept raising the question “why must I add a PDF?”. It was always optional, but its size said otherwise. It now sits behind one closed line, and a picked IPO shows its summary without it.
 - Company financials stay out of the list. No free source we may show has them. IPO Guru's Basic plan lists financials, but its documented sample shows only assets, so its figures need checking before any switch.
+
+## 2026-12-30 — Lighter layout and fuller IPO details
+
+- The first screen used three large blocks for one split. One thin bar says the same and leaves room for the controls.
+- Choices with two options are switches instead of radio buttons, because they are changed often and compared at once.
+- An IPO's letters stand in for a logo. Company logos are not ours to show.
+- Company summaries are shown on IPO pages after all. People asked for them, and the source's terms allow showing its data to visitors.

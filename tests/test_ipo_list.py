@@ -135,6 +135,28 @@ class CalendarTests(unittest.TestCase):
         rows = [row(open_date="2026-12-15", close_date="2026-12-17", allotment_date="2026-12-18", listing_date="2026-12-24", is_listed=True, listing_price="150")]
         self.assertEqual([i["id"] for i in self.run_it(rows, live, items=[])[0]["ipos"]], [])
 
+    def test_company_details_stay_after_listing(self):
+        closed = fetch_ipos.clean(item(startDate="2026-12-15", endDate="2026-12-17", listingDate="2026-12-24"))
+        live = {"schema_version": 1, "updated_at": "2026-12-23T09:40:00Z", "complete": True, "ipos": [closed]}
+        rows = [row(open_date="2026-12-15", close_date="2026-12-17", allotment_date="2026-12-18", listing_date="2026-12-24", is_listed=True, listing_price="150")]
+        first = self.run_it(rows, live, items=[])[0]
+        done = first["calendar"]["ipos"][0]
+        self.assertEqual((done["about"], done["strengths"]), ("Makes snacks.", ["Known brand"]))
+        # A later calendar has no summary of its own, so the kept one moves on to it.
+        first["updated_at"] = first["calendar"]["updated_at"] = "2026-12-23T10:00:00Z"
+        self.assertEqual(self.run_it(rows, first, items=[])[0]["calendar"]["ipos"][0]["about"], "Makes snacks.")
+
+    def test_what_the_smallest_application_made(self):
+        """105 x (150 - 142) = 840 before charges. STT is 0.1% of 15,750 = 15.75. Groww's brokerage is 0.1% = 15.75, and its DP charge is 20."""
+        data, *_ = self.run_it(self.ROWS)
+        done = next(i for i in data["calendar"]["ipos"] if i["listed"])
+        self.assertEqual((done["lot"], done["issued"], done["listed"]), ("105", "142", "150"))
+        other = 15750 * (0.0000297 + 0.000001)  # NSE and SEBI fees, which also carry GST
+        expected = 840 - 15.75 - 15.75 - 20 - other - 15750 * 0.000001 - 0.18 * (15.75 + 20 + other)
+        self.assertAlmostEqual(done["made"]["groww"], expected, 2)
+        self.assertGreater(done["made"]["zerodha"], done["made"]["groww"])
+        self.assertEqual(fetch_ipos.made({**done, "lot": ""}), {})
+
     def test_different_companies_are_not_joined(self):
         one = {"name": "Shree Foods Limited", "board": "sme", "opens": "2026-12-22", "closes": "2026-12-24"}
         self.assertTrue(fetch_ipos.same_issue(one, {**one, "name": "Shree Foods (India) Ltd"}))

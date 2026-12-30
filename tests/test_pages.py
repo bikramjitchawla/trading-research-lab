@@ -25,7 +25,7 @@ IPO = {"id": "example-foods", "name": "Example Foods Limited", "board": "mainboa
        "opens": "2026-12-22", "closes": "2026-12-24", "allots": "2026-12-28", "lists": "2026-12-30", "bids": "1.07", "about": "Makes snacks.", "strengths": ["Known brand"], "risks": [],
        "document": "", "least": "14910", "result": [{"move": -10, "price": 127.8, "groww": -1541.4, "zerodha": -1510.2}, {"move": 0, "price": 142, "groww": -56.5, "zerodha": -30.7}]}
 DONE = {"id": "guru-done", "name": "A & B (India) Limited", "board": "sme", "price_low": "95", "price": "100", "lot": "1200", "issue": "", "opens": "2026-12-08", "closes": "2026-12-10",
-        "allots": "", "lists": "2026-12-15", "bids": "", "issued": "100", "listed": "97.5", "gain": "-2.5"}
+        "allots": "", "lists": "2026-12-15", "bids": "", "issued": "100", "listed": "97.5", "gain": "-2.5", "made": {"groww": -6067.9, "zerodha": -6040.1}}
 DATA = {"schema_version": 1, "updated_at": "2026-12-23T09:32:00Z", "complete": True, "ipos": [IPO, {**IPO, "id": "soon", "name": "Soon <b>Tools</b> Ltd", "opens": "2027-01-04", "closes": "2027-01-06",
         "price": "", "price_low": "", "lot": "", "issue": "", "allots": "", "lists": "", "bids": "", "least": "", "result": []}],
         "calendar": {"updated_at": "2026-12-23T09:33:00Z", "complete": True, "ipos": [DONE, {**DONE, "name": "Waiting Limited", "listed": ""}]}}
@@ -73,7 +73,7 @@ class StaticPageTests(unittest.TestCase):
         groww, zerodha = (words(self.files[f"{broker}-charges-calculator.html"]) for broker in ("groww", "zerodha"))
         self.assertIn("You keep ₹143.87 Charges take 28% of your ₹200 gain.", groww)
         self.assertIn("You keep ₹173.30 Charges take 13% of your ₹200 gain.", zerodha)
-        self.assertIn("−₹26.70", zerodha)
+        self.assertIn("Charges ₹26.70", zerodha)
         for text in ("56.13", "143.87", "16.13"):
             self.assertNotIn(text, self.files["zerodha-charges-calculator.html"])
         self.assertIn('value="zerodha" checked', self.files["zerodha-charges-calculator.html"])
@@ -113,20 +113,23 @@ class IpoPageTests(unittest.TestCase):
     def test_facts_on_an_open_and_a_listed_ipo(self):
         files, *_ = self.add()
         text = words(files["ipo/example-foods.html"])
-        for part in ("Example Foods IPO", "Bidding for the Example Foods IPO runs from 22 December 2026 to 24 December 2026.", "Price band ₹134 to ₹142", "Smallest application ₹14,910",
-                     "Last day to bid 24 December 2026, 5 pm", "Expected allotment 28 December 2026", "Total bids 1.07x, as of 23 December 2026, 3:02 pm", "₹142.00 (issue price) −\u2060₹56 −\u2060₹31",
+        for part in ("Example Foods IPO", "Mainboard IPO. Bidding runs from 22 Dec to 24 December 2026, 5 pm.", "Price ₹134 to ₹142", "Smallest application ₹14,910 1 lot of 105 shares",
+                     "Allotment 28 Dec", "Total bids 1.07x As of 23 December 2026, 3:02 pm", "₹142.00 (issue price) −\u2060₹56 −\u2060₹31",
+                     "What the company does Makes snacks.", "Strengths Known brand", "Company summary by ipoalerts",
                      "IPO data by IPO Guru and ipoalerts"):
             self.assertIn(part, text)
-        self.assertNotRegex(text, r"(?i)today|snacks|known brand|should apply")
+        self.assertNotRegex(text, r"(?i)today|should apply")
+        self.assertNotIn("Risks", text)  # this made-up company has none
         done = words(files["ipo/a-and-b.html"])
         self.assertIn("A &amp; B (India) listed on 15 December 2026 at ₹97.5, 2.5% below its issue price.", done)
-        self.assertNotRegex(done, r"Expected|Before you apply")
+        self.assertNotRegex(done, r"Before you apply|What the company does")
+        self.assertIn("Smallest application lost ₹6,068 Sold at the listing price at Groww, after charges", done)
 
     def test_names_are_text_and_missing_facts_are_left_out(self):
         files, *_ = self.add()
         page = files["ipo/soon-b-tools-b.html"]
         self.assertNotIn("<b>Tools", page + files["ipo.html"])
-        self.assertNotRegex(words(page), r"None|Price band|Expected|allotment is")
+        self.assertNotRegex(words(page), r"None|Price|Smallest|allotment is")
 
     def test_problems_never_stop_a_deploy(self):
         files, overrides, log = self.add(None)

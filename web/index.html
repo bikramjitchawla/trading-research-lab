@@ -24,9 +24,9 @@
 <style>
 @font-face{font-family:"IBM Plex Sans";src:url(fonts/ibm-plex-sans-latin.woff2) format("woff2");font-weight:100 700;font-display:swap;unicode-range:U+20-7E,U+A0-FF,U+131,U+152-153,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2191,U+2193,U+2212}
 @font-face{font-family:"IBM Plex Sans";src:url(fonts/ibm-plex-sans-latin-ext.woff2) format("woff2");font-weight:100 700;font-display:swap;unicode-range:U+100-130,U+132-151,U+154-17F,U+20A8-20AB,U+20B8-20BA}
-:root{color-scheme:light;overflow-y:scroll;--brand:#10263f;--on-brand:#fff;--bg:#f3f5f8;--fg:#17212e;--display:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--tint:#e8eef6;--warn:#8a5300;--muted:#53606f;--line:#d9dfe6;--field:#7b8794;--panel:#fff;--input:#fff;--pos:#0a6b45;--neg:#b3261e;--accent:#1a5aa8;--on-accent:#fff;--cut:#cc6d12;--up:#1f9163;--down:#d4493f}
-.soft{--bg:#e4eefa;--line:#c8d8eb;--muted:#46566a;color:var(--fg);background:var(--bg)}
-body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:15px/1.55 var(--display);overflow-wrap:anywhere}
+:root{color-scheme:light;overflow-y:scroll;--brand:#10263f;--on-brand:#fff;--bg:#f6f8fc;--fg:#0f1b2d;--display:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--tint:#e9f0fc;--warn:#8a5300;--muted:#56647a;--line:#dfe6f0;--field:#7b8aa0;--panel:#fff;--input:#fff;--pos:#0a6b45;--neg:#b3261e;--accent:#1d5fd6;--on-accent:#fff;--cut:#d97706;--up:#16a06a;--down:#e5484d;--start:#7b93b5;--glow:#dbe9ff;--lift:0 1px 2px #0f1b2d0f,0 10px 30px #0f1b2d12}
+.soft{--bg:#eaf1fc;--line:#cfdcee;--muted:#4b5a70;color:var(--fg);background:var(--bg)}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:linear-gradient(var(--glow),transparent 620px) no-repeat var(--bg);color:var(--fg);font:15px/1.55 var(--display);overflow-wrap:anywhere}
 *{box-sizing:border-box}
 label{display:block;margin:8px 0}
 fieldset{border:0;margin:0;padding:0;min-width:0}
@@ -83,8 +83,8 @@ iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:8px;bac
 .filters label:hover{background:var(--tint)}.filters label:has(:checked){border-color:var(--accent);background:var(--tint);color:var(--accent);font-weight:600}
 .filters label:has(:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
 #ipo-card .table td{white-space:normal}#ipo-card .table td.pos,#ipo-card .table td.neg{white-space:nowrap}
-.ipo-rows{list-style:none;margin:14px 0 0;padding:0;border-bottom:1px solid var(--line)}.ipo-rows li{border-top:1px solid var(--line)}
-.ipo-rows :is(button,.row){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 20px;width:100%;min-height:0;padding:14px 12px;border:0;border-radius:0;background:transparent;color:var(--fg);font-weight:400;text-align:left}
+.ipo-rows{list-style:none;margin:14px 0 0;padding:0!important;border-bottom:1px solid var(--line)}.ipo-rows li{border-top:1px solid var(--line)}
+.ipo-rows :is(button,.row){display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:2px 14px;width:100%;min-height:0;padding:14px 8px;text-decoration:none;border:0;border-radius:0;background:transparent;color:var(--fg);font-weight:400;text-align:left}
 .ipo-rows button:hover{background:var(--tint)}.ipo-rows button[aria-pressed=true]{background:var(--tint);box-shadow:inset 0 0 0 2px var(--accent)}
 .ipo-rows strong{font-size:16px;font-weight:600}.ipo-rows small{font-size:13.5px;color:var(--muted)}.ipo-rows .kind{margin-left:8px;font-size:13px;color:var(--muted)}
 .ipo-rows .bids{text-align:right;font-variant-numeric:tabular-nums}.ipo-rows .bids strong,.ipo-rows .bids small{display:block}
@@ -121,7 +121,7 @@ h4{font-size:15px;font-weight:600;margin:20px 0 4px}
 .plot .area{position:relative;height:200px}
 .plot svg{display:block;width:100%;height:100%;overflow:visible}
 .plot path{fill:none;vector-effect:non-scaling-stroke}
-.plot .line{stroke:var(--accent);stroke-width:2;stroke-linejoin:round}
+.plot .under{fill:var(--accent);opacity:.1}.plot .line{stroke:var(--accent);stroke-width:2;stroke-linejoin:round}
 .plot .rule{stroke:var(--line)}.plot .zero{stroke:var(--field)}
 .plot .xs{grid-column:2;display:flex;justify-content:space-between;padding-top:6px}
 .plot .cross{position:absolute;inset-block:0;width:1px;background:var(--field);pointer-events:none}
@@ -135,7 +135,7 @@ h4{font-size:15px;font-weight:600;margin:20px 0 4px}
 .privacy{color:var(--muted);font-size:13.5px}
 [hidden],body:not(.pro) .expert,.pro .simple{display:none!important}
 main,.bar{max-width:1216px;margin:auto;padding:0 28px}
-header{background:var(--panel);color:var(--fg);border:1px solid var(--line);width:min(1216px,100% - 32px);margin:14px auto 0;border-radius:12px;box-shadow:0 6px 18px #0c1c3012}
+header{background:var(--panel);color:var(--fg);width:min(1216px,100% - 32px);margin:14px auto 0;border-radius:12px;box-shadow:0 1px 2px #0f1b2d14,0 8px 24px #0f1b2d14}
 .bar,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .bar{min-height:56px;padding-block:0}
 #home{display:flex;align-items:center;gap:10px;font-size:17px;border:none;border-radius:0;background:none;color:inherit;padding:0}
@@ -166,24 +166,42 @@ header :focus-visible{outline-offset:-4px!important}
 #mode input:focus-visible+span,:focus-visible:not([tabindex="-1"]){outline:3px solid var(--accent);outline-offset:3px}
 h1,h2,h3,p{margin:0 0 12px}
 h1,h2{text-wrap:balance}
-h1{font:500 clamp(32px,4.2vw,52px)/1.1 var(--display);letter-spacing:-.022em;margin:0}
+h1{font:600 clamp(34px,4.4vw,56px)/1.08 var(--display);letter-spacing:-.022em;margin:0}
 h2{font-size:22px;font-weight:600;line-height:1.3}
 h3{font-size:16px;font-weight:600;margin-top:22px}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:0 clamp(28px,5vw,72px);padding:clamp(24px,3.4vw,48px) 0 0}
 .pitch{align-self:end}.try{grid-area:1/2/3}.pitch h1{max-width:15ch}
 .pitch p{max-width:46ch;margin:16px 0 0;color:var(--muted);font-size:18px;text-wrap:pretty}
 .begin .actions{margin-top:22px}.begin .hint{color:var(--muted);font-size:14px;margin:14px 0 0}
-.try{border-radius:20px;padding:clamp(18px,2.4vw,30px);min-width:0}
-.try .kept{margin:0;font-size:20px;font-weight:500}.try .kept b{font-size:clamp(34px,4vw,46px);font-weight:600;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
-#try-note{margin:2px 0 0;min-height:1.55em}.try .steps .field{height:112px}.try .steps{margin:14px 0 10px}
+.try{border-radius:22px;padding:clamp(20px,2.6vw,34px);min-width:0;background:var(--panel);box-shadow:var(--lift)}
+.try .kept{margin:0;font-size:16px;color:var(--muted)}.try .kept span{display:block}.try .kept b{font-size:clamp(44px,5vw,60px);font-weight:600;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+#try-note{margin:2px 0 0;min-height:1.55em}.part-bar{position:relative;display:flex;gap:3px;height:18px;margin:18px 0 10px}.part-bar i{display:block;border-radius:9px;min-width:0}.part-bar i[style*="width:0"]{display:none}.part-bar .keep{background:var(--up)}.part-bar .cost{background:var(--cut)}
+.part-bar u{position:absolute;inset-block:-5px;width:2px;background:var(--fg)}.legend{display:flex;justify-content:space-between;gap:8px 20px;flex-wrap:wrap;margin:0;font-size:14px;color:var(--muted)}.legend b{color:var(--fg);font-variant-numeric:tabular-nums}.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:var(--cut)}.legend span:first-child::before{background:var(--up)}.legend.none span:first-child::before{background:var(--fg)}
 .try .privacy{margin:8px 0 0}.try a{color:var(--accent);text-underline-offset:3px}
-#try-form{margin-top:18px}.slide{display:grid;grid-template-columns:1fr auto;margin:2px 0;font-size:15px}.slide output{font-weight:600;font-variant-numeric:tabular-nums}
-.slide input{grid-column:1/-1;width:100%;height:36px;margin:0;accent-color:var(--accent);cursor:pointer}
-.pick{display:flex;flex-wrap:wrap;gap:4px 28px}.pick .choice{margin:0;gap:0 18px}
-@media(prefers-reduced-motion:no-preference){.try .steps :is(i,s,u){transition:top .18s ease-out,height .18s ease-out}}
+#try-form{margin-top:20px;border-top:1px solid var(--line);padding-top:14px}.slide{display:grid;grid-template-columns:1fr auto;margin:2px 0;font-size:15px}.slide output{font-weight:600;font-variant-numeric:tabular-nums}
+.slide input{grid-column:1/-1;width:100%;height:40px;margin:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer}
+.slide input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(var(--accent),var(--accent)) no-repeat 0/var(--at,30%) 100% var(--line)}
+.slide input::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}.slide input::-moz-range-progress{height:6px;border-radius:3px;background:var(--accent)}
+.slide input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;border:7px solid var(--accent);background:#fff;box-shadow:0 2px 6px #0f1b2d33}
+.slide input::-moz-range-thumb{width:12px;height:12px;border-radius:50%;border:7px solid var(--accent);background:#fff}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}.pick .choice{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin:0;padding:3px;border-radius:12px;background:var(--tint)}
+.pick label{position:relative;justify-content:center;min-height:40px;gap:0;border-radius:9px;font-size:14.5px;font-weight:500;color:var(--muted)}.pick label:has(:checked){background:var(--panel);color:var(--fg);font-weight:600;box-shadow:0 1px 3px #0f1b2d2b}
+.pick input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}.pick label:has(:focus-visible){outline:3px solid var(--accent);outline-offset:1px}
+@media(prefers-reduced-motion:no-preference){.part-bar i{transition:width .2s ease-out}}
 .now{padding-top:clamp(34px,4vw,52px)}.now a{color:var(--accent);text-underline-offset:3px}.now p{margin:12px 0 0}.now .credit{margin:6px 0 0}
-#home-ipo-list{margin-top:10px}
-#ipo-chart{margin:20px 0}.outcomes{margin:8px 0 16px}#ipo-chart h3{margin:0 0 4px}#ipo-chart .bars{margin:12px 0}#ipo-chart .bars i{min-width:2px;height:18px}#ipo-chart .bars .same{background:var(--field)}
+.mono{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--tint);color:var(--accent);font-size:14.5px;font-weight:600;letter-spacing:.02em}.soon{color:var(--warn);font-weight:600}
+.ipo-head{display:flex;align-items:center;gap:16px;margin:6px 0 20px}.ipo-head .mono{flex:none;width:58px;height:58px;border-radius:16px;font-size:19px}.ipo-head :is(h1,h3){font-size:clamp(23px,3vw,32px);font-weight:600;line-height:1.15;letter-spacing:-.015em;margin:0}.ipo-head p{margin:4px 0 0;color:var(--muted);font-size:15px}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 12px}.facts div{display:flex;flex-direction:column;padding:15px 16px;border-radius:16px;background:var(--tint);min-width:0}.facts dt{font-size:13.5px;color:var(--muted)}.facts dd{margin:3px 0 0;font-size:21px;font-weight:600;line-height:1.25;font-variant-numeric:tabular-nums}.facts small{margin-top:2px;font-size:12.5px;line-height:1.4}
+.when{list-style:none;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin:26px 0 8px!important;padding:0!important}.when li{position:relative;margin:0!important;padding-top:26px;font-size:15px;font-weight:600}.when li::before{content:"";position:absolute;top:7px;left:0;right:0;height:2px;background:var(--line)}.when li:last-child::before{right:auto;width:14px}.when li::after{content:"";position:absolute;top:0;left:0;width:10px;height:10px;border-radius:50%;border:3px solid var(--accent);background:var(--panel)}.when .past::after{background:var(--accent)}.when .past:not(:last-child)::before{background:var(--accent)}.when small{font-size:13px;font-weight:400}
+.back{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:var(--accent);font-weight:600;text-decoration:none}button.back::before,a.back::before{content:"";width:8px;height:8px;margin:0 8px 0 2px;border:solid;border-width:0 0 2px 2px;rotate:45deg}
+.picked>:not(#ipo-card,.credit),#ipo:has(.picked)>h2{display:none!important}.picked #ipo-card{margin-top:0}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0 12px}.sides>div{padding:18px 20px;border-radius:16px;background:var(--tint)}.sides :is(h2,h4){font-size:17px!important;font-weight:600;margin:0 0 8px!important}.sides ul{list-style:none;margin:0;padding:0!important}.sides li{position:relative;margin:0!important;padding:8px 0 8px 22px;font-size:15px;line-height:1.5}.sides li::before{content:"";position:absolute;left:2px;top:16px;width:9px;height:9px;border-radius:50%;background:var(--up)}.sides .watch li::before{background:var(--cut)}
+@media(max-width:700px){.sides{grid-template-columns:minmax(0,1fr)}}
+.sub{font-size:19px;font-weight:600;margin:30px 0 4px}.pointers{margin:0;padding-left:20px}.pointers li{margin:8px 0}
+@media(max-width:620px){.facts{grid-template-columns:1fr 1fr;gap:10px}.facts dd{font-size:19px}.when li{font-size:14px}.when small{font-size:12px}}
+#home-ipo-list{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px;border:0}#home-ipo-list li{border:0}#home-ipo-list button{height:100%;padding:16px 18px;border-radius:16px;background:var(--panel);box-shadow:var(--lift)}
+@media(max-width:780px){#home-ipo-list{grid-template-columns:minmax(0,1fr);gap:10px}#home-ipo-list button{padding:14px}}
+#ipo-chart{margin:20px 0}.outcomes{margin:8px 0 16px}#ipo-chart h3{margin:0 0 4px}#ipo-chart .bars{margin:12px 0}#ipo-chart .bars i{min-width:3px}#ipo-chart .bars .same{background:var(--field)}
 .dates{display:grid;grid-template-columns:minmax(110px,220px) minmax(0,1fr);gap:0 16px;font-size:14px;margin-top:10px}
 .dates .lane{position:relative;height:34px}.dates>span{align-self:center;line-height:1.25}
 .dates i{position:absolute;top:12px;height:10px;border-radius:3px;background:var(--accent);min-width:4px}
@@ -198,11 +216,10 @@ h3{font-size:16px;font-weight:600;margin-top:22px}
 .hero button,a.button{font-size:16px;padding:12px 24px}
 #resume{margin-top:12px}
 a.button{display:inline-block;min-height:44px;border-radius:8px;background:var(--accent);color:var(--on-accent);font-weight:600;text-decoration:none}
-.stage{margin-top:clamp(36px,4.4vw,60px);border-radius:20px;padding:clamp(14px,2.6vw,36px) clamp(12px,5vw,72px) 0;overflow:hidden}
-.stage>h2,.stage>p{text-align:center;max-width:62ch;margin-inline:auto;text-wrap:balance}
-.stage>h2,.home h2{font:500 clamp(25px,3vw,36px)/1.2 var(--display);letter-spacing:-.015em}
-.stage>p{color:var(--muted);font-size:16px;margin-bottom:28px}
-.sheet{margin:0;background:var(--panel);border:1px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0;min-width:0;overflow:hidden}
+.stage{margin-top:clamp(40px,5vw,68px)}
+.stage>h2,.home h2{font:600 clamp(25px,2.8vw,34px)/1.2 var(--display);letter-spacing:-.015em}
+.stage>p{color:var(--muted);font-size:17px;margin:8px 0 22px}
+.sheet{margin:0;background:var(--panel);border-radius:20px;box-shadow:var(--lift);min-width:0;overflow:hidden}
 .sheet figcaption{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 24px;padding:6px 8px 6px 20px;border-bottom:1px solid var(--line);font-weight:600}
 .sheet figcaption span span{font-weight:400;font-size:13.5px;color:var(--muted);margin-left:12px}
 .sheet .tabs{display:flex}
@@ -221,24 +238,24 @@ a.button{display:inline-block;min-height:44px;border-radius:8px;background:var(-
 @media(max-width:1180px){.overview{grid-template-columns:minmax(0,1fr)}}
 .insights .finding:first-child{border-top:0;padding-top:0}
 .bars{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px 16px;align-items:center;margin:20px 0 26px;font-variant-numeric:tabular-nums}
-.bars i{display:block;height:26px;border-radius:0 4px 4px 0;background:var(--accent)}
+.bars i{display:block;height:14px;border-radius:7px;background:var(--accent)}
 .charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 40px;margin:22px 0}.charts figure{margin:0;min-width:0}.charts h3{margin-top:8px}.charts figure:empty{display:none}
 .steps{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0 8px;font-variant-numeric:tabular-nums;margin:14px 0}
 .steps .field{position:relative;height:180px;margin-bottom:10px}
-.steps i,.steps u,.steps s{position:absolute;display:block}.steps i{left:0;right:0;min-height:3px;border-radius:3px;background:var(--field)}
+.steps i,.steps u,.steps s{position:absolute;display:block}.steps{--w:44px;text-align:center}.steps i{left:calc(50% - var(--w)/2);width:var(--w);min-height:4px;border-radius:7px;background:var(--start)}
 .steps .cut{background:var(--cut)}.gain{background:var(--up)!important}.loss{background:var(--down)!important}
-.steps u{left:-4px;right:-4px;height:1px;background:var(--line)}.steps s{left:100%;width:8px;height:1px;background:var(--field)}
+.steps u{left:-4px;right:-4px;height:1px;background:var(--line)}.steps s{left:calc(50% + var(--w)/2);width:calc(100% + 8px - var(--w));height:0;border-top:1px dashed var(--field)}
 .steps b{display:block;font-size:15px;line-height:1.3;white-space:nowrap}.steps small{font-size:13px;line-height:1.3;overflow-wrap:normal}
-.split{gap:8px 14px;font-size:14px;margin:14px 0}.split b{text-align:right}.split .lane{position:relative;height:22px}
-.split i{position:absolute;top:0;height:22px;min-width:2px;border-radius:3px}.split u{position:absolute;inset-block:-4px;width:1px;background:var(--field)}
+.split{gap:8px 14px;font-size:14px;margin:14px 0}.split b{text-align:right}.split .lane{position:relative;height:14px}
+.split i{position:absolute;top:0;height:14px;min-width:3px;border-radius:7px}.split u{position:absolute;inset-block:-4px;width:1px;background:var(--field)}
 @media(max-width:780px){.charts{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:480px){.steps{gap:0 6px}.steps s{width:6px}.steps b{font-size:14px}.steps small{font-size:12px}.steps .field{height:150px}}
+@media(max-width:480px){.steps{gap:0 6px;--w:30px}.steps s{width:calc(100% + 6px - var(--w))}.steps b{font-size:14px}.steps small{font-size:12px}.steps .field{height:150px}}
 .home{padding:clamp(40px,5vw,64px) 0 0}
 .home h2{margin-bottom:8px}
 .home>.lead{color:var(--muted);font-size:17px;max-width:60ch;margin-bottom:24px}
 .deck{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px}
-.tool{grid-column:span 5;display:flex;flex-direction:column;border-radius:16px;border:1px solid var(--line);background:var(--panel);padding:26px 28px 28px;min-width:0}
-.tool.soft{grid-column:span 7;border-color:transparent;background:var(--bg)}
+.tool{grid-column:span 5;display:flex;flex-direction:column;border-radius:20px;background:var(--panel);box-shadow:var(--lift);padding:26px 28px 28px;min-width:0}
+.tool.wide{grid-column:span 7}
 .tool h3{font-size:21px;font-weight:600;margin:0 0 6px}
 .tool>p{color:var(--muted);margin:0 0 4px;max-width:52ch}
 .tool .need{font-size:13.5px}
@@ -260,7 +277,7 @@ a.button{display:inline-block;min-height:44px;border-radius:8px;background:var(-
 .paths{width:100%;height:auto;font:13px var(--display)}
 .paths path{fill:none;stroke:var(--fg);stroke-width:2.5;stroke-linejoin:round}
 .paths .lvl{stroke:var(--field);stroke-width:1;stroke-dasharray:4 4}
-.paths circle{stroke:var(--bg);stroke-width:2}
+.paths circle{stroke:var(--panel);stroke-width:2}
 .paths text{fill:var(--muted)}.paths .hit{fill:var(--fg);font-weight:600}
 .prose a,.panel>p a{color:var(--accent);text-underline-offset:3px}
 .faq{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 56px}
@@ -282,7 +299,7 @@ a.button{display:inline-block;min-height:44px;border-radius:8px;background:var(-
 .terms dt{font-weight:600}.terms dd{margin:0}
 .prose h3{margin:24px 0 4px}.prose p,.prose li{max-width:76ch}.prose ul{padding-left:20px}
 @media(max-width:980px){.hero,.faq{grid-template-columns:minmax(0,1fr)}.try{grid-area:auto}.pitch p{margin-bottom:20px}}
-.panel{padding:24px clamp(16px,3vw,32px) 28px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.panel{padding:24px clamp(16px,3vw,32px) 28px;background:var(--panel);box-shadow:var(--lift);border-radius:20px}
 .panel h2{font:600 22px/1.3 var(--display);margin-bottom:14px}
 .track{height:3px;background:var(--line);margin:12px 0 0}
 .track::before{content:"";display:block;height:100%;transform:scaleX(var(--fraction,.2));transform-origin:left;background:var(--accent)}
@@ -362,14 +379,14 @@ dialog .actions{justify-content:end}
 @media(max-width:780px){
   main{padding-inline:20px}footer{padding-inline:20px}
   .rules{grid-template-columns:1fr}
-  .overview{grid-template-columns:minmax(0,1fr)}.tool,.tool.soft{grid-column:1/-1;padding:22px 18px}.stage{border-radius:16px;margin-inline:-8px}
+  .overview{grid-template-columns:minmax(0,1fr)}.tool,.tool.wide{grid-column:1/-1;padding:22px 18px}
   body{font-size:16px}
   #mode span{padding:8px 12px}#home{font-size:16px}#home svg{width:22px}
 }
 @media(max-width:480px){
   .wrap table{font-size:13px}.wrap :is(th,td){padding:7px 6px}
   .terms div{grid-template-columns:1fr}.grid2{grid-template-columns:minmax(0,1fr)}
-  .hero{padding-top:20px}.pitch h1{font-size:30px;max-width:none}.pitch p{margin:8px 0 16px;font-size:16px}.try .steps .field{height:84px}.hero .actions button{flex:1;padding-inline:8px}
+  .hero{padding-top:20px}.pitch h1{font-size:30px;max-width:none}.pitch p{margin:8px 0 16px;font-size:16px}.hero .actions button{flex:1;padding-inline:8px}
   .dates{grid-template-columns:minmax(0,1fr)}.dates>span{margin-top:6px}.dates .lane{height:28px}.dates i{top:9px}.dates b{top:8px}.dates .gap{display:none}
   .brokers .table :is(th,td):nth-child(4){display:none}
   .sheet figcaption span span{display:block;margin:0}
@@ -397,8 +414,8 @@ dialog .actions{justify-content:end}
   #mode span{padding-inline:9px}
   #home{gap:6px}
 }
-[data-theme=dark]{color-scheme:dark;--brand:#0b1a2b;--bg:#19212c;--fg:#e8edf3;--panel:#222c39;--input:#1c2531;--line:#3a4757;--field:#8794a4;--muted:#b0bbc8;--accent:#93bdec;--on-accent:#0b1a2b;--pos:#6fd3a3;--neg:#ff9a91;--cut:#f0a24e;--up:#6fd3a3;--down:#ff9a91;--tint:#2c394a}
-[data-theme=dark] .soft{--bg:#223349;--line:#3b4f68;--muted:#b9c5d3}
+[data-theme=dark]{color-scheme:dark;--brand:#0b1a2b;--bg:#121926;--fg:#e8edf3;--panel:#1b2536;--input:#141d2b;--line:#2d3a50;--field:#8494ab;--muted:#aab8cb;--accent:#8ab8ff;--on-accent:#0b1a2b;--pos:#6fd3a3;--neg:#ff9a91;--cut:#f5a742;--up:#4fd19a;--down:#ff8a85;--tint:#25334a;--start:#7d93b3;--glow:#1b2c49;--lift:0 10px 30px #0000002e}
+[data-theme=dark] .soft{--bg:#0f1622;--line:#2d3a50;--muted:#aab8cb}
 [data-theme=dark]{--warn:#f0c36a}
 [data-theme=dark] .guide details[open],[data-theme=dark] #settings-help[open]{background:var(--input)}
 [data-theme=dark] #warning{background:#473415;color:#ffe7b2}
@@ -424,15 +441,12 @@ dialog .actions{justify-content:end}
 <h1 tabindex="-1">How much of your profit do you keep?</h1>
 <p>Brokerage, taxes and fees come out of every trade. Move the sliders to see what’s left.</p>
 </div>
-<section class="try soft" id="try" aria-labelledby="try-title">
+<section class="try" id="try" aria-labelledby="try-title">
 <h2 id="try-title" class="visually-hidden">Try one trade</h2>
 <div id="try-result" role="status"><p class="kept"><span id="try-lead">You keep</span> <b id="try-net" class="pos">₹143.87</b></p>
 <p id="try-note">Charges take 28% of your ₹200 gain.</p></div>
-<div id="try-chart"><div class="steps" role="img" aria-label="Before charges ₹200.00, Charges −₹56.13, After charges ₹143.87">
-<div><div class="field"><u style="top:100%"></u><i class="start" style="top:0%;height:100%"></i><s style="top:0%"></s></div><b>₹200.00</b><small>Before charges</small></div>
-<div><div class="field"><u style="top:100%"></u><i class="cut" style="top:0%;height:28.065%"></i><s style="top:28.065%"></s></div><b>−₹56.13</b><small>Charges</small></div>
-<div><div class="field"><u style="top:100%"></u><i class="gain" style="top:28.065%;height:71.935%"></i></div><b class="pos">₹143.87</b><small>After charges</small></div>
-</div></div>
+<div class="part-bar" id="try-chart" role="img" aria-label="You keep ₹143.87. Charges take ₹56.13."><i class="keep" style="width:71.935%"></i><i class="cost" style="width:28.065%"></i></div>
+<p class="legend" id="try-legend"><span>Yours <b>₹143.87</b></span><span>Charges <b>₹56.13</b></span></p>
 <form id="try-form"><fieldset id="try-controls" disabled><legend class="visually-hidden">Change the trade</legend>
 <label class="slide"><span>You buy shares worth</span><output id="try-value-text">₹25,000</output><input type="range" id="try-value" min="0" max="6" value="2"></label>
 <label class="slide"><span>The price rises</span><output id="try-rise-text">0.8%</output><input type="range" id="try-rise" min="0" max="7" value="2"></label>
@@ -456,8 +470,9 @@ dialog .actions{justify-content:end}
 <p><a href="#ipo">See all IPOs</a></p>
 <p class="credit" id="home-ipo-source"></p>
 </section>
-<section class="stage soft" aria-labelledby="stage-title">
-<h2 id="stage-title" class="visually-hidden">What the report shows</h2>
+<section class="stage" aria-labelledby="stage-title">
+<h2 id="stage-title">See what your own trades say</h2>
+<p>Add your Groww or Zerodha file and you get a report like this one.</p>
 <figure class="sheet"><figcaption><span>Sample report<span>Fictional trades, October 2026</span></span>
 <span class="tabs" role="radiogroup" aria-label="Part of the sample report"><label><input type="radio" name="preview" class="see-overview" checked>Overview</label><label><input type="radio" name="preview" class="see-findings">Findings</label><label><input type="radio" name="preview" class="see-brokers">Brokers</label></span></figcaption>
 <div class="views">
@@ -473,7 +488,7 @@ dialog .actions{justify-content:end}
 <div><p class="label">Running total after charges</p>
 <div class="plot" role="img" aria-label="The running total falls from ₹0 to −₹1,009 over 28 trades.">
 <div class="ys"><span style="top:4.3%">₹0</span><span style="top:47.8%">−₹500</span><span style="top:91.3%">−₹1,000</span></div>
-<div class="area"><svg viewBox="0 0 600 100" preserveAspectRatio="none"><path class="zero" d="M0 4.3H600"/><path class="rule" d="M0 47.8H600"/><path class="rule" d="M0 91.3H600"/><path class="line" d="M0.0 4.3L21.4 4.9L42.9 5.0L64.3 18.6L85.7 15.8L107.1 29.8L128.6 32.6L150.0 32.3L171.4 23.5L192.9 28.9L214.3 28.0L235.7 17.5L257.1 20.8L278.6 21.8L300.0 35.7L321.4 37.6L342.9 42.9L364.3 56.1L385.7 21.6L407.1 47.9L428.6 55.7L450.0 64.0L471.4 65.7L492.9 63.2L514.3 64.0L535.7 69.1L557.1 89.0L578.6 85.0L600.0 92.1"/></svg></div>
+<div class="area"><svg viewBox="0 0 600 100" preserveAspectRatio="none"><path class="zero" d="M0 4.3H600"/><path class="rule" d="M0 47.8H600"/><path class="rule" d="M0 91.3H600"/><path class="under" d="M0.0 4.3L21.4 4.9L42.9 5.0L64.3 18.6L85.7 15.8L107.1 29.8L128.6 32.6L150.0 32.3L171.4 23.5L192.9 28.9L214.3 28.0L235.7 17.5L257.1 20.8L278.6 21.8L300.0 35.7L321.4 37.6L342.9 42.9L364.3 56.1L385.7 21.6L407.1 47.9L428.6 55.7L450.0 64.0L471.4 65.7L492.9 63.2L514.3 64.0L535.7 69.1L557.1 89.0L578.6 85.0L600.0 92.1L600.0 4.3L0 4.3Z"/><path class="line" d="M0.0 4.3L21.4 4.9L42.9 5.0L64.3 18.6L85.7 15.8L107.1 29.8L128.6 32.6L150.0 32.3L171.4 23.5L192.9 28.9L214.3 28.0L235.7 17.5L257.1 20.8L278.6 21.8L300.0 35.7L321.4 37.6L342.9 42.9L364.3 56.1L385.7 21.6L407.1 47.9L428.6 55.7L450.0 64.0L471.4 65.7L492.9 63.2L514.3 64.0L535.7 69.1L557.1 89.0L578.6 85.0L600.0 92.1"/></svg></div>
 <div class="xs"><span>5 Oct</span><span>30 Oct</span></div>
 </div></div>
 <div class="across"><p class="label">Result by entry time</p>
@@ -501,7 +516,7 @@ dialog .actions{justify-content:end}
 <h2 id="before-title">Before and after every trade</h2>
 <p class="lead">Plan it, test it, then see whether another exit would have done better.</p>
 <div class="deck">
-<article class="tool soft"><h3>Charges calculator</h3><p>Find the breakeven price of a planned trade, and what you’d keep at your stop and target.</p>
+<article class="tool wide"><h3>Charges calculator</h3><p>Find the breakeven price of a planned trade, and what you’d keep at your stop and target.</p>
 <div class="art"><div class="rail" role="img" aria-label="Example: 20 shares bought at ₹500. Breakeven is ₹501.36. A target of ₹510 keeps ₹173. A stop at ₹495 loses ₹127."><i class="lose"></i><i class="win"></i>
 <u style="left:0"></u><u style="left:33.3%"></u><u style="left:42.4%"></u><u style="left:100%"></u>
 <span class="down" style="left:0"><b>₹495</b>Stop: −₹127</span><span class="up" style="left:33.3%">You buy 20 at<b>₹500</b></span><span class="down" style="left:42.4%"><b>₹501.36</b>Breakeven</span><span class="down" style="left:100%"><b>₹510</b>Target: ₹173</span></div></div>
@@ -519,7 +534,7 @@ dialog .actions{justify-content:end}
 <li>Better than luck?<b class="neg">Failed</b></li>
 </ul></div>
 <div class="actions"><button id="my-backtest" class="secondary">Check a backtest</button><button id="backtest-sample" class="secondary">View sample</button></div></article>
-<article class="tool soft"><h3>Trade replay</h3><p>Replay saved decisions on past prices and compare exit rules.</p>
+<article class="tool wide"><h3>Trade replay</h3><p>Replay saved decisions on past prices and compare exit rules.</p>
 <div class="art"><svg class="paths" viewBox="0 0 600 210" role="img" aria-label="Illustration: a share bought at ₹100 rises to ₹104, then falls. A stop moved to breakeven exits at ₹100. A fixed stop exits at ₹98."><path class="lvl" d="M44 110H590M44 170H590"/><path d="M44 110L90 92L130 104L190 58L240 72L300 20L350 52L392 40L450 110L486 142L508 170"/><circle cx="44" cy="110" r="6" fill="currentColor"/><circle cx="450" cy="110" r="7" fill="var(--up)"/><circle cx="508" cy="170" r="7" fill="var(--down)"/><text x="4" y="115">₹100</text><text x="4" y="175">₹98</text><text x="312" y="18">High of ₹104</text><text class="hit" x="466" y="102">Breakeven stop</text><text class="hit" x="488" y="196">Fixed stop</text></svg></div>
 <div class="actions"><button id="review" class="primary">Replay decisions</button><button id="strategy" class="secondary">Compare exit rules</button><button id="example-top" class="secondary">View example</button></div></article>
 </div></section>
@@ -827,8 +842,8 @@ dialog .actions{justify-content:end}
 <button type="button" class="secondary" id="ipo-more" hidden></button>
 <p id="ipo-none" hidden></p>
 <p class="privacy" id="ipo-hint">This list may not include every IPO. Check your broker’s app too. On the last day, bidding ends at 5 pm for individuals in a mainboard IPO and 4 pm in an SME one. Approve the UPI request by 5 pm. Brokers can stop earlier. More bids don’t mean a better company.</p>
-<p class="credit" id="ipo-credit"></p>
-<div id="ipo-card" tabindex="-1" hidden></div></div>
+<div id="ipo-card" tabindex="-1" hidden></div>
+<p class="credit" id="ipo-credit"></p></div>
 <details id="ipo-own"><summary>Check the financials yourself (optional)</summary>
 <p>Review 11 points from the company’s offer document. Add its Abridged Prospectus to fill in the financials, or enter them yourself. <a href="#learn-ipo">How to read an offer document</a></p>
 <details><summary>Where is the full document (RHP)?</summary>

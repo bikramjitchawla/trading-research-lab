@@ -37,7 +37,7 @@ async function setupTry() {
   const chosen = name => document.querySelector(`[name=try-${name}]:checked`).value;
   const update = () => {
     const value = Number(byId("try-value").value), rise = Number(byId("try-rise").value), kind = chosen("kind");
-    const cell = table.results[chosen("broker")][kind][value][rise], { steps, place, zero } = stepsOf({ gross: cell.gross, charges: cell.charges, net: cell.net });
+    const cell = table.results[chosen("broker")][kind][value][rise];
     for (const [id, text] of [["value", `₹${table.values[value].toLocaleString("en-IN")}`], ["rise", `${table.rises[rise]}%`]]) {
       byId(`try-${id}-text`).value = text;
       byId(`try-${id}`).setAttribute("aria-valuetext", text);
@@ -48,18 +48,16 @@ async function setupTry() {
     byId("try-net").className = tone(cell.net);
     byId("try-note").textContent = cell.net < 0 ? `Charges are more than your ${gain} gain.` : `Charges take ${cell.share}% of your ${gain} gain.`;
     byId("try-costs").textContent = `Brokerage ${money(cell.costs.brokerage)}, taxes and fees ${money(cell.costs.taxes)}${cell.costs.dp ? `, DP charge ${money(cell.costs.dp)}` : ""}.`;
-    const chart = byId("try-chart").firstElementChild;
-    chart.setAttribute("aria-label", steps.map(item => `${item.name} ${money(item.value)}`).join(", "));
-    steps.forEach((item, i) => {
-      const column = chart.children[i], bar = column.querySelector("i"), link = column.querySelector("s"), amount = column.querySelector("b");
-      bar.className = item.kind;
-      bar.style.top = `${Math.min(place(item.from), place(item.to))}%`;
-      bar.style.height = `${Math.abs(place(item.from) - place(item.to))}%`;
-      column.querySelector("u").style.top = `${zero}%`;
-      if (link) link.style.top = `${place(item.to)}%`;
-      amount.textContent = money(item.value);
-      if (i === 2) amount.className = tone(item.value);
-    });
+    const chart = byId("try-chart"), [keep, cost] = chart.querySelectorAll("i"), [mine, theirs] = byId("try-legend").children, lost = cell.net < 0;
+    keep.style.width = `${lost ? 0 : 100 * cell.net / cell.gross}%`;
+    cost.style.width = `${lost ? 100 : 100 * cell.charges / cell.gross}%`;
+    chart.querySelector("u")?.remove();
+    if (lost) { const mark = make("u"); mark.style.left = `${100 * cell.gross / cell.charges}%`; chart.append(mark); } // where the gain ends
+    byId("try-legend").classList.toggle("none", lost);
+    mine.replaceChildren(lost ? "Your gain " : "Yours ", make("b", money(lost ? cell.gross : cell.net)));
+    theirs.replaceChildren("Charges ", make("b", money(cell.charges)));
+    chart.setAttribute("aria-label", `${lost ? `You lose ${money(-cell.net)}` : `You keep ${money(cell.net)}`}. Charges take ${money(cell.charges)}.`);
+    for (const id of ["try-value", "try-rise"]) byId(id).style.setProperty("--at", `${100 * byId(id).value / byId(id).max}%`);
   };
   byId("try-form").oninput = update;
   byId("try-form").onsubmit = event => event.preventDefault();
