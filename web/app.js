@@ -596,8 +596,10 @@ async function setupIpoList() {
   const date = text => new Date(text).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
   const time = text => new Date(text).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
   const link = (text, href) => Object.assign(make("a", text), { href, target: "_blank", rel: "noopener noreferrer" });
-  // Bidding ends at 5 pm on the last day. A closed IPO stays until its expected listing day.
-  const isOpen = ipo => ipo.closes > today || (ipo.closes === today && india.getUTCHours() < 17);
+  // On the last day bidding ends at 4 pm for an SME issue and 5 pm for individuals in a mainboard one.
+  // A closed IPO stays until its expected listing day.
+  const lastHour = ipo => ipo.board === "sme" ? 16 : 17;
+  const isOpen = ipo => ipo.closes > today || (ipo.closes === today && india.getUTCHours() < lastHour(ipo));
   const lastDay = ipo => ipo.lists || new Date(Date.parse(ipo.closes) + 14 * 864e5).toISOString().slice(0, 10);
   const groups = { open: list.ipos.filter(isOpen),
     closed: list.ipos.filter(ipo => !isOpen(ipo) && lastDay(ipo) >= today).sort((a, b) => lastDay(a) < lastDay(b) ? -1 : 1) };
@@ -611,7 +613,7 @@ async function setupIpoList() {
     : groups.open.length ? "" : "No IPO was open for bidding when this list was updated. ", list.complete ? "" : "Some IPOs may be missing. ",
     `Updated ${time(list.updated_at)}, from `, link("ipoalerts", "https://ipoalerts.in/"), ".");
   const closing = ipo => !isOpen(ipo) ? (ipo.lists === today ? "Expected to list today" : ipo.lists ? `Expected to list ${date(ipo.lists)}` : `Closed ${date(ipo.closes)}`)
-    : ipo.closes === today ? "Closes today" : `Closes ${date(ipo.closes)}`;
+    : ipo.closes === today ? `Closes today, ${lastHour(ipo) - 12} pm` : `Closes ${date(ipo.closes)}`;
   let chosen = null;
 
   function clear() {
