@@ -599,10 +599,13 @@ async function setupIpoList() {
   // On the last day bidding ends at 4 pm for an SME issue and 5 pm for individuals in a mainboard one.
   // A closed IPO stays until its expected listing day.
   const lastHour = ipo => ipo.board === "sme" ? 16 : 17;
-  const isOpen = ipo => ipo.closes > today || (ipo.closes === today && india.getUTCHours() < lastHour(ipo));
+  const isOpen = ipo => ipo.opens <= today && (ipo.closes > today || (ipo.closes === today && india.getUTCHours() < lastHour(ipo)));
   const lastDay = ipo => ipo.lists || new Date(Date.parse(ipo.closes) + 14 * 864e5).toISOString().slice(0, 10);
+  const calendar = list.calendar;
   const groups = { open: list.ipos.filter(isOpen),
-    closed: list.ipos.filter(ipo => !isOpen(ipo) && lastDay(ipo) >= today).sort((a, b) => lastDay(a) < lastDay(b) ? -1 : 1) };
+    upcoming: list.ipos.filter(ipo => ipo.opens > today).sort((a, b) => a.opens < b.opens ? -1 : 1),
+    listed: (calendar?.ipos || []).filter(ipo => ipo.listed).sort((a, b) => a.lists > b.lists ? -1 : 1),
+    closed: list.ipos.filter(ipo => ipo.opens <= today && !isOpen(ipo) && lastDay(ipo) >= today).sort((a, b) => lastDay(a) < lastDay(b) ? -1 : 1) };
   // Bidding opens at 10:00 on weekdays in India. A list from before the latest such time can miss new IPOs.
   const latest = new Date(india);
   if (latest.getUTCHours() < 10) latest.setUTCDate(latest.getUTCDate() - 1);
@@ -612,7 +615,11 @@ async function setupIpoList() {
   $("ipo-updated").append(old ? "This list is out of date, so newer IPOs may be missing. Your broker’s app shows what’s open now. "
     : groups.open.length ? "" : "No IPO was open for bidding when this list was updated. ", list.complete ? "" : "Some IPOs may be missing. ",
     `Updated ${time(list.updated_at)}, from `, link("ipoalerts", "https://ipoalerts.in/"), ".");
-  const closing = ipo => !isOpen(ipo) ? (ipo.lists === today ? "Expected to list today" : ipo.lists ? `Expected to list ${date(ipo.lists)}` : `Closed ${date(ipo.closes)}`)
+  $("ipo-credit").hidden = !calendar;
+  if (calendar) $("ipo-credit").append(link("IPO data by IPO Guru", "https://www.ipoguru.in/"), `, updated ${time(calendar.updated_at)}. It adds upcoming and listed IPOs and allotment dates.`);
+  for (const stage of ["upcoming", "listed"]) document.querySelector(`[name=ipo-stage][value=${stage}]`).parentElement.hidden = !calendar;
+  const closing = ipo => ipo.opens > today ? `Opens ${date(ipo.opens)}, closes ${date(ipo.closes)}`
+    : !isOpen(ipo) ? (ipo.allots >= today ? `Allotment expected ${ipo.allots === today ? "today" : date(ipo.allots)}` : ipo.lists === today ? "Expected to list today" : ipo.lists ? `Expected to list ${date(ipo.lists)}` : `Closed ${date(ipo.closes)}`)
     : ipo.closes === today ? `Closes today, ${lastHour(ipo) - 12} pm` : `Closes ${date(ipo.closes)}`;
   let chosen = null;
 
@@ -635,9 +642,9 @@ async function setupIpoList() {
     clear();
     for (const name of ["price", "lot", "issue"]) form.elements[name].value = ipo[name];
     countIpoFields();
-    const rows = [["Price", ipo.price_low === ipo.price ? `₹${ipo.price}` : `₹${ipo.price_low} to ₹${ipo.price}`], ["Shares in one lot", ipo.lot],
+    const rows = [["Price", ipo.price && (ipo.price_low === ipo.price ? `₹${ipo.price}` : `₹${ipo.price_low} to ₹${ipo.price}`)], ["Shares in one lot", ipo.lot],
       ["Smallest application", ipo.least && inr(Number(ipo.least))], ["Issue size", ipo.issue && `₹${ipo.issue} crore`],
-      ["Bidding dates", `${date(ipo.opens)} to ${date(ipo.closes)}`], ["Expected listing", ipo.lists && date(ipo.lists)],
+      ["Bidding dates", `${date(ipo.opens)} to ${date(ipo.closes)}`], ["Expected allotment", ipo.allots && date(ipo.allots)], ["Expected listing", ipo.lists && date(ipo.lists)],
       ["Total bids", ipo.bids && `${ipo.bids} times, as of ${time(ipo.seen || list.updated_at)}`]].filter(row => row[1]);
     const more = (title, items) => {
       const box = make("details");
@@ -673,6 +680,16 @@ async function setupIpoList() {
     const stage = document.querySelector("[name=ipo-stage]:checked").value, type = document.querySelector("[name=ipo-type]:checked").value;
     const ipos = groups[stage].filter(ipo => !type || ipo.board === type);
     $("ipo-list").replaceChildren(...ipos.map(ipo => {
+      if (stage === "listed") {
+        const item = make("li"), row = make("div", undefined, "row"), name = make("span"), result = make("span", undefined, "bids");
+        name.append(make("strong", ipo.name), ...(ipo.board === "sme" ? [make("span", "SME", "kind")] : []), make("br"),
+          make("small", `Listed ${date(ipo.lists)} at ₹${ipo.listed}, issue price ₹${ipo.issued}`));
+        const gain = Number(ipo.gain);
+        result.append(make("strong", `${gain > 0 ? "+" : gain < 0 ? "−" : ""}${Math.abs(gain).toFixed(1)}%`, tone(gain)), make("small", "at listing"));
+        row.append(name, result);
+        item.append(row);
+        return item;
+      }
       const row = make("button"), name = make("span"), bids = make("span", undefined, "bids"), item = make("li");
       row.type = "button";
       row.dataset.id = ipo.id;
@@ -688,9 +705,10 @@ async function setupIpoList() {
     $("ipo-list").hidden = !ipos.length;
     $("ipo-none").hidden = !!ipos.length;
     $("ipo-none").textContent = groups[stage].length ? "None of this type in the list."
-      : stage === "open" ? "No open IPO in this list." : "No closed IPO is waiting to list. They appear here after bidding ends.";
+      : stage === "open" ? "No open IPO in this list." : stage === "upcoming" ? "No upcoming IPO in this list has announced its dates yet."
+      : stage === "listed" ? "No IPO in this list has listed in the last 30 days." : "No closed IPO is waiting to list. They appear here after bidding ends.";
   }
-  for (const stage of ["open", "closed"]) $(`ipo-${stage}-count`).textContent = `(${groups[stage].length})`;
+  for (const stage of Object.keys(groups)) $(`ipo-${stage}-count`).textContent = `(${groups[stage].length})`;
   for (const input of document.querySelectorAll("[name=ipo-stage], [name=ipo-type]")) input.onchange = show;
   show();
   $("ipo-picker").hidden = false;

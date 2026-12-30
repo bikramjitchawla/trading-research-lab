@@ -75,13 +75,14 @@ iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:8px;bac
 #ipo-read{margin:18px 0;scroll-margin-top:12px}
 #ipo-picker{margin:18px 0}
 .filters{display:flex;flex-wrap:wrap;gap:4px 32px;margin-top:16px}.filters .choice{gap:6px;margin:0}
+.filters label[hidden]{display:none}#ipo-credit{font-size:14.5px;margin:4px 0 0}#ipo-credit a{color:var(--accent);text-underline-offset:3px}
 .filters label{position:relative;min-height:44px;padding:8px 14px;gap:5px;border:1px solid var(--line);border-radius:8px;font-size:14.5px}
-.filters input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.filters input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;opacity:0;cursor:pointer}
 .filters label:hover{background:var(--tint)}.filters label:has(:checked){border-color:var(--accent);background:var(--tint);color:var(--accent);font-weight:600}
 .filters label:has(:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
 #ipo-card .table td{white-space:normal}#ipo-card .table td.pos,#ipo-card .table td.neg{white-space:nowrap}
 #ipo-list{list-style:none;margin:14px 0 0;padding:0;border-bottom:1px solid var(--line)}#ipo-list li{border-top:1px solid var(--line)}
-#ipo-list button{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 20px;width:100%;min-height:0;padding:14px 12px;border:0;border-radius:0;background:transparent;color:var(--fg);font-weight:400;text-align:left}
+#ipo-list :is(button,.row){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 20px;width:100%;min-height:0;padding:14px 12px;border:0;border-radius:0;background:transparent;color:var(--fg);font-weight:400;text-align:left}
 #ipo-list button:hover{background:var(--tint)}#ipo-list button[aria-pressed=true]{background:var(--tint);box-shadow:inset 0 0 0 2px var(--accent)}
 #ipo-list strong{font-size:16px;font-weight:600}#ipo-list small{font-size:13.5px;color:var(--muted)}#ipo-list .kind{margin-left:8px;font-size:13px;color:var(--muted)}
 #ipo-list .bids{text-align:right;font-variant-numeric:tabular-nums}#ipo-list .bids strong,#ipo-list .bids small{display:block}
@@ -782,7 +783,8 @@ dialog .actions{justify-content:end}
 <div id="ipo-picker" hidden>
 <p>Choose an IPO to see its details and fill in the form below.</p>
 <p class="privacy" id="ipo-updated"></p>
-<div class="filters"><fieldset class="choice"><legend>Bidding</legend><label><input type="radio" name="ipo-stage" value="open" checked>Open <span id="ipo-open-count"></span></label><label><input type="radio" name="ipo-stage" value="closed">Closed, not listed <span id="ipo-closed-count"></span></label></fieldset>
+<p id="ipo-credit" hidden></p>
+<div class="filters"><fieldset class="choice"><legend>Stage</legend><label><input type="radio" name="ipo-stage" value="upcoming">Upcoming <span id="ipo-upcoming-count"></span></label><label><input type="radio" name="ipo-stage" value="open" checked>Open <span id="ipo-open-count"></span></label><label><input type="radio" name="ipo-stage" value="closed">Closed, not listed <span id="ipo-closed-count"></span></label><label><input type="radio" name="ipo-stage" value="listed">Listed <span id="ipo-listed-count"></span></label></fieldset>
 <fieldset class="choice"><legend>Type</legend><label><input type="radio" name="ipo-type" value="" checked>All</label><label><input type="radio" name="ipo-type" value="mainboard">Mainboard</label><label><input type="radio" name="ipo-type" value="sme">SME</label></fieldset></div>
 <ul id="ipo-list" aria-label="IPOs"></ul>
 <p id="ipo-none" hidden></p>
